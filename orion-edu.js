@@ -866,7 +866,7 @@
       who: "trade", id: "orion-ptipo",
       data: { tipo: id, leccion: t.riesgo ? "riesgos" : "perfil ficticio", perfil_ficticio: p ? p.n : null },
       qr: [
-        { l: "Los 3 perfiles ficticios", q: "Plan de inversión general por fases" },
+        { l: "Ver los 3 perfiles ficticios", q: "Plan de inversión general por fases" },
         { l: "Otro tipo de inversión", q: "¿Qué tipos de inversión hay?" },
         { l: "¿Qué es diversificar?", q: "¿Qué es diversificar?" },
         { l: "Impuestos al invertir", q: "Impuestos" }
@@ -884,7 +884,7 @@
       ),
       who: "trade", id: "orion-tipo",
       qr: ["indexada", "jubilacion", "objetivo", "cripto", "inmobiliario"].map(function (id) { return { l: TIPOS[id].n, q: "Lección de inversión: " + TIPOS[id].q }; })
-        .concat([{ l: "Los 3 perfiles ficticios", q: "Plan de inversión general por fases" }])
+        .concat([{ l: "Ver los 3 perfiles ficticios", q: "Plan de inversión general por fases" }])
     };
   }
 
@@ -974,7 +974,7 @@
       qr: [
         { l: "Ver un caso de " + caso + " simulado", q: "Ver un caso de " + caso + " simulado" },
         { l: "Psicotrading: los sesgos más comunes", q: "¿Qué es el psicotrading?" },
-        { l: "Horario de los mercados", q: "¿Qué mercados están abiertos ahora?" },
+        { l: "Ver qué mercados están abiertos", q: "¿Qué mercados están abiertos ahora?" },
         { l: "Repetir el test", q: "Repetir el test de trading" }
       ]
     };
@@ -1037,7 +1037,7 @@
       t: bloques(
         "## SIMULACIÓN · caso educativo",
         "### Estrategia de " + e.n,
-        "_Cuenta ficticia de **" + eur(CUENTA_EJEMPLO) + "** y datos de ejemplo. No es una señal ni una propuesta para operar._",
+        "Cuenta ficticia de **" + eur(CUENTA_EJEMPLO) + "** y datos de ejemplo. No es una señal ni una propuesta para operar.",
         "### 1 · Contexto: cuándo busca operación el sistema", lineas([e.ctx]),
         "### 2 · Entrada", lineas([e.ent]),
         c.mensual ? "### 3 · Cuándo sale del mercado" : "### 3 · Stop, decidido antes de entrar",
@@ -1159,7 +1159,7 @@
       ),
       who: "trade", id: "or-personal",
       qr: [
-        { l: "Los 3 perfiles ficticios", q: "Plan de inversión general por fases" },
+        { l: "Ver los 3 perfiles ficticios", q: "Plan de inversión general por fases" },
         { l: "Simular ahorro de ejemplo", q: "simula: 100 € al mes, 10 años, 5 %" },
         { l: "Qué es diversificar", q: "¿Qué es diversificar?" }
       ]
@@ -1171,8 +1171,40 @@
   ajustarHerramienta("plan_psicotrading", { label: "Preparo tu práctica de psicotrading", description: "Plan de práctica de psicotrading en SIMULADO: reglas de hábitos, semana de práctica con los horarios de los mercados y programa de 4 semanas. No es terapia ni asesoramiento." });
   ajustarHerramienta("registrar_operacion", { label: "Apunto la operación simulada", description: "Apunta una operación SIMULADA en el diario de práctica (solo en este navegador): resultado en R, emoción y si se siguió el plan." });
 
+  /* ---------- P3.1 · Etiquetas visibles: EJEMPLO, SIMULACIÓN y DATO REAL (con fuente y fecha) ---------- */
+  function escHTML(x) { return String(x).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  var RE_SIM = /SIMULAD[OA]S?|SIMULACIÓN|^## Simulaci[óo]n|^## Monte Carlo|[Mm]odo práctica|datos simulados|serie simulada|activo simulado/m;
+  var RE_EJEMPLO = /fictici[oa]s?\b|ejemplo con números|números de ejemplo|números del ejemplo|cuenta de ejemplo|\(ejemplo:|[Uu]n ejemplo con números|[Cc]aso histórico/;
+  function etiquetas(t) {
+    var s = String(t || ""), tags = [];
+    var dato = s.match(/^Dato: \*\*([^*\n]+)\*\*[^\n]*?\bdel ([^.(\n·]+)/m), fuentes = s.match(/^Fuentes: ([^\n]+?)\.?(?: Titulares|$)/m);
+    if (RE_SIM.test(s)) tags.push(["sim", "SIMULACIÓN", "Datos o casos simulados para practicar: no son el mercado real"]);
+    else if (dato) tags.push(["real", "DATO REAL · " + dato[1].trim() + " · " + dato[2].trim(), "Dato real: " + dato[1].trim() + ", " + dato[2].trim()]);
+    else if (fuentes) tags.push(["real", "DATO REAL · " + (fuentes[1].length > 48 ? fuentes[1].slice(0, 46) + "…" : fuentes[1]), "Fuentes: " + fuentes[1]]);
+    if (!tags.length && RE_EJEMPLO.test(s)) tags.push(["ej", "EJEMPLO", "Números o perfiles inventados para aprender"]);
+    if (!tags.length) return "";
+    return '<div class="oe-tags">' + tags.map(function (x) { return '<span class="oe-tag oe-tag-' + x[0] + '" title="' + escHTML(x[2]) + '">' + escHTML(x[1]) + "</span>"; }).join("") + "</div>";
+  }
+
+  /* ---------- P3.6 · En el móvil, el teclado no tapa la caja de escribir del chat ---------- */
+  (function () {
+    var vv = window.visualViewport;
+    if (!vv) return;
+    function ajustar() {
+      var v = document.getElementById("v-orion");
+      if (!v) return;
+      var a = document.activeElement, h = Math.round(window.innerHeight - vv.height - vv.offsetTop);
+      if (a && a.id === "op-in" && h > 80) { v.style.bottom = h + "px"; document.documentElement.classList.add("oe-teclado"); }
+      else if (v.style.bottom) { v.style.bottom = ""; document.documentElement.classList.remove("oe-teclado"); }
+    }
+    vv.addEventListener("resize", ajustar);
+    vv.addEventListener("scroll", ajustar);
+    document.addEventListener("focusin", ajustar);
+    document.addEventListener("focusout", function () { setTimeout(ajustar, 60); });
+  })();
+
   LV.orionEdu = { perfilIA: perfilIA, entrada: entrada, revisar: revisar, salida: salida, pie: conPie, PIE: PIE, abrirAviso: abrirVentana, borrarClaves: borrarClaves, menor: esMenor,
     planGeneral: planGeneral, planTipo: planTipo, tiposInversion: tiposInversion, perfiles: PERFILES,
-    estiloTrading: estiloTrading, ordenEstudio: ordenEstudio, estrategia: estrategia, casoPersonal: casoPersonal,
+    estiloTrading: estiloTrading, ordenEstudio: ordenEstudio, estrategia: estrategia, casoPersonal: casoPersonal, etiquetas: etiquetas,
     claveRadar: claveRadar, claveLectura: claveLectura };
 })();
