@@ -35,6 +35,14 @@
     return "usuario menor: " + (est.mayor === false ? "sí" : est.mayor === true ? "no" : "sin confirmar");
   }
 
+  // Nivel del test de conocimiento (P2.2). No es un dato financiero de la persona.
+  function nivelIA() {
+    try {
+      var p = LV.orion && LV.orion.profile ? LV.orion.profile() : null;
+      return p ? p.lvl + " (" + p.aciertos + " de " + p.total + " aciertos" + (p.repasar && p.repasar.length ? "; repasar: " + p.repasar.join(", ").toLowerCase() : "") + ")" : "test sin hacer";
+    } catch (e) { return "test sin hacer"; }
+  }
+
   /* ---------- Utilidades de texto ---------- */
   function norm(s) {
     return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
@@ -380,7 +388,8 @@
       "# HERRAMIENTAS",
       "Úsalas para explicar, nunca para decidir. Datos de mercado y noticias: cita la fuente y la fecha, o di SIMULADO en la primera línea; explica conceptos (tendencia, volatilidad, cómo suele afectar un tipo de noticia), nunca qué hacer. Calculadoras (tamaño de posición, interés compuesto, riesgo/beneficio, esperanza): SOLO con números de EJEMPLO marcados como tales, nunca con el capital real de la persona. Planes, estrategias y tipos de trading: como lecciones con perfiles ficticios o casos simulados.",
       "# CONTEXTO",
-      perfilIA() + " (dato que la persona marcó en la app). Si es «sí», aplica # EDAD en todo momento. Si es «sin confirmar», no des por hecho que es mayor de edad."
+      perfilIA() + " (dato que la persona marcó en la app). Si es «sí», aplica # EDAD en todo momento. Si es «sin confirmar», no des por hecho que es mayor de edad.",
+      "Nivel en el test de conocimiento: " + nivelIA() + ". Ajusta solo la dificultad de la explicación: Explorador, lo más básico; Navegante, conceptos intermedios; Astronauta, simulaciones y límites de cada método."
     ].join("\n");
   }
   function sistema() {
@@ -442,8 +451,8 @@
   if (LV.orionTools && LV.orionTools.get) {
     var hp = LV.orionTools.get("perfil");
     if (hp) {
-      hp.description = "Dice si la persona ha marcado que es menor de edad. Orión no usa el perfil inversor ni el capital de nadie: enseña con perfiles ficticios.";
-      hp.run = async function () { return { usuario: perfilIA(), nota: "Orión enseña con perfiles ficticios; no usa el perfil inversor ni el capital de la persona." }; };
+      hp.description = "Dice si la persona ha marcado que es menor de edad y su nivel en el test de conocimiento (Explorador, Navegante o Astronauta). Orión no usa el perfil inversor ni el capital de nadie: enseña con perfiles ficticios.";
+      hp.run = async function () { return { usuario: perfilIA(), nivel: nivelIA(), nota: "Orión enseña con perfiles ficticios; no usa el perfil inversor ni el capital de la persona." }; };
     }
     var hm = LV.orionTools.get("memoria");
     if (hm) {
@@ -677,5 +686,493 @@
   }
   if (!vigilarCerebro()) setTimeout(vigilarCerebro, 1500);
 
-  LV.orionEdu = { perfilIA: perfilIA, entrada: entrada, revisar: revisar, salida: salida, pie: conPie, PIE: PIE, abrirAviso: abrirVentana, borrarClaves: borrarClaves, menor: esMenor };
+
+  /* =====================================================================
+     P2 · Lecciones educativas (Orión enseña con ejemplos, no con tu dinero)
+     ===================================================================== */
+  function lineas(a) { return a.filter(Boolean).map(function (x) { return "- " + x; }).join("\n"); }
+  function bloques() { return Array.prototype.filter.call(arguments, Boolean).join("\n\n"); }
+  function eur(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " €"; }
+  function pct(n) { return String(Math.round(n * 10) / 10).replace(".", ",") + " %"; }
+  function barra(p) { var d = Math.max(0, Math.min(10, Math.round(p / 10))); return "▰".repeat(d) + "▱".repeat(10 - d); }
+  // Valor final con aportación mensual y rentabilidad anual supuesta (misma fórmula que la app).
+  function valorFuturo(inicial, mensual, anos, rentAnual) {
+    var r = Math.pow(1 + rentAnual / 100, 1 / 12) - 1, n = Math.round(anos * 12);
+    return inicial * Math.pow(1 + r, n) + (r ? mensual * (Math.pow(1 + r, n) - 1) / r : mensual * n);
+  }
+  // Rentabilidad anual supuesta de una mezcla (renta variable 6 %, renta fija 2,5 %, liquidez 1,5 %).
+  function rentMezcla(p) { return Math.round((p.rv * 6 + p.rf * 2.5 + p.lq * 1.5) / 10) / 10; }
+
+  /* ---------- P2.1 · Tres perfiles ficticios fijos ---------- */
+  var PERFILES = [
+    { id: "lucia", n: "Lucía", edad: 30, tipo: "prudente", rv: 30, rf: 55, lq: 15, anos: 15, mes: 150,
+      colchon: "6 meses de gastos en una cuenta remunerada, antes de invertir nada",
+      caida: "alrededor de un 10 %",
+      idea: "Prefiere dormir tranquila aunque el crecimiento esperado sea menor." },
+    { id: "marcos", n: "Marcos", edad: 35, tipo: "moderado", rv: 60, rf: 30, lq: 10, anos: 20, mes: 200,
+      colchon: "de 4 a 6 meses de gastos, disponibles y sin riesgo de mercado",
+      caida: "alrededor de un 20–25 %",
+      idea: "Acepta caídas medias a cambio de más crecimiento esperado." },
+    { id: "sara", n: "Sara", edad: 28, tipo: "dinámica", rv: 80, rf: 15, lq: 5, anos: 25, mes: 150,
+      colchon: "6 meses de gastos: aunque su mezcla es arriesgada, el colchón no lo toca",
+      caida: "de un 35–40 % en una crisis fuerte",
+      idea: "Antes de empezar escribió qué haría cuando llegue una caída grande." }
+  ];
+  var TITULO_FICTICIO = "Ejemplo educativo · perfil ficticio";
+  var IDEAS_CLAVE = [
+    "**Colchón:** antes de invertir se apartan de 3 a 6 meses de gastos en algo disponible y sin riesgo de mercado.",
+    "**Horizonte:** en bolsa solo va el dinero que no se necesitará en muchos años; lo que hará falta en menos de 3–5 años suele estar fuera.",
+    "**Diversificación:** se reparte entre muchos países, empresas y tipos de activo para que un fallo no lo hunda todo.",
+    "**Rebalanceo:** una vez al año se mira si algún bloque se ha desviado más de 5 puntos y se devuelve a su porcentaje."
+  ];
+
+  function fichaPerfil(p) {
+    var r = rentMezcla(p), malo = Math.max(0, r - 2);
+    var aportado = p.mes * 12 * p.anos;
+    return bloques(
+      "### " + TITULO_FICTICIO + ": " + p.n + ", " + p.edad + " años, " + p.tipo,
+      lineas([
+        "**Colchón:** " + p.colchon + ".",
+        "**Horizonte:** invierte pensando en dentro de " + p.anos + " años o más.",
+        "**Mezcla de " + p.n + ":** " + p.rv + " % renta variable global " + barra(p.rv) + " · " + p.rf + " % renta fija · " + p.lq + " % liquidez.",
+        "**Rebalanceo:** una vez al año devuelve cada bloque a su porcentaje.",
+        "**Simulación con números de ejemplo:** " + eur(p.mes) + " al mes durante " + p.anos + " años (" + eur(aportado) + " aportados). Con un " + pct(r) + " anual supuesto serían unos **" + eur(valorFuturo(0, p.mes, p.anos, r)) + "**; con un " + pct(malo) + ", unos " + eur(valorFuturo(0, p.mes, p.anos, malo)) + ".",
+        "**Riesgo:** en un año muy malo, una mezcla así podría caer " + p.caida + ". " + p.idea
+      ])
+    );
+  }
+
+  function planGeneral() {
+    return {
+      t: bloques(
+        "## Ejemplo educativo · perfiles ficticios: cómo se piensa un plan de inversión",
+        "No voy a hacer un plan ni un reparto para tu dinero: no conozco tu situación y no es mi papel. Te enseño cómo lo piensan tres personas **inventadas**, para que entiendas el razonamiento.",
+        "### Las 4 ideas que siguen las tres",
+        lineas(IDEAS_CLAVE),
+        PERFILES.map(fichaPerfil).join("\n\n"),
+        "### Lo que enseña el ejemplo",
+        lineas([
+          "A más renta variable, más crecimiento esperado **y caídas más grandes**. Ninguna mezcla es «la buena»: depende de la situación completa de cada persona.",
+          "Las rentabilidades son **supuestos** para el ejemplo, no promesas. Se puede perder dinero, sobre todo a plazos cortos."
+        ])
+      ),
+      who: "trade", id: "orion-plan",
+      data: { ejemplo: "perfiles ficticios", perfiles: PERFILES.map(function (p) { return { nombre: p.n, edad: p.edad, perfil: p.tipo, renta_variable: p.rv, renta_fija: p.rf, liquidez: p.lq }; }) },
+      qr: [
+        { l: "Tipos de inversión", q: "¿Qué tipos de inversión hay?" },
+        { l: "¿Qué es diversificar?", q: "¿Qué es diversificar?" },
+        { l: "El interés compuesto con un ejemplo", q: "¿Qué es el interés compuesto?" },
+        { l: "Impuestos al invertir", q: "Impuestos" }
+      ]
+    };
+  }
+
+  function perfil(id) { for (var i = 0; i < PERFILES.length; i++) if (PERFILES[i].id === id) return PERFILES[i]; return PERFILES[1]; }
+  function cuotaHipoteca(capital, anual, anos) { var i = anual / 100 / 12, n = anos * 12; return capital * i / (1 - Math.pow(1 + i, -n)); }
+  function mensualParaMeta(meta, anos, anual) { var r = Math.pow(1 + anual / 100, 1 / 12) - 1, n = Math.round(anos * 12); return r ? meta * r / (Math.pow(1 + r, n) - 1) : meta / n; }
+
+  // Contenido de cada tipo de inversión (P2.1 y P2.7). "riesgo: true" = lección de riesgos, no un plan.
+  var TIPOS = {
+    indexada: { e: "fondos o ETFs que copian un índice, con aportaciones", n: "Indexada a largo plazo", h: "10 años o más", q: "indexada",
+      que: "Comprar «el mercado entero» con fondos o ETFs que copian un índice amplio (por ejemplo, uno mundial), aportar cada mes y no intentar elegir empresas ni momentos.",
+      quien: "marcos",
+      ej: function () { return "Marcos aporta 200 € al mes a una mezcla de ejemplo de 60 % renta variable global, 30 % renta fija y 10 % liquidez. Una vez al año rebalancea. En las caídas no cambia nada: las había previsto al empezar. Algunos inversores, cuando faltan unos 5 años para usar el dinero, van reduciendo la renta variable."; },
+      veh: ["Fondos indexados a un índice mundial (en España, los traspasos entre fondos no tributan).", "ETFs de acumulación: comisión muy baja; al venderlos sí se tributa.", "Fondos indexados de bonos globales o monetarios para la parte de renta fija."],
+      riesgos: ["Caídas del 30–50 % en crisis fuertes: el plazo largo es la protección.", "La tentación de dejar de aportar cuando todo cae, justo cuando más compensa seguir."],
+      fiscal: "Las ganancias tributan al vender, en la base del ahorro del IRPF. Los traspasos entre fondos no tributan; los ETFs, en general, sí al venderlos." },
+    jubilacion: { e: "ahorro para complementar la pensión", n: "Jubilación", h: "15 años o más", q: "jubilación",
+      que: "Ahorro a muy largo plazo para complementar la pensión pública.",
+      quien: "sara",
+      ej: function () { return "Sara tiene 28 años y casi 40 por delante hasta jubilarse. En el ejemplo empieza con mucha renta variable y la va bajando unos 5–10 puntos cada 5 años; en los últimos 10 años, el paso es mayor. A esto se le llama **senda de riesgo**. Algunos ahorradores combinan fondo indexado y plan de pensiones: la mezcla depende de su IRPF y de cuánto les importa poder disponer del dinero."; },
+      veh: ["Fondos indexados: flexibles, se puede disponer del dinero y traspasar sin tributar.", "Planes de pensiones: reducen la base imponible con límites anuales, pero el dinero queda inmovilizado hasta la jubilación (salvo supuestos concretos).", "Planes de empleo: los ofrecen algunas empresas, a veces con aportación de la propia empresa."],
+      riesgos: ["El plan de pensiones inmoviliza el dinero durante décadas.", "Ser demasiado conservador muy joven tiene un coste alto a 30 años vista: la inflación."],
+      fiscal: "Las aportaciones a planes de pensiones reducen la base imponible con un límite anual (bajo en los planes individuales); al rescatar tributan como rendimiento del trabajo. Los fondos indexados tributan solo al vender." },
+    objetivo: { e: "dinero para una meta con fecha", n: "Objetivo con fecha", h: "De 1 a 7 años", q: "objetivo con fecha",
+      que: "Ahorrar para algo con fecha: la entrada de un piso, unos estudios, un coche.",
+      quien: "lucia",
+      ej: function () { return "Lucía quiere reunir **20.000 €** para la entrada de un piso en **4 años**. Con un 2 % anual supuesto le harían falta unos **" + eur(mensualParaMeta(20000, 4, 2)) + " al mes**. Como el plazo es corto, en el ejemplo casi todo está en depósitos, letras o fondos monetarios. Algunos ahorradores, cuando faltan unos 2 años para la fecha, sacan de la bolsa lo que tuvieran y lo pasan a productos sin riesgo de mercado: así una caída de última hora no estropea la meta."; },
+      veh: ["Cuentas remuneradas y depósitos (garantizados hasta 100.000 € por entidad por el Fondo de Garantía de Depósitos).", "Letras del Tesoro a 3, 6, 9 y 12 meses.", "Fondos monetarios y de renta fija a corto plazo.", "Renta variable solo si el plazo es de 3 años o más, y en una parte pequeña."],
+      riesgos: ["Que la bolsa caiga justo antes de la fecha: por eso existe la senda de salida.", "Que la inflación suba más que lo que paga el depósito."],
+      fiscal: "Intereses y rendimientos tributan en la base del ahorro. Las Letras del Tesoro no llevan retención, pero sí se declaran." },
+    dividendos: { e: "ingresos periódicos de empresas", n: "Rentas y dividendos", h: "7 años o más", q: "dividendos",
+      que: "Invertir en empresas o fondos que reparten parte de sus beneficios (dividendos) para recibir ingresos periódicos.",
+      quien: "marcos",
+      ej: function () { return "En el ejemplo, Marcos reinvierte los dividendos mientras no los necesita (es más eficiente fiscalmente). Algunos inversores, cuando pasan a la fase de cobrar rentas, cambian a fondos de distribución o venden una pequeña parte cada año, en torno a un 3–4 %. Un dato que ayuda a ver la escala: con un 3 % de dividendo supuesto, cada 1.000 € al mes de renta exigen unos **400.000 €** invertidos."; },
+      veh: ["Fondos o ETFs de dividendos muy diversificados (de distribución, que pagan; o de acumulación, que reinvierten).", "Si se eligen empresas sueltas, la diversificación exige 20–30 de sectores y países distintos, ninguna por encima del 5 %.", "Bonos o fondos de bonos para una renta más estable."],
+      riesgos: ["Las empresas pueden recortar el dividendo; uno muy alto suele ser una señal de alerta.", "Concentrarse en pocos sectores (bancos, eléctricas) por perseguir rentas."],
+      fiscal: "Los dividendos tributan cada año en la base del ahorro, con retención a cuenta. Los extranjeros pueden tener doble imposición, recuperable con límites." },
+    crecimiento: { e: "más bolsa y más volatilidad", n: "Crecimiento", h: "10 años o más", q: "crecimiento",
+      que: "Una mezcla con mucha renta variable para buscar más crecimiento a largo plazo, a cambio de más volatilidad.",
+      quien: "sara",
+      ej: function () { return "Sara, perfil dinámico ficticio, tiene un 80 % en renta variable global. Antes de empezar escribió qué haría con una caída del 40 %, porque en 25 años es probable que la viva. En el ejemplo, cuando le falten 5–7 años para usar el dinero, reduce el riesgo."; },
+      veh: ["Renta variable global indexada como base.", "Índices de pequeñas empresas o de emergentes, en una parte pequeña.", "Fondos temáticos (tecnología, IA…): muy volátiles, como mucho una parte pequeña."],
+      riesgos: ["Volatilidad alta y varios años seguidos en negativo.", "Confundir crecimiento con apostar por modas."],
+      fiscal: "Igual que la indexada: se tributa al vender; los traspasos entre fondos no tributan." },
+    conservador: { e: "proteger el capital", n: "Conservador", h: "De 0 a 3 años", q: "conservador",
+      que: "Proteger el capital: poco o nada en bolsa y la mayor parte en productos sin riesgo de mercado.",
+      quien: "lucia",
+      ej: function () { return "Para el dinero que Lucía podría necesitar pronto, el ejemplo usa una **escalera de vencimientos**: depósitos o letras a 3, 6 y 12 meses que vencen escalonados y se renuevan. Cada vez que vence uno, compara lo que gana con la inflación. Algunos perfiles añaden un 10–20 % de renta variable global cuando el plazo pasa de 3 años."; },
+      veh: ["Escalera de depósitos o Letras del Tesoro con vencimientos escalonados.", "Cuentas remuneradas para la liquidez y fondos monetarios."],
+      riesgos: ["La inflación: ganar un 2 % con un 3 % de inflación es perder poder de compra.", "Reinvertir a tipos más bajos cuando vencen los depósitos."],
+      fiscal: "Intereses de depósitos y cuentas: base del ahorro, con retención. Letras: sin retención, pero se declaran." },
+    nucleo: { e: "base indexada y una parte activa", n: "Núcleo y satélite", h: "10 años o más", q: "núcleo y satélite",
+      que: "Una base (núcleo) indexada y diversificada, y una parte pequeña (satélite) con inversiones más activas.",
+      quien: "marcos",
+      ej: function () { return "En el ejemplo, Marcos tiene un 90 % en su núcleo indexado y un 10 % como satélite para aprender, con cuentas separadas para no mezclar. Cada año compara el satélite con el núcleo: si en 2–3 años no lo mejora, lo reduce."; },
+      veh: ["Núcleo: fondos o ETFs indexados globales.", "Satélite: acciones sueltas, temáticos u otras estrategias, con su propio presupuesto y reglas."],
+      riesgos: ["Que el satélite crezca sin control y se coma el núcleo.", "Sobreoperar en el satélite por aburrimiento."],
+      fiscal: "Cada parte tributa según lo que sea (fondos, ETFs, acciones, cripto)." },
+    inmobiliario: { e: "alquiler, SOCIMIs o REITs", n: "Inmobiliario", h: "10 años o más", q: "inmobiliario", riesgo: true,
+      que: "Invertir en viviendas o locales para alquilar, o en inmobiliario cotizado en bolsa (SOCIMIs y REITs).",
+      ej: function () {
+        var precio = 150000, hip = precio * 0.8;
+        return "Con números inventados: un piso de **" + eur(precio) + "** pide unos **" + eur(precio * 0.3) + "–" + eur(precio * 0.32) + "** entre entrada (≈ 20 %) y gastos de compra (≈ 10–12 % según la comunidad). Una hipoteca de " + eur(hip) + " a 25 años al 3 % (supuesto) supone unos **" + eur(cuotaHipoteca(hip, 3, 25)) + " al mes**. La rentabilidad que cuenta es la **neta**: alquiler menos IBI, comunidad, seguros, reparaciones, meses vacíos e impuestos.";
+      },
+      veh: ["Vivienda para alquilar: mucho capital, poca liquidez y trabajo de gestión.", "SOCIMIs y REITs (inmobiliario en bolsa): desde poco dinero y líquidos, pero se mueven como la bolsa.", "Fondos inmobiliarios cotizados."],
+      riesgos: ["Poca liquidez: vender un piso puede llevar meses.", "Impagos, meses vacíos y reparaciones que se comen la rentabilidad.", "Concentrar casi todo el patrimonio en un solo activo y una sola ciudad.", "La hipoteca es deuda: si los tipos suben o falta el alquiler, la cuota sigue."],
+      fiscal: "El alquiler tributa como rendimiento del capital inmobiliario (con reducciones según el caso); la compra paga ITP o IVA según la vivienda y la comunidad. Las SOCIMIs reparten dividendos." },
+    cripto: { e: "activos digitales muy volátiles", ejT: "Caso histórico y ejemplo", n: "Criptomonedas", h: "5 años o más", q: "cripto", riesgo: true,
+      que: "Activos digitales sin respaldo de un Estado ni de una empresa, con una volatilidad extrema.",
+      ej: function () { return "Caso histórico: bitcoin cayó más de un 70 % en 2018 y de nuevo en 2022, y en 2022 quebró FTX, una de las mayores plataformas, con el dinero de sus clientes dentro. En el ejemplo, Sara (perfil dinámico ficticio) separa cualquier cantidad en cripto de su plan principal, sin apalancamiento ni préstamos, y asume que podría perderla entera."; },
+      veh: ["Plataformas (exchanges): en la UE deben estar autorizadas bajo MiCA; se comprueba en los registros de la CNMV o de ESMA.", "Custodia propia (wallet): quien pierde las claves pierde el dinero."],
+      riesgos: ["Volatilidad extrema: caídas del 70–80 % ya han pasado varias veces.", "Hackeos, quiebras de plataformas y fraudes («inversiones» que prometen rentabilidades fijas).", "Muchos tokens desaparecen: la mayoría de las criptos creadas ya no valen nada.", "Con apalancamiento, una caída pequeña puede liquidar toda la posición."],
+      fiscal: "Las ganancias tributan en la base del ahorro y **cada intercambio entre criptos cuenta como venta**. Si se tienen fuera de España por encima de cierto importe, hay declaración informativa." }
+  };
+  var ORDEN_TIPOS = ["indexada", "jubilacion", "objetivo", "dividendos", "crecimiento", "conservador", "nucleo", "inmobiliario", "cripto"];
+
+  function planTipo(id) {
+    var t = TIPOS[id];
+    if (!t) return null;
+    var cabecera = t.riesgo
+      ? bloques("## Lección de riesgos · " + t.n, "**No es un plan ni un punto de partida para principiantes.** Es una lección para entender qué puede salir mal antes que lo que puede salir bien.")
+      : "## " + TITULO_FICTICIO + " · " + t.n;
+    var p = t.quien ? perfil(t.quien) : null;
+    return {
+      t: bloques(
+        cabecera,
+        "**Qué es:** " + t.que + "\n**Horizonte habitual:** " + t.h + ".",
+        t.riesgo ? "### " + (t.ejT || "Ejemplo con números inventados") : "### Cómo lo ve " + p.n + " (" + p.edad + " años, perfil " + (p.id === "sara" ? "dinámico" : p.tipo) + ", ficticio)",
+        t.ej(),
+        t.riesgo ? "" : "### Las 4 ideas clave\n" + lineas(IDEAS_CLAVE),
+        "### Tipos de vehículo que existen (no son productos concretos)",
+        lineas(t.veh),
+        "### Riesgos",
+        lineas(t.riesgos),
+        "### Fiscalidad (idea general en España)",
+        lineas([t.fiscal, "Las reglas cambian: se confirman en la Agencia Tributaria o con un asesor fiscal."]),
+        "---",
+        "Es un ejemplo para entender cómo funciona este tipo de inversión, no una propuesta para tu dinero. Las cifras son supuestos."
+      ),
+      who: "trade", id: "orion-ptipo",
+      data: { tipo: id, leccion: t.riesgo ? "riesgos" : "perfil ficticio", perfil_ficticio: p ? p.n : null },
+      qr: [
+        { l: "Los 3 perfiles ficticios", q: "Plan de inversión general por fases" },
+        { l: "Otro tipo de inversión", q: "¿Qué tipos de inversión hay?" },
+        { l: "¿Qué es diversificar?", q: "¿Qué es diversificar?" },
+        { l: "Impuestos al invertir", q: "Impuestos" }
+      ]
+    };
+  }
+
+  function tiposInversion(titulo) {
+    return {
+      t: bloques(
+        titulo || "## Tipos de inversión: qué es cada uno",
+        "Cada tipo responde a un objetivo y a un plazo distintos. Elige uno y te lo explico con un **perfil ficticio** o, en los más arriesgados, con una **lección de riesgos**.",
+        lineas(ORDEN_TIPOS.map(function (id) { var t = TIPOS[id]; return "**" + t.n + "** · " + t.e + " (" + t.h.toLowerCase() + ")" + (t.riesgo ? " · _lección de riesgos_" : ""); })),
+        "Si te interesa el trading, hay un test aparte para saber **qué estilo estudiar primero**."
+      ),
+      who: "trade", id: "orion-tipo",
+      qr: ["indexada", "jubilacion", "objetivo", "cripto", "inmobiliario"].map(function (id) { return { l: TIPOS[id].n, q: "Lección de inversión: " + TIPOS[id].q }; })
+        .concat([{ l: "Los 3 perfiles ficticios", q: "Plan de inversión general por fases" }])
+    };
+  }
+
+
+  /* ---------- P2 · Herramientas del agente en versión educativa ---------- */
+  function ajustarHerramienta(nombre, cambios) {
+    try {
+      var h = LV.orionTools && LV.orionTools.get ? LV.orionTools.get(nombre) : null;
+      if (h) Object.keys(cambios).forEach(function (k) { h[k] = cambios[k]; });
+    } catch (e) {}
+  }
+  ajustarHerramienta("plan_inversion", {
+    label: "Preparo un ejemplo con perfiles ficticios",
+    description: "Lección de cómo se piensa un plan de inversión con 3 perfiles FICTICIOS fijos (Lucía 30 prudente, Marcos 35 moderado, Sara 28 dinámica): colchón, horizonte, diversificación y rebalanceo, con simulaciones de números de ejemplo. No usa datos de la persona ni hace un reparto para su dinero.",
+    run: async function () { var r = planGeneral(); return { leccion: r.t, datos: r.data }; }
+  });
+  ajustarHerramienta("plan_por_tipo", {
+    label: "Preparo la lección de ese tipo de inversión",
+    description: "Lección educativa sobre un TIPO de inversión (indexada, jubilacion, objetivo, dividendos, crecimiento, conservador, nucleo; inmobiliario y cripto como lección de riesgos) con un perfil ficticio: qué es, horizonte habitual, tipos de vehículo, riesgos y fiscalidad general en España. No usa datos de la persona ni recomienda productos.",
+    run: async function (a) { var r = planTipo(String(a && a.tipo || "")) || tiposInversion(); return { leccion: r.t, datos: r.data || null }; }
+  });
+
+
+  /* ---------- P2.3 · Estilos de trading: para aprender, no para operar ---------- */
+  var POR_QUE_PRIMERO = {
+    mensual: "Tiene muy pocas decisiones y todas con reglas fijas: es la forma más tranquila de entender cómo funciona un sistema.",
+    posicional: "Deja mucho tiempo entre decisiones y obliga a pensar en tendencias largas, sin el ruido del día a día.",
+    swing: "Deja tiempo para pensar cada decisión con calma y se puede estudiar a la vez que se trabaja o se estudia.",
+    day: "Da muchos ejemplos en poco tiempo, pero exige estar delante de la pantalla y controlar mucho las emociones.",
+    scalping: "Es el estilo más exigente: decisiones de segundos, costes altos y mucha presión."
+  };
+  var CASO_DE_ESTILO = { scalping: "tendencia", day: "tendencia", swing: "tendencia", posicional: "ruptura", mensual: "mensual" };
+
+  // Orden en que es más fácil ESTUDIAR cada estilo (lo usan el chat y la Mesa).
+  function ordenEstudio(resp) {
+    var C = LV.orionCoach;
+    if (!C || !C.scoreStyles) return [];
+    // El capital ya no cuenta: para estudiar da igual cuánto dinero haya.
+    var ranking = C.scoreStyles(Object.assign({}, resp || {}, { capital: 1 }));
+    // Los estilos rápidos se estudian después de dominar uno lento.
+    var lentos = ranking.filter(function (x) { return !/scalping|day/.test(x.id); });
+    return lentos.concat(ranking.filter(function (x) { return /scalping|day/.test(x.id); }));
+  }
+
+  function estiloTrading(resp) {
+    var C = LV.orionCoach;
+    if (!C || !C.scoreStyles || !C.STY) return null;
+    var orden = ordenEstudio(resp);
+    var top = orden[0], s = C.STY[top.id];
+    var preg = C.quiz && C.quiz.questions ? C.quiz.questions("ts") : [];
+    var etiqueta = function (k) { var q = preg.filter(function (x) { return x.k === k; })[0]; return q && resp && resp[k] != null && q.o[resp[k]] ? q.o[resp[k]].toLowerCase() : ""; };
+    var avisos = [
+      "El **scalping** y el **intradía** son los estilos más exigentes y la mayoría de minoristas pierde dinero con ellos. Se estudian después, cuando ya se domina uno más lento en simulado.",
+      "En la UE, los brókers de CFD deben publicar el porcentaje de cuentas minoristas que pierden dinero con ellos: suele ser la mayoría, a menudo más del 70 %."
+    ];
+    if (resp && (resp.meta | 0) === 3) avisos.unshift("**«Vivir de ello pronto»** es la meta más peligrosa: la mayoría de minoristas pierde dinero. Quien lo consigue suele tardar **años** y empezar en simulado.");
+    if (resp && (resp.racha | 0) === 0) avisos.push("Si las rachas de pérdidas te afectan mucho, el **psicotrading** es una buena lección para estudiar junto a este estilo.");
+    var tiempo = etiqueta("tiempo"), cuando = etiqueta("cuando");
+    var caso = CASO_DE_ESTILO[top.id] || "tendencia";
+    return {
+      t: bloques(
+        "## Qué estilo de trading estudiar primero",
+        "**Para aprender, no para operar.** " + (tiempo ? "Con tu tiempo (" + tiempo + ")" + (cuando ? ", tu horario (" + cuando.replace(/^solo /, "") + ")" : "") + " y tu forma de decidir" : "Con tus respuestas") + ", este es el orden en que es más fácil **estudiar** cada estilo:",
+        "### Orden de estudio",
+        orden.map(function (x, i) { return (i + 1) + ". " + (i === 0 ? "**" + x.n + "**" : x.n) + (/scalping|day/.test(x.id) ? " · _más adelante_" : ""); }).join("\n"),
+        "### Por qué empezar por el " + s.n.toLowerCase().replace(" (intradía)", ""),
+        lineas([
+          "**Por qué primero:** " + (POR_QUE_PRIMERO[top.id] || ""),
+          "**Qué es:** " + s.d + ".",
+          "**Gráfico:** " + s.g + " · **operaciones:** " + s.ops + " · **tiempo:** " + s.t + ".",
+          "**A favor:** " + s.pro.join("; ") + ".",
+          "**En contra:** " + s.con.join("; ") + "."
+        ]),
+        "### Cómo se practica",
+        lineas([
+          "En una **cuenta simulada**, sin dinero real, con reglas escritas antes de empezar.",
+          "Con un **diario de práctica**: motivo, resultado en R, emoción y si se siguió el plan.",
+          "Con casos educativos como el de **" + caso + "** que puedes ver abajo."
+        ]),
+        "### Lo que conviene saber",
+        lineas(avisos),
+        "---",
+        "Es una orientación para **estudiar** estilos de trading, no una recomendación de operar ni de ningún producto."
+      ),
+      who: "trade", id: "orion-ts",
+      data: { orden_de_estudio: orden.map(function (x) { return x.id; }), primero: s.n },
+      qr: [
+        { l: "Ver un caso de " + caso + " simulado", q: "Ver un caso de " + caso + " simulado" },
+        { l: "Psicotrading: los sesgos más comunes", q: "¿Qué es el psicotrading?" },
+        { l: "Horario de los mercados", q: "¿Qué mercados están abiertos ahora?" },
+        { l: "Repetir el test", q: "Repetir el test de trading" }
+      ]
+    };
+  }
+
+  /* ---------- P2.4 · Estrategias: SIMULACIÓN · caso educativo ---------- */
+  var CUENTA_EJEMPLO = 1000, RIESGO_EJEMPLO = 1;   // 1.000 € ficticios y 1 % por operación
+  var ESTRATEGIAS = {
+    tendencia: { n: "seguimiento de tendencia (retrocesos)",
+      ctx: "Gráfico diario. El sistema solo busca compras si el precio está **por encima de su media de 200 sesiones** y la de 50 apunta hacia arriba. Si no, no hay operación.",
+      ent: "Espera un **retroceso hacia la media de 20–50** y entra cuando una vela cierra por encima del máximo de la anterior.",
+      stp: "Bajo el **último mínimo del retroceso** (o a 1,5 × ATR de 14 sesiones).",
+      out: "Objetivo mínimo **2R**, o salida si el precio cierra por debajo de la media de 20.",
+      caso: { txt: "Un activo simulado cotiza en 102 €, por encima de su media de 200 (95 €). Retrocede hasta su media de 50 (100 €) y una vela cierra en 101 €, por encima del máximo anterior.", e: 101, s: 98, o: 107 },
+      mal: ["El precio puede romper la tendencia justo después de entrar.", "En mercados laterales, el sistema da muchas entradas falsas."] },
+    ruptura: { n: "ruptura de rango",
+      ctx: "Un rango de **20 sesiones o más** con techo claro y velas cada vez más estrechas.",
+      ent: "Entrada simulada al **cierre por encima del techo**, mejor con volumen mayor que la media de 20 sesiones.",
+      stp: "Dentro del rango: bajo la **mitad del rango** o bajo la vela de ruptura.",
+      out: "Objetivo = **altura del rango** proyectada (mínimo 2R). Si el precio vuelve a cerrar dentro del rango, el sistema sale.",
+      caso: { txt: "Un activo simulado oscila entre 45 € y 50 € durante 25 sesiones (altura del rango: 5 €). Un día cierra en 50,20 € con volumen alto.", e: 50.2, s: 48.8, o: 55 },
+      mal: ["Las **falsas rupturas** son frecuentes: el precio sale del rango y vuelve a entrar.", "Un hueco (gap) de un día para otro puede saltar el stop y dar una pérdida mayor."] },
+    reversion: { n: "reversión en rango",
+      ctx: "Solo en mercados **laterales** (media de 50 plana). Nunca contra una tendencia fuerte.",
+      ent: "En el **soporte del rango**, con RSI de 14 por debajo de 30 y una vela de giro.",
+      stp: "**1 × ATR por debajo** del soporte.",
+      out: "En la **mitad del rango** o en la resistencia; mínimo 1,5–2R.",
+      caso: { txt: "Un activo simulado se mueve entre 40 € y 46 €. Toca el soporte con el RSI en 27 y forma una vela de giro que cierra en 40,80 €. El ATR es de 0,90 €.", e: 40.8, s: 39.1, o: 44.2 },
+      mal: ["Si el rango se rompe hacia abajo, el soporte deja de serlo.", "Ir contra el movimiento es psicológicamente duro."] },
+    mensual: { n: "sistema mensual de tendencia",
+      ctx: "Para quien tiene minutos al mes: se mira un índice amplio solo el último día de cada mes.",
+      ent: "Si cierra **por encima de su media de 10 meses**, el sistema mantiene la exposición prevista.",
+      stp: "Si cierra **por debajo**, el sistema reduce la exposición hasta el mes siguiente.",
+      out: "Una revisión al mes, sin mirar el gráfico entre medias.",
+      caso: { txt: "Último día del mes: un índice simulado cierra en 4.150 puntos y su media de 10 meses está en 4.020. El sistema mantiene la exposición. Al mes siguiente cierra en 3.980, por debajo de la media: el sistema pasa los 1.000 € ficticios a liquidez hasta la siguiente revisión.", mensual: true },
+      mal: ["Va tarde en los giros bruscos: puede salir después de una caída y volver a entrar tras una subida.", "Da pocas señales y es fácil abandonarlo por aburrimiento."] }
+  };
+  function tipoEstrategia(n) {
+    return /(ruptura|breakout|rompe)/.test(n) ? "ruptura" : /(rango|reversion|lateral|sobreventa|rsi)/.test(n) ? "reversion" : /(mensual|minutos al mes)/.test(n) ? "mensual" : "tendencia";
+  }
+  function num(x) { return x.toLocaleString("es-ES", { maximumFractionDigits: 2 }); }
+
+  function estrategia(texto) {
+    var n = norm(texto), id = tipoEstrategia(n), e = ESTRATEGIAS[id], c = e.caso;
+    var riesgoEur = CUENTA_EJEMPLO * RIESGO_EJEMPLO / 100;
+    var caso;
+    if (c.mensual) {
+      caso = [c.txt];
+    } else {
+      var dist = Math.abs(c.e - c.s), uds = Math.floor(riesgoEur / dist), r = (c.o - c.e) / dist;
+      caso = [
+        c.txt,
+        "Entrada simulada: **" + num(c.e) + " €** · stop: **" + num(c.s) + " €** (" + num(dist) + " € por unidad) · objetivo: **" + num(c.o) + " €** (" + num(Math.round(r * 10) / 10) + "R).",
+        "Tamaño con la cuenta de ejemplo: " + num(riesgoEur) + " € ÷ " + num(dist) + " € = **" + uds + " unidades** (" + num(uds * c.e) + " €).",
+        "Si salta el stop: **−" + num(Math.round(uds * dist * 100) / 100) + " €**. Si llega al objetivo: **+" + num(Math.round(uds * (c.o - c.e) * 100) / 100) + " €**. Ninguno de los dos está asegurado."
+      ];
+    }
+    var otro = id === "ruptura" ? "tendencia" : "ruptura";
+    return {
+      t: bloques(
+        "## SIMULACIÓN · caso educativo",
+        "### Estrategia de " + e.n,
+        "_Cuenta ficticia de **" + eur(CUENTA_EJEMPLO) + "** y datos de ejemplo. No es una señal ni una propuesta para operar._",
+        "### 1 · Contexto: cuándo busca operación el sistema", lineas([e.ctx]),
+        "### 2 · Entrada", lineas([e.ent]),
+        c.mensual ? "### 3 · Cuándo sale del mercado" : "### 3 · Stop, decidido antes de entrar",
+        lineas(c.mensual ? [e.stp] : [e.stp, "Si el stop queda demasiado lejos para el tamaño, **no hay operación**."]),
+        "### 4 · Tamaño con la cuenta de ejemplo",
+        lineas(c.mensual
+          ? ["Aquí no hay stop por operación: el ejemplo mueve los " + eur(CUENTA_EJEMPLO) + " ficticios entre el índice y la liquidez según la regla mensual.", "Por eso, en un mes muy malo la cuenta ficticia puede caer bastante antes de la siguiente revisión."]
+          : ["La regla del ejemplo arriesga un **" + RIESGO_EJEMPLO + " %** de la cuenta: **" + num(riesgoEur) + " €** de " + eur(CUENTA_EJEMPLO) + ".", "Fórmula: unidades = (cuenta × % de riesgo) ÷ (entrada − stop)."]),
+        "### 5 · Salida", lineas(c.mensual ? [e.out] : [e.out, "El stop solo se mueve a favor, nunca en contra."]),
+        "### El caso simulado", lineas(caso),
+        "### 6 · Límites del ejemplo",
+        lineas(["**2 pérdidas seguidas** → pausa hasta el día siguiente.", "**−6 % en el mes** → se para y se revisa.", "Máximo **3 posiciones** a la vez · apalancamiento **cero**."]),
+        "### 7 · Cómo se valida",
+        lineas(["**Backtest:** 50 operaciones pasadas, apuntadas a mano o con el simulador.", "**Esperanza:** con un 40 % de acierto y un 2:1, sale +0,2R por operación; con un 30 %, −0,1R.", "**Sigue practicando en simulado:** la validación de este caso termina en el simulador, no en dinero real."]),
+        "### Qué puede salir mal", lineas(e.mal.concat(["Las comisiones y el diferencial (spread) restan en cada operación.", "Un backtest muy ajustado al pasado suele fallar en el futuro."])),
+        "---",
+        "Es una **simulación educativa** con reglas genéricas: no es una señal ni una recomendación de compra o venta. El pasado no asegura el futuro."
+      ),
+      who: "trade", id: "orion-estr",
+      data: { simulacion: true, estrategia: id, cuenta_ficticia_eur: CUENTA_EJEMPLO, riesgo_ejemplo_pct: RIESGO_EJEMPLO },
+      qr: [
+        { l: "Ver un caso de " + otro + " simulado", q: "Ver un caso de " + otro + " simulado" },
+        { l: "Entender la esperanza con un ejemplo", q: "Calcula la esperanza: acierto 40 %, ratio 2:1" },
+        { l: "Entender el tamaño de posición con un ejemplo", q: "Calcula con un ejemplo: capital 1000, riesgo 1 %, entrada 50, stop 48" },
+        { l: "¿Qué es un backtest?", q: "¿Qué es un backtest?" }
+      ]
+    };
+  }
+
+  ajustarHerramienta("estrategia_trading", {
+    label: "Preparo un caso simulado",
+    description: "Caso educativo «SIMULACIÓN · caso educativo» de una estrategia con reglas (tendencia, ruptura, reversión o mensual) sobre datos simulados y una cuenta FICTICIA de 1.000 €: contexto, entrada, stop, tamaño, salida, límites, validación (termina en «sigue practicando en simulado») y qué puede salir mal. Nunca una señal ni un plan para operar con dinero real.",
+    run: async function (a) { var r = estrategia(String(a && a.mensaje || "")); return { caso: r.t, datos: r.data }; }
+  });
+  ajustarHerramienta("tipo_trading", {
+    label: "Miro qué estilo estudiar primero",
+    description: "Resultado del test de estilos de trading, PARA APRENDER Y NO PARA OPERAR: orden en que conviene estudiar scalping, intradía, swing, posicional y sistemático mensual según su tiempo y carácter (los rápidos siempre al final). Si aún no ha hecho el test, lo indica: proponle «¿Qué estilo de trading estudio primero?».",
+    run: async function () {
+      var C = LV.orionCoach;
+      if (!C || !C.state().ts.done) return { aviso: "Aún no ha hecho el test de estilos de trading. Propónselo con «¿Qué estilo de trading estudio primero?»." };
+      var r = estiloTrading(C.state().ts.a); return { resultado: r.t, datos: r.data };
+    }
+  });
+  ajustarHerramienta("tamano_posicion", {
+    label: "Calculo un tamaño de posición de ejemplo",
+    description: "Ejercicio para entender la fórmula del tamaño de posición con NÚMEROS DE EJEMPLO (por ejemplo, cuenta ficticia de 1.000 €): riesgo en €, unidades, valor y objetivo 2:1. No pidas ni uses el capital real de la persona."
+  });
+  ajustarHerramienta("esperanza", {
+    label: "Calculo la esperanza de un ejemplo",
+    description: "Esperanza matemática de un sistema de EJEMPLO (R por operación) y la racha de pérdidas esperable, a partir de un % de acierto y un ratio beneficio/riesgo. Es un ejercicio, no una evaluación de su cuenta."
+  });
+  ajustarHerramienta("montecarlo", {
+    label: "Simulo 2.000 futuros posibles de un ejemplo",
+    description: "Simulación de Monte Carlo de un sistema de EJEMPLO con una cuenta ficticia: cómo podría quedar tras N operaciones (mediana, escenarios malo y bueno), probabilidad de perder más de un 20 %, caída máxima y peor racha. Usa capital ficticio (por ejemplo 1.000 €), nunca el real."
+  });
+
+  // Limpieza de datos antiguos: el capital del test de trading y los datos de dinero de la memoria.
+  try {
+    var est0 = LV.orionCoach && LV.orionCoach.state ? LV.orionCoach.state() : null;
+    if (est0 && est0.ts && est0.ts.a && est0.ts.a.capital != null && est0.ts.done) {
+      var a0 = Object.assign({}, est0.ts.a); delete a0.capital; LV.orionCoach.set("ts", a0);
+    }
+  } catch (e) {}
+  try {
+    if (LV.orionVec && LV.orionVec.ready) LV.orionVec.ready().then(function () {
+      LV.orionVec.remove(function (d) { return d.ns === "hecho" && /^hecho:(capital|ahorro_mes|edad|deudas|colchon|gastos)$/.test(String(d.id)); });
+    }).catch(function () {});
+  } catch (e) {}
+
+
+  /* ---------- P2.6 · Radar y lectura de mercado: lecciones, no «qué encaja» ---------- */
+  function n1(x, d) { return x == null || !isFinite(x) ? "—" : String(Math.round(x * Math.pow(10, d || 0)) / Math.pow(10, d || 0)).replace(".", ","); }
+  function claveRadar(B) {
+    if (!B || !B.filas || !B.filas.length) return ["Cuando haya datos del mercado te explico qué enseñan."];
+    var out = [], fila = function (id) { return B.filas.filter(function (f) { return f.id === id; })[0]; };
+    if (B.clima) out.push("**Clima " + String(B.clima.n).toLowerCase() + ":** describe lo que ya ha pasado; no dice qué va a pasar.");
+    if (B.clima && B.clima.peor_caida_pct != null && B.clima.peor_caida_pct <= -15) out.push("Hay bolsas un **" + n1(B.clima.peor_caida_pct) + " %** por debajo de sus máximos. Lección: las caídas forman parte de invertir y los inversores a largo plazo las cuentan de antemano.");
+    var spy = fila("SPY");
+    if (spy && spy.L && spy.L.tendencia) out.push("**" + spy.n + "** está en tendencia **" + spy.L.tendencia + "**. Lección: así se describe la tendencia comparando el precio con su media larga; no dice cuánto durará.");
+    var vol = B.filas.filter(function (f) { return f.L && f.L.vol_ratio >= 1.3; })[0];
+    if (vol) out.push("**" + vol.n + "** se mueve " + n1(vol.L.vol_ratio, 1) + " veces más de lo habitual. Lección: con más volatilidad, un sistema de ejemplo necesita stops más amplios y un tamaño menor para arriesgar lo mismo.");
+    var btc = fila("BTC");
+    if (btc && btc.L && btc.L.vol_anual_pct != null) out.push("**Bitcoin** tiene una volatilidad del **" + n1(btc.L.vol_anual_pct) + " %** anual, varias veces la de un índice amplio: por eso se estudia como lección de riesgo.");
+    out.push("Para un plan a largo plazo con aportaciones, el clima del día es **contexto, no una señal**.");
+    return out.slice(0, 5);
+  }
+  function claveLectura(we, pa) {
+    var out = [];
+    if (we && we.tendencia === "alcista") out.push("**Tendencia alcista:** el precio está por encima de su media larga. Es el contexto que estudian las estrategias de tendencia en los casos simulados; no dice cuánto durará.");
+    else if (we && we.tendencia === "lateral") out.push("**Mercado lateral:** el precio va y viene entre soporte y resistencia" + (pa && pa.soporte != null ? " (" + n1(pa.soporte, 2) + " y " + n1(pa.resistencia, 2) + ")" : "") + ". Es el contexto que estudian las estrategias de reversión en rango, y donde las rupturas falsas son frecuentes.");
+    else if (we && we.tendencia === "bajista") out.push("**Tendencia bajista:** el precio está por debajo de su media larga. Las subidas dentro de una caída engañan a menudo; quien aprende suele observar y practicar en simulado.");
+    var rsi = pa && pa.rsi != null ? pa.rsi : we && we.rsi;
+    if (rsi != null && (rsi >= 70 || rsi <= 30)) out.push("**RSI en " + n1(rsi) + ":** " + (rsi >= 70 ? "sobrecompra" : "sobreventa") + " significa un movimiento muy estirado, no un giro asegurado.");
+    if (we && we.vol_ratio >= 1.3) out.push("**Volatilidad alta:** los movimientos diarios son más grandes de lo normal; en un sistema de ejemplo, el stop necesita más espacio y el tamaño baja.");
+    out.push("Para quien invierte a largo plazo con aportaciones, una lectura técnica es **contexto**, no una razón para entrar y salir.");
+    return out;
+  }
+
+  /* ---------- P2.9 · «¿Qué hago con mi dinero?» → cómo lo piensa un inversor ---------- */
+  function casoPersonal(p) {
+    var em = p && p.emocion === "miedo" ? "El miedo a perder lo que ha costado ahorrar es normal y, bien llevado, protege." :
+      p && p.emocion === "frustración" ? "Después de unas pérdidas, lo primero es parar: nadie aprende bien con prisa por recuperar." : "";
+    return {
+      t: bloques(
+        "## Cómo lo piensa un inversor, paso a paso",
+        em,
+        "No puedo decirte qué hacer con tu dinero (eso es asesoramiento personalizado y en España solo lo dan entidades autorizadas por la CNMV), pero sí enseñarte **el orden en que se suele pensar**:",
+        lineas([
+          "**1. Colchón:** antes de invertir, se suele guardar de 3 a 6 meses de gastos en algo seguro y disponible.",
+          "**2. Deudas caras:** las de interés alto (tarjetas, préstamos al consumo) suelen costar más de lo que se espera ganar invirtiendo.",
+          "**3. Plazo:** el dinero que se va a necesitar en poco tiempo (meses o 1–2 años) no suele estar en bolsa, porque puede bajar justo cuando hace falta.",
+          "**4. Diversificación:** no depender de una sola empresa, sector o país. Los fondos indexados son el ejemplo clásico.",
+          "**5. Riesgo:** toda inversión puede perder valor. Cuanto más puede subir, más puede bajar, y nada garantiza rentabilidades."
+        ]),
+        "### Para practicarlo",
+        "Mira cómo lo aplican tres **perfiles ficticios** (Lucía, Marcos y Sara), cada uno con su horizonte y su forma de llevar el riesgo, y compáralo con lo que tú entiendes.",
+        "---",
+        "Es una explicación general para aprender, no una recomendación para tu caso."
+      ),
+      who: "trade", id: "or-personal",
+      qr: [
+        { l: "Los 3 perfiles ficticios", q: "Plan de inversión general por fases" },
+        { l: "Simular ahorro de ejemplo", q: "simula: 100 € al mes, 10 años, 5 %" },
+        { l: "Qué es diversificar", q: "¿Qué es diversificar?" }
+      ]
+    };
+  }
+
+  /* ---------- P2.9 · Descripciones de herramientas del agente ---------- */
+  ajustarHerramienta("radar_mercados", { description: "Radar educativo: datos de mercado (reales con su fuente y su fecha, o simulados y avisados) y qué enseñan: tendencia, volatilidad y riesgo. No dice qué comprar ni vender." });
+  ajustarHerramienta("plan_psicotrading", { label: "Preparo tu práctica de psicotrading", description: "Plan de práctica de psicotrading en SIMULADO: reglas de hábitos, semana de práctica con los horarios de los mercados y programa de 4 semanas. No es terapia ni asesoramiento." });
+  ajustarHerramienta("registrar_operacion", { label: "Apunto la operación simulada", description: "Apunta una operación SIMULADA en el diario de práctica (solo en este navegador): resultado en R, emoción y si se siguió el plan." });
+
+  LV.orionEdu = { perfilIA: perfilIA, entrada: entrada, revisar: revisar, salida: salida, pie: conPie, PIE: PIE, abrirAviso: abrirVentana, borrarClaves: borrarClaves, menor: esMenor,
+    planGeneral: planGeneral, planTipo: planTipo, tiposInversion: tiposInversion, perfiles: PERFILES,
+    estiloTrading: estiloTrading, ordenEstudio: ordenEstudio, estrategia: estrategia, casoPersonal: casoPersonal,
+    claveRadar: claveRadar, claveLectura: claveLectura };
 })();
