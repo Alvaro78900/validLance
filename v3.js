@@ -2047,102 +2047,303 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
   LV.v3simple = { set: function (v) { on = !!v; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {} apply(); }, on: function () { return on; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
-/* ValidLance v3 · Cielo vivo en «Tu constelación de agentes»
-   Estrellas que giran despacio, estrellas que orbitan a Astro con estela, nebulosa morada y estrellas fugaces.
-   Lienzo 2D sin librerías; se detiene fuera de pantalla y respeta «reducir movimiento». */
+/* ValidLance v3 · Universo compartido (LV.v3cosmos) y cielo vivo en «Tu constelación de agentes» (LV.v3violet)
+   Un solo motor de cielo en lienzo 2D, sin librerías. Capas: nebulosa morada y granate, estrellas que giran despacio,
+   estrellas que orbitan con estela, polvo de luz y estrellas fugaces (las del cielo del Centro, igual que antes), más
+   constelaciones que viajan por el cielo y se dibujan línea a línea, anillos tecnológicos alrededor de Astro, ondas,
+   haces de datos y estallido de estrellas. El Centro usa su lienzo pequeño de siempre; las pantallas de universo
+   comparten un único lienzo a pantalla completa. Se detiene fuera de pantalla y respeta «reducir movimiento». */
 (function () {
   'use strict';
   var LV = window.LV = window.LV || {};
+  if (LV.v3cosmos) return;
   var still = false; try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var TAU = Math.PI * 2, cur = null;
   var TINT = ['255,255,255', '214,190,255', '255,170,196', '241,217,138', '160,200,255'];
+  var VIO = '168,85,247', RED = '225,60,110', LIL = '214,190,255';
   function rnd(a, b) { return a + Math.random() * (b - a); }
+  var SPR = {};
+  function sprite(c) {   // destello pre-dibujado: mucho más barato que un degradado por estrella
+    if (SPR[c]) return SPR[c];
+    var s = document.createElement('canvas'); s.width = s.height = 64; var g = s.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.16, 'rgba(' + c + ',.9)'); gr.addColorStop(0.42, 'rgba(' + c + ',.24)'); gr.addColorStop(1, 'rgba(' + c + ',0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return (SPR[c] = s);
+  }
 
-  function make(orb) {
-    var cv = document.createElement('canvas'); cv.className = 'v3-agsky'; cv.setAttribute('aria-hidden', 'true');
-    var first = orb.querySelector('.orb-stars'); if (first && first.nextSibling) orb.insertBefore(cv, first.nextSibling); else orb.insertBefore(cv, orb.firstChild);
-    var x = cv.getContext('2d'), S = { orb: orb, cv: cv, x: x, W: 0, H: 0, cx: 0, cy: 0, R: 0, raf: 0, on: true, vis: true, t0: 0, last: 0, stars: [], orbs: [], shots: [], next: 2.5, dust: [] };
+  /* Crea un cielo dentro de «host». o.mode: 'orb' (cielo del Centro, como siempre) o 'uni' (pantalla completa). */
+  function create(host, o) {
+    o = o || {};
+    var uni = o.mode === 'uni';
+    var cv = document.createElement('canvas'); cv.className = o.cls || 'v3-cosmos'; cv.setAttribute('aria-hidden', 'true');
+    if (o.insert) o.insert(cv); else host.insertBefore(cv, host.firstChild);
+    var x = cv.getContext('2d');
+    var S = { host: host, cv: cv, x: x, W: 0, H: 0, cx: 0, cy: 0, R: 0, fr: 60, raf: 0, on: true, vis: true, last: 0, lastDraw: 0, t: 0,
+      stars: [], orbs: [], shots: [], next: 2.5, dust: [], cons: [], beams: [], waves: [], parts: [], warp: 0, warpTo: 0, energy: 0, think: 0, talk: 0, focus: o.focus || null, mode: uni ? 'uni' : 'orb', neb: null };
+    function focusBox() {
+      var r = host.getBoundingClientRect();
+      if (uni) {
+        var f = typeof S.focus === 'function' ? S.focus() : S.focus;
+        if (f && f.getBoundingClientRect && f.isConnected) { var b = f.getBoundingClientRect(); if (b.width) { S.cx = b.left - r.left + b.width / 2; S.cy = b.top - r.top + b.height / 2; S.fr = b.width / 2; return; } }
+        S.cx = S.W / 2; S.cy = S.H * 0.3; S.fr = 60; return;
+      }
+      var sys = host.querySelector('.orb-sys');
+      if (sys) { var s = sys.getBoundingClientRect(); S.cx = s.left - r.left + s.width / 2; S.cy = s.top - r.top + s.height / 2; S.R = s.width / 2; } else { S.cx = S.W / 2; S.cy = S.H / 2; S.R = Math.min(S.W, S.H) / 2; }
+    }
     function size() {
-      var r = orb.getBoundingClientRect(), sys = orb.querySelector('.orb-sys'), D = Math.min(2, window.devicePixelRatio || 1);
+      var r = host.getBoundingClientRect(), D = Math.min(2, window.devicePixelRatio || 1);
       if (!r.width || !r.height) return;
       S.W = r.width; S.H = r.height; cv.width = Math.round(S.W * D); cv.height = Math.round(S.H * D); x.setTransform(D, 0, 0, D, 0, 0);
-      if (sys) { var s = sys.getBoundingClientRect(); S.cx = s.left - r.left + s.width / 2; S.cy = s.top - r.top + s.height / 2; S.R = s.width / 2; } else { S.cx = S.W / 2; S.cy = S.H / 2; S.R = Math.min(S.W, S.H) / 2; }
-      seed();
+      focusBox(); if (uni) S.R = Math.min(S.W, S.H) * 0.36;
+      seed(); if (uni) nebula();
+      if (still) draw(performance.now());
     }
     function seed() {
-      var area = S.W * S.H, n = Math.max(46, Math.min(150, Math.round(area / 4200))), far = Math.sqrt(S.W * S.W + S.H * S.H);
-      S.stars = []; for (var i = 0; i < n; i++) { var d = Math.sqrt(Math.random()) * far * 0.62, z = Math.random(); S.stars.push({ a: rnd(0, TAU), d: d, z: z, r: 0.5 + z * 1.25, w: (0.006 + z * 0.014) * (Math.random() < 0.5 ? 1 : 1), ph: rnd(0, TAU), tw: rnd(0.6, 2.2), c: TINT[(Math.random() * (z > 0.7 ? 5 : 2)) | 0] }); }
-      var m = S.W < 520 ? 16 : 26; S.orbs = [];
+      var area = S.W * S.H, far = Math.sqrt(S.W * S.W + S.H * S.H), i, n;
+      n = uni ? Math.max(90, Math.min(420, Math.round(area / 2600))) : Math.max(46, Math.min(150, Math.round(area / 4200)));
+      S.stars = []; for (i = 0; i < n; i++) { var d = Math.sqrt(Math.random()) * far * (uni ? 0.75 : 0.62), z = Math.random(); S.stars.push({ a: rnd(0, TAU), d: d, z: z, r: (uni ? 0.35 : 0.5) + z * (uni ? 1.35 : 1.25), w: uni ? (0.003 + z * 0.008) : (0.006 + z * 0.014), ph: rnd(0, TAU), tw: rnd(0.6, 2.2), c: TINT[(Math.random() * (z > 0.7 ? 5 : 2)) | 0] }); }
+      var m = uni ? (S.W < 520 ? 12 : 20) : (S.W < 520 ? 16 : 26); S.orbs = [];
       for (var k = 0; k < m; k++) {
         var band = k % 3, rad = S.R * (band === 0 ? rnd(0.44, 0.58) : band === 1 ? rnd(0.66, 0.9) : rnd(0.98, 1.16)), dir = k % 5 === 0 ? -1 : 1;
-        S.orbs.push({ a: rnd(0, TAU), rad: rad, e: rnd(0.9, 1), tilt: rnd(-0.25, 0.25), w: dir * rnd(0.10, 0.26) * (S.R / rad) * 0.8, r: rnd(0.9, 2.1), len: rnd(0.16, 0.42), c: TINT[1 + (k % 4)], ph: rnd(0, TAU) });
+        S.orbs.push({ a: rnd(0, TAU), rad: rad, e: uni ? rnd(0.62, 0.8) : rnd(0.9, 1), tilt: rnd(-0.25, 0.25), w: dir * rnd(0.10, 0.26) * (S.R / rad) * 0.8, r: rnd(0.9, 2.1), len: rnd(0.16, 0.42), c: TINT[1 + (k % 4)], ph: rnd(0, TAU) });
       }
-      S.dust = []; for (var q = 0; q < (S.W < 520 ? 10 : 18); q++) S.dust.push({ a: rnd(0, TAU), rad: S.R * rnd(0.2, 1.1), w: rnd(-0.05, 0.05), r: rnd(8, 26), al: rnd(0.03, 0.08), c: q % 2 ? '168,85,247' : '225,60,110' });
+      S.dust = []; for (var q = 0; q < (S.W < 520 ? 10 : 18); q++) S.dust.push({ a: rnd(0, TAU), rad: S.R * rnd(0.2, 1.1), w: rnd(-0.05, 0.05), r: rnd(8, 26) * (uni ? 1.6 : 1), al: rnd(0.03, 0.08), c: q % 2 ? VIO : RED });
+      S.cons = []; if (uni) { var nc = S.W < 520 ? 5 : S.W < 1000 ? 7 : 9; for (var c2 = 0; c2 < nc; c2++) S.cons.push(constel(true)); }
+    }
+    /* Constelación: 4 a 7 estrellas unidas por líneas que se dibujan una a una, viajan despacio por el cielo y giran. */
+    function constel(first) {
+      var n = 4 + ((Math.random() * 4) | 0), sc = (S.W < 520 ? 0.7 : 1) * rnd(42, 96), pts = [], a = rnd(0, TAU), px = 0, py = 0, i;
+      for (i = 0; i < n; i++) { pts.push({ x: px, y: py, s: rnd(0.8, 1.7), c: i % 3 === 0 ? RED : i % 3 === 1 ? VIO : LIL }); a += rnd(-1.15, 1.15); var st = sc * rnd(0.55, 0.95); px += Math.cos(a) * st; py += Math.sin(a) * st; }
+      var mx = 0, my = 0; pts.forEach(function (p) { mx += p.x; my += p.y; }); mx /= n; my /= n; pts.forEach(function (p) { p.x -= mx; p.y -= my; });
+      var ed = []; for (i = 1; i < n; i++) ed.push([i - 1, i]); if (n > 4 && Math.random() < 0.45) ed.push([n - 1, (Math.random() * (n - 2)) | 0]);
+      var X0, Y0, tries = 0;
+      do { X0 = rnd(S.W * 0.04, S.W * 0.96); Y0 = rnd(S.H * 0.04, S.H * 0.96); tries++; } while (tries < 12 && Math.hypot(X0 - S.cx, Y0 - S.cy) < S.fr * 2.2 + sc);
+      var ang = rnd(0, TAU), sp = (S.W < 520 ? rnd(3, 7) : rnd(4, 10));
+      return { p: pts, e: ed, x: X0, y: Y0, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, rot: rnd(0, TAU), vr: rnd(-0.05, 0.05), t: first ? rnd(0, 7) : 0, hold: rnd(9, 16), pul: [], nextP: rnd(0.4, 1.4), z: rnd(0.6, 1) };
+    }
+    function nebula() {   // nebulosa ancha pre-dibujada a media resolución (pantalla completa)
+      var c = document.createElement('canvas'), w = Math.max(2, Math.round(S.W / 2)), h = Math.max(2, Math.round(S.H / 2)), g = c.getContext('2d'); c.width = w; c.height = h;
+      function blob(px, py, r, col, a) { var gr = g.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(' + col + ',' + a + ')'); gr.addColorStop(0.5, 'rgba(' + col + ',' + (a * 0.35) + ')'); gr.addColorStop(1, 'rgba(' + col + ',0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+      var M = Math.max(w, h);
+      blob(w * 0.18, h * 0.78, M * 0.62, '124,58,237', 0.30); blob(w * 0.86, h * 0.2, M * 0.55, '196,30,58', 0.26); blob(w * 0.62, h * 0.95, M * 0.5, '128,0,32', 0.30);
+      blob(w * 0.08, h * 0.12, M * 0.4, '88,28,135', 0.28); blob(w * 0.5, h * 0.5, M * 0.35, '163,35,122', 0.10);
+      for (var i = 0; i < 26; i++) blob(rnd(0, w), rnd(0, h), rnd(M * 0.04, M * 0.12), i % 2 ? '168,85,247' : '225,60,110', rnd(0.03, 0.08));
+      S.neb = c;
     }
     function shoot() {
       var side = Math.random() < 0.5, a = rnd(0.25, 0.7) * (side ? 1 : -1) + (side ? 0 : Math.PI), sp = rnd(420, 620);
       S.shots.push({ x: side ? rnd(-40, S.W * 0.5) : rnd(S.W * 0.5, S.W + 40), y: rnd(-20, S.H * 0.35), vx: Math.cos(a) * sp, vy: Math.abs(Math.sin(a)) * sp + 60, life: 0, max: rnd(0.7, 1.1) });
     }
-    function pos(o) { var px = Math.cos(o.a) * o.rad, py = Math.sin(o.a) * o.rad * o.e, c = Math.cos(o.tilt), s = Math.sin(o.tilt); return [S.cx + px * c - py * s, S.cy + px * s + py * c]; }
-    function draw(ms) {
-      S.raf = 0; if (!S.on) return;
-      if (!cv.isConnected) { stop(); return; }
-      var t = ms / 1000, dt = Math.min(0.05, S.last ? t - S.last : 0.016); S.last = t;
-      x.clearRect(0, 0, S.W, S.H);
-      // nebulosa: morado y granate que respiran
-      var b = 0.5 + 0.5 * Math.sin(t * 0.35), g = x.createRadialGradient(S.cx - S.R * 0.5, S.cy + S.R * 0.35, 0, S.cx - S.R * 0.5, S.cy + S.R * 0.35, S.R * 1.5);
+    function pos(ob) { var px = Math.cos(ob.a) * ob.rad, py = Math.sin(ob.a) * ob.rad * ob.e, c = Math.cos(ob.tilt), s = Math.sin(ob.tilt); return [S.cx + px * c - py * s, S.cy + px * s + py * c]; }
+    function center(el) { if (typeof el === 'function') el = el(); if (!el) return null; if (Array.isArray(el)) return el; if (!el.isConnected) return null; var b = el.getBoundingClientRect(), r = host.getBoundingClientRect(); return [b.left - r.left + b.width / 2, b.top - r.top + b.height / 2, b.width, b.height]; }
+
+    /* ---------- capas ---------- */
+    function layNebula(t) {
+      var g, b = 0.5 + 0.5 * Math.sin(t * 0.35);
+      if (uni && S.neb) {
+        x.save(); x.globalAlpha = 0.85 + 0.15 * b; var dx = Math.sin(t * 0.03) * 18, dy = Math.cos(t * 0.025) * 14; x.drawImage(S.neb, -24 + dx, -24 + dy, S.W + 48, S.H + 48); x.restore();
+        g = x.createRadialGradient(S.cx, S.cy, 0, S.cx, S.cy, S.fr * 3.2); g.addColorStop(0, 'rgba(124,58,237,' + (0.16 + 0.1 * S.think + 0.08 * S.talk).toFixed(3) + ')'); g.addColorStop(0.5, 'rgba(196,30,58,' + (0.06 + 0.06 * S.energy).toFixed(3) + ')'); g.addColorStop(1, 'rgba(88,28,135,0)'); x.fillStyle = g; x.fillRect(0, 0, S.W, S.H);
+        return;
+      }
+      g = x.createRadialGradient(S.cx - S.R * 0.5, S.cy + S.R * 0.35, 0, S.cx - S.R * 0.5, S.cy + S.R * 0.35, S.R * 1.5);
       g.addColorStop(0, 'rgba(124,58,237,' + (0.16 + 0.06 * b).toFixed(3) + ')'); g.addColorStop(0.55, 'rgba(88,28,135,0.07)'); g.addColorStop(1, 'rgba(88,28,135,0)'); x.fillStyle = g; x.fillRect(0, 0, S.W, S.H);
       g = x.createRadialGradient(S.cx + S.R * 0.55, S.cy - S.R * 0.4, 0, S.cx + S.R * 0.55, S.cy - S.R * 0.4, S.R * 1.25);
       g.addColorStop(0, 'rgba(196,30,58,' + (0.13 + 0.05 * (1 - b)).toFixed(3) + ')'); g.addColorStop(1, 'rgba(196,30,58,0)'); x.fillStyle = g; x.fillRect(0, 0, S.W, S.H);
-      var i, o, p;
-      // polvo de luz que gira muy despacio
-      for (i = 0; i < S.dust.length; i++) { o = S.dust[i]; o.a += o.w * dt; var dx = S.cx + Math.cos(o.a) * o.rad, dy = S.cy + Math.sin(o.a) * o.rad * 0.92; g = x.createRadialGradient(dx, dy, 0, dx, dy, o.r); g.addColorStop(0, 'rgba(' + o.c + ',' + o.al + ')'); g.addColorStop(1, 'rgba(' + o.c + ',0)'); x.fillStyle = g; x.beginPath(); x.arc(dx, dy, o.r, 0, TAU); x.fill(); }
-      // campo de estrellas: todo el cielo gira alrededor de Astro
-      for (i = 0; i < S.stars.length; i++) {
-        o = S.stars[i]; o.a += o.w * dt;
-        var sx = S.cx + Math.cos(o.a) * o.d, sy = S.cy + Math.sin(o.a) * o.d; if (sx < -4 || sy < -4 || sx > S.W + 4 || sy > S.H + 4) continue;
-        var al = (0.25 + 0.6 * o.z) * (0.55 + 0.45 * Math.sin(t * o.tw + o.ph));
-        x.fillStyle = 'rgba(' + o.c + ',' + al.toFixed(3) + ')'; x.beginPath(); x.arc(sx, sy, o.r, 0, TAU); x.fill();
-        if (o.z > 0.86) { x.strokeStyle = 'rgba(' + o.c + ',' + (al * 0.5).toFixed(3) + ')'; x.lineWidth = 0.6; var L = o.r * 3.2; x.beginPath(); x.moveTo(sx - L, sy); x.lineTo(sx + L, sy); x.moveTo(sx, sy - L); x.lineTo(sx, sy + L); x.stroke(); }
+    }
+    function layDust(dt) {
+      for (var i = 0, o2, g; i < S.dust.length; i++) { o2 = S.dust[i]; o2.a += o2.w * dt; var dx = S.cx + Math.cos(o2.a) * o2.rad, dy = S.cy + Math.sin(o2.a) * o2.rad * 0.92; g = x.createRadialGradient(dx, dy, 0, dx, dy, o2.r); g.addColorStop(0, 'rgba(' + o2.c + ',' + o2.al + ')'); g.addColorStop(1, 'rgba(' + o2.c + ',0)'); x.fillStyle = g; x.beginPath(); x.arc(dx, dy, o2.r, 0, TAU); x.fill(); }
+    }
+    function layStars(t, dt) {
+      var wp = S.warp, fade = 1 - wp * 0.85;
+      for (var i = 0, o2; i < S.stars.length; i++) {
+        o2 = S.stars[i]; o2.a += o2.w * dt * (1 + wp * 6);
+        var dd = o2.d * (1 + wp * wp * 0.9), sx = S.cx + Math.cos(o2.a) * dd, sy = S.cy + Math.sin(o2.a) * dd; if (sx < -4 || sy < -4 || sx > S.W + 4 || sy > S.H + 4) continue;
+        var al = (0.25 + 0.6 * o2.z) * (0.55 + 0.45 * Math.sin(t * o2.tw + o2.ph)) * (uni ? fade : 1);
+        if (wp > 0.02) { var L = dd * 0.22 * wp * o2.z; x.strokeStyle = 'rgba(' + o2.c + ',' + al.toFixed(3) + ')'; x.lineWidth = o2.r; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx - Math.cos(o2.a) * L, sy - Math.sin(o2.a) * L); x.stroke(); continue; }
+        x.fillStyle = 'rgba(' + o2.c + ',' + al.toFixed(3) + ')'; x.beginPath(); x.arc(sx, sy, o2.r, 0, TAU); x.fill();
+        if (o2.z > 0.86) { x.strokeStyle = 'rgba(' + o2.c + ',' + (al * 0.5).toFixed(3) + ')'; x.lineWidth = 0.6; var L2 = o2.r * 3.2; x.beginPath(); x.moveTo(sx - L2, sy); x.lineTo(sx + L2, sy); x.moveTo(sx, sy - L2); x.lineTo(sx, sy + L2); x.stroke(); }
       }
-      // estrellas que orbitan la constelación, con estela
-      x.lineCap = 'round';
-      for (i = 0; i < S.orbs.length; i++) {
-        o = S.orbs[i]; o.a += o.w * dt;
-        var steps = 10, a0 = o.a, dir = o.w > 0 ? -1 : 1, prev = pos(o), keep = o.a;
-        for (var s2 = 1; s2 <= steps; s2++) { o.a = a0 + dir * o.len * s2 / steps; p = pos(o); x.strokeStyle = 'rgba(' + o.c + ',' + (0.42 * (1 - s2 / steps)).toFixed(3) + ')'; x.lineWidth = o.r * (1 - s2 / (steps + 2)); x.beginPath(); x.moveTo(prev[0], prev[1]); x.lineTo(p[0], p[1]); x.stroke(); prev = p; }
-        o.a = keep; p = pos(o);
-        var pulse = 0.75 + 0.25 * Math.sin(t * 2.2 + o.ph);
-        g = x.createRadialGradient(p[0], p[1], 0, p[0], p[1], o.r * 5); g.addColorStop(0, 'rgba(' + o.c + ',' + (0.5 * pulse).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + o.c + ',0)'); x.fillStyle = g; x.beginPath(); x.arc(p[0], p[1], o.r * 5, 0, TAU); x.fill();
-        x.fillStyle = 'rgba(255,255,255,' + (0.9 * pulse).toFixed(3) + ')'; x.beginPath(); x.arc(p[0], p[1], o.r * 0.8, 0, TAU); x.fill();
+    }
+    function layOrbits(t, dt) {
+      var g, p; x.lineCap = 'round';
+      var boost = 1 + S.think * 1.2 + S.energy * 0.8;
+      for (var i = 0, o2; i < S.orbs.length; i++) {
+        o2 = S.orbs[i]; o2.a += o2.w * dt * (uni ? boost : 1);
+        var steps = 10, a0 = o2.a, dir = o2.w > 0 ? -1 : 1, prev = pos(o2), keep = o2.a;
+        for (var s2 = 1; s2 <= steps; s2++) { o2.a = a0 + dir * o2.len * s2 / steps; p = pos(o2); x.strokeStyle = 'rgba(' + o2.c + ',' + (0.42 * (1 - s2 / steps)).toFixed(3) + ')'; x.lineWidth = o2.r * (1 - s2 / (steps + 2)); x.beginPath(); x.moveTo(prev[0], prev[1]); x.lineTo(p[0], p[1]); x.stroke(); prev = p; }
+        o2.a = keep; p = pos(o2);
+        var pulse = 0.75 + 0.25 * Math.sin(t * 2.2 + o2.ph);
+        g = x.createRadialGradient(p[0], p[1], 0, p[0], p[1], o2.r * 5); g.addColorStop(0, 'rgba(' + o2.c + ',' + (0.5 * pulse).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + o2.c + ',0)'); x.fillStyle = g; x.beginPath(); x.arc(p[0], p[1], o2.r * 5, 0, TAU); x.fill();
+        x.fillStyle = 'rgba(255,255,255,' + (0.9 * pulse).toFixed(3) + ')'; x.beginPath(); x.arc(p[0], p[1], o2.r * 0.8, 0, TAU); x.fill();
       }
-      // estrellas fugaces
+    }
+    function layShots(dt) {
       if (!still) { S.next -= dt; if (S.next <= 0) { shoot(); S.next = rnd(3.2, 6.5); } }
-      for (i = S.shots.length - 1; i >= 0; i--) {
-        o = S.shots[i]; o.life += dt; o.x += o.vx * dt; o.y += o.vy * dt; var k = o.life / o.max; if (k >= 1) { S.shots.splice(i, 1); continue; }
-        var fa = Math.sin(Math.PI * k), tx = o.x - o.vx * 0.16, ty = o.y - o.vy * 0.16; g = x.createLinearGradient(o.x, o.y, tx, ty); g.addColorStop(0, 'rgba(255,255,255,' + (0.9 * fa).toFixed(3) + ')'); g.addColorStop(0.3, 'rgba(214,190,255,' + (0.5 * fa).toFixed(3) + ')'); g.addColorStop(1, 'rgba(168,85,247,0)');
-        x.strokeStyle = g; x.lineWidth = 1.6; x.beginPath(); x.moveTo(o.x, o.y); x.lineTo(tx, ty); x.stroke();
+      for (var i = S.shots.length - 1, o2, g; i >= 0; i--) {
+        o2 = S.shots[i]; o2.life += dt; o2.x += o2.vx * dt; o2.y += o2.vy * dt; var k = o2.life / o2.max; if (k >= 1) { S.shots.splice(i, 1); continue; }
+        var fa = Math.sin(Math.PI * k), tx = o2.x - o2.vx * 0.16, ty = o2.y - o2.vy * 0.16; g = x.createLinearGradient(o2.x, o2.y, tx, ty); g.addColorStop(0, 'rgba(255,255,255,' + (0.9 * fa).toFixed(3) + ')'); g.addColorStop(0.3, 'rgba(214,190,255,' + (0.5 * fa).toFixed(3) + ')'); g.addColorStop(1, 'rgba(168,85,247,0)');
+        x.strokeStyle = g; x.lineWidth = 1.6; x.beginPath(); x.moveTo(o2.x, o2.y); x.lineTo(tx, ty); x.stroke();
       }
-      if (!still && S.vis && !document.hidden) S.raf = requestAnimationFrame(draw);
+    }
+    function layCons(dt) {
+      var E = 0.7 + S.energy * 0.6, fadeW = 1 - S.warp;
+      for (var i = 0; i < S.cons.length; i++) {
+        var C = S.cons[i], ne = C.e.length, drawT = ne * 0.7 + 0.4, life = drawT + C.hold + 2.2;
+        if (!still) { C.t += dt; C.x += C.vx * dt; C.y += C.vy * dt; C.rot += C.vr * dt; }
+        var out = C.x < -160 || C.y < -160 || C.x > S.W + 160 || C.y > S.H + 160;
+        if (!still && (C.t > life || out)) { S.cons[i] = constel(false); continue; }
+        var tt = still ? drawT + 1 : C.t, a = Math.min(1, tt / 0.6) * (tt > drawT + C.hold ? Math.max(0, 1 - (tt - drawT - C.hold) / 2.2) : 1) * C.z * fadeW;
+        if (a <= 0.01) continue;
+        var cr = Math.cos(C.rot), sr = Math.sin(C.rot), P = C.p.map(function (p) { return [C.x + p.x * cr - p.y * sr, C.y + p.x * sr + p.y * cr]; });
+        var lit = [true];
+        x.lineCap = 'round';
+        for (var j = 0; j < ne; j++) {
+          var e = C.e[j], k = Math.max(0, Math.min(1, (tt - j * 0.7) / 0.7)); if (k <= 0) continue;
+          var A = P[e[0]], B = P[e[1]], bx = A[0] + (B[0] - A[0]) * k, by = A[1] + (B[1] - A[1]) * k;
+          x.strokeStyle = 'rgba(168,85,247,' + (0.07 * a * E).toFixed(3) + ')'; x.lineWidth = 4; x.beginPath(); x.moveTo(A[0], A[1]); x.lineTo(bx, by); x.stroke();
+          x.strokeStyle = 'rgba(214,190,255,' + (0.36 * a * E).toFixed(3) + ')'; x.lineWidth = 0.9; x.beginPath(); x.moveTo(A[0], A[1]); x.lineTo(bx, by); x.stroke();
+          lit[e[0]] = true; if (k >= 1) lit[e[1]] = true;
+          if (k < 1 && !still) x.drawImage(sprite(LIL), bx - 7, by - 7, 14, 14);
+        }
+        // pulsos de datos que recorren las líneas
+        if (!still && tt > drawT && tt < drawT + C.hold) { C.nextP -= dt; if (C.nextP <= 0) { C.pul.push({ e: (Math.random() * ne) | 0, k: 0, sp: rnd(0.8, 1.4), c: Math.random() < 0.5 ? RED : VIO }); C.nextP = rnd(0.5, 1.6) / (1 + S.energy * 2); } }
+        for (var q = C.pul.length - 1; q >= 0; q--) {
+          var pu = C.pul[q]; pu.k += dt * pu.sp; if (pu.k >= 1) { C.pul.splice(q, 1); continue; }
+          var e2 = C.e[pu.e], A2 = P[e2[0]], B2 = P[e2[1]], px = A2[0] + (B2[0] - A2[0]) * pu.k, py = A2[1] + (B2[1] - A2[1]) * pu.k;
+          x.globalAlpha = a * Math.sin(Math.PI * pu.k); x.drawImage(sprite(pu.c), px - 6, py - 6, 12, 12); x.globalAlpha = 1;
+        }
+        for (var m = 0; m < P.length; m++) {
+          if (!lit[m]) continue; var pt = C.p[m], tw = 0.75 + 0.25 * Math.sin(S.t * 1.7 + m * 1.3), sz = 9 + pt.s * 6;
+          x.globalAlpha = a * tw; x.drawImage(sprite(pt.c), P[m][0] - sz / 2, P[m][1] - sz / 2, sz, sz);
+          x.fillStyle = 'rgba(255,255,255,' + (0.9 * a).toFixed(3) + ')'; x.globalAlpha = 1; x.beginPath(); x.arc(P[m][0], P[m][1], 0.7 + pt.s * 0.45, 0, TAU); x.fill();
+        }
+      }
+    }
+    /* Anillos tecnológicos alrededor de Astro: giran, se iluminan cuando habla o piensa. */
+    function layHud(t) {
+      var R = S.fr, cx = S.cx, cy = S.cy, e = S.energy, th = S.think, tk = S.talk, w = 1 - S.warp, i, a;
+      if (R < 12 || w <= 0.02) return;
+      x.save(); x.globalAlpha = w; x.lineCap = 'butt';
+      // halo interior
+      var g = x.createRadialGradient(cx, cy, R * 0.7, cx, cy, R * 1.5); g.addColorStop(0, 'rgba(196,30,58,' + (0.10 + 0.22 * tk + 0.18 * th).toFixed(3) + ')'); g.addColorStop(1, 'rgba(124,58,237,0)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R * 1.5, 0, TAU); x.fill();
+      // anillo de trazos
+      x.setLineDash([2, 7]); x.lineWidth = 1; x.strokeStyle = 'rgba(214,190,255,' + (0.34 + 0.4 * e + 0.2 * tk).toFixed(3) + ')';
+      x.beginPath(); x.arc(cx, cy, R * 1.14, t * 0.18, t * 0.18 + TAU); x.stroke(); x.setLineDash([]);
+      // regla de marcas
+      var n = 90, r1 = R * 1.3, rot = -t * 0.07;
+      for (i = 0; i < n; i++) {
+        a = rot + i / n * TAU; var big = i % 6 === 0, L = big ? 7 : 3, al = big ? 0.5 : 0.22;
+        x.strokeStyle = (i % 12 === 0 ? 'rgba(255,128,151,' : 'rgba(196,170,255,') + (al + 0.35 * e).toFixed(3) + ')'; x.lineWidth = big ? 1.2 : 0.8;
+        x.beginPath(); x.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); x.lineTo(cx + Math.cos(a) * (r1 + L), cy + Math.sin(a) * (r1 + L)); x.stroke();
+      }
+      // arcos de energía
+      var r2 = R * 1.52, sp = 0.45 + th * 1.6 + tk * 0.6;
+      for (i = 0; i < 3; i++) {
+        a = t * sp + i * TAU / 3; var len = 0.5 + 0.25 * Math.sin(t * 0.9 + i);
+        x.strokeStyle = 'rgba(' + (i === 1 ? VIO : RED) + ',' + (0.14 + 0.2 * th).toFixed(3) + ')'; x.lineWidth = 7; x.beginPath(); x.arc(cx, cy, r2, a, a + len); x.stroke();
+        x.strokeStyle = 'rgba(' + (i === 1 ? '200,160,255' : '255,128,151') + ',' + (0.6 + 0.35 * th).toFixed(3) + ')'; x.lineWidth = 1.6; x.beginPath(); x.arc(cx, cy, r2, a, a + len); x.stroke();
+      }
+      // barrido de escáner mientras piensa
+      if (th > 0.02) {
+        a = t * 2.4; x.fillStyle = 'rgba(214,190,255,' + (0.09 * th).toFixed(3) + ')'; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, R * 1.9, a, a + 0.55); x.closePath(); x.fill();
+        x.strokeStyle = 'rgba(214,190,255,' + (0.35 * th).toFixed(3) + ')'; x.lineWidth = 1; x.beginPath(); x.arc(cx, cy, R * 1.9, a + 0.55 - 0.01, a + 0.55); x.lineTo(cx, cy); x.stroke();
+      }
+      // retícula de cuatro esquinas
+      var q = R * 1.78, k2 = 10; x.strokeStyle = 'rgba(255,170,196,' + (0.35 + 0.3 * e).toFixed(3) + ')'; x.lineWidth = 1.2;
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (s) { x.beginPath(); x.moveTo(cx + s[0] * q, cy + s[1] * (q - k2)); x.lineTo(cx + s[0] * q, cy + s[1] * q); x.lineTo(cx + s[0] * (q - k2), cy + s[1] * q); x.stroke(); });
+      x.restore();
+    }
+    function layWaves(dt) {
+      for (var i = S.waves.length - 1; i >= 0; i--) {
+        var W = S.waves[i]; W.k += dt / W.dur; if (W.k >= 1) { S.waves.splice(i, 1); continue; }
+        var rr = S.fr * (1.1 + W.k * W.grow), al = (1 - W.k) * 0.55;
+        x.strokeStyle = 'rgba(' + W.c + ',' + al.toFixed(3) + ')'; x.lineWidth = 2.2 * (1 - W.k) + 0.4; x.beginPath(); x.arc(S.cx, S.cy, rr, 0, TAU); x.stroke();
+      }
+    }
+    function layBeams(t, dt) {
+      for (var i = S.beams.length - 1; i >= 0; i--) {
+        var B = S.beams[i]; B.age += dt;
+        if (!B.hold && B.age > B.dur) { B.out = (B.out || 0) + dt / 0.35; if (B.out >= 1) { S.beams.splice(i, 1); continue; } }
+        var a = center(B.a), b = B.b ? center(B.b) : [S.cx, S.cy]; if (!a || !b) { S.beams.splice(i, 1); continue; }
+        var al = Math.min(1, B.age / 0.25) * (1 - (B.out || 0)), c = B.c || VIO;
+        var g = x.createLinearGradient(a[0], a[1], b[0], b[1]); g.addColorStop(0, 'rgba(' + c + ',' + (0.55 * al).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,255,255,' + (0.25 * al).toFixed(3) + ')');
+        if (B.dash) x.setLineDash([4, 6]);
+        x.strokeStyle = 'rgba(' + c + ',' + (0.12 * al).toFixed(3) + ')'; x.lineWidth = 6; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke();
+        x.strokeStyle = g; x.lineWidth = 1.2; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); x.setLineDash([]);
+        if (!still) for (var j = 0; j < 3; j++) { var k = ((t * 0.9 + j / 3) % 1), px = a[0] + (b[0] - a[0]) * k, py = a[1] + (b[1] - a[1]) * k; x.globalAlpha = al * Math.sin(Math.PI * k); x.drawImage(sprite(j === 1 ? RED : c), px - 7, py - 7, 14, 14); x.globalAlpha = 1; }
+        x.globalAlpha = al; x.drawImage(sprite(c), a[0] - 9, a[1] - 9, 18, 18); x.globalAlpha = 1;
+      }
+    }
+    function layParts(dt) {
+      for (var i = S.parts.length - 1; i >= 0; i--) {
+        var P = S.parts[i]; P.life += dt; if (P.life >= P.max) { S.parts.splice(i, 1); continue; }
+        if (P.to) { var k = P.life / P.max, e = k * k * (3 - 2 * k), tx = S.cx, ty = S.cy; P.x = P.x0 + (tx - P.x0) * e + Math.sin(k * Math.PI) * P.bend; P.y = P.y0 + (ty - P.y0) * e; }
+        else { P.vx *= 0.985; P.vy = P.vy * 0.985 - 6 * dt; P.x += P.vx * dt; P.y += P.vy * dt; }
+        var al = Math.sin(Math.PI * Math.min(1, P.life / P.max)), sz = P.r * 6;
+        x.globalAlpha = al; x.drawImage(sprite(P.c), P.x - sz / 2, P.y - sz / 2, sz, sz); x.globalAlpha = 1;
+      }
+    }
+    function draw(ms) {
+      S.raf = 0; if (!S.on) return;
+      if (!cv.isConnected) { stop(); return; }
+      var t = ms / 1000, dt = Math.min(0.05, S.last ? t - S.last : 0.016);
+      if (uni && S.W < 700 && !still && S.last && t - S.last < 0.022) { S.raf = requestAnimationFrame(draw); return; }   // móvil: ~45 fps
+      S.last = t; S.t = t;
+      S.energy = Math.max(0, S.energy - dt * 0.6); S.think += ((S.thinkTo || 0) - S.think) * Math.min(1, dt * 3); S.talk += ((S.talkTo || 0) - S.talk) * Math.min(1, dt * 5);
+      S.warp += (S.warpTo - S.warp) * Math.min(1, dt * 2.2);
+      if (uni) focusBox();
+      x.clearRect(0, 0, S.W, S.H);
+      layNebula(t);
+      if (!uni) { layDust(dt); layStars(t, dt); layOrbits(t, dt); layShots(dt); }
+      else { layDust(dt); layStars(t, dt); layCons(dt); layShots(dt); layOrbits(t, dt); layHud(t); layWaves(dt); layBeams(t, dt); layParts(dt); }
+      var busy = S.parts.length || S.waves.length || S.beams.length;
+      if ((!still || busy) && S.vis && !document.hidden) S.raf = requestAnimationFrame(draw);
     }
     function kick() { if (!S.raf && S.on) { S.last = 0; S.raf = requestAnimationFrame(draw); } }
-    function stop() { S.on = false; if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0; try { ro && ro.disconnect(); io && io.disconnect(); } catch (e) {} document.removeEventListener('visibilitychange', kick); if (cur === S) cur = null; }
+    function stop() { S.on = false; if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0; try { ro && ro.disconnect(); io && io.disconnect(); } catch (e) {} document.removeEventListener('visibilitychange', kick); window.removeEventListener('resize', size); if (cur === S) cur = null; }
     var ro = null, io = null;
-    try { ro = new ResizeObserver(function () { size(); kick(); }); ro.observe(orb); } catch (e) { window.addEventListener('resize', size); }
-    try { io = new IntersectionObserver(function (en) { S.vis = en[0].isIntersecting; if (S.vis) kick(); }, { threshold: 0.02 }); io.observe(orb); } catch (e) {}
+    try { ro = new ResizeObserver(function () { size(); kick(); }); ro.observe(host); } catch (e) { window.addEventListener('resize', size); }
+    try { io = new IntersectionObserver(function (en) { S.vis = en[0].isIntersecting; if (S.vis) kick(); }, { threshold: 0.02 }); io.observe(host); } catch (e) {}
     document.addEventListener('visibilitychange', kick);
-    S.stop = stop; size(); kick();
+    S.stop = stop; S.kick = kick; S.size = size;
+    /* Reacciones (pantallas de universo) */
+    S.pulse = function (c) { S.energy = Math.min(1, S.energy + 0.8); if (!still) { S.waves.push({ k: 0, dur: 1.1, grow: 2.4, c: c || '255,128,151' }); S.waves.push({ k: -0.18, dur: 1.3, grow: 3.2, c: VIO }); } kick(); };
+    S.beam = function (a, b, op) { op = op || {}; var B = { a: a, b: b || null, age: 0, dur: op.dur || 1.2, hold: !!op.hold, c: op.c || VIO, dash: !!op.dash }; S.beams.push(B); kick(); return B; };
+    S.unbeam = function (B) { if (!B) S.beams.forEach(function (x2) { x2.hold = false; x2.dur = 0; }); else { B.hold = false; B.dur = 0; } kick(); };
+    S.stream = function (el, n, c) { if (still) return; var p = center(el); if (!p) return; for (var i = 0; i < (n || 14); i++) S.parts.push({ x0: p[0] + rnd(-p[2] / 2, p[2] / 2), y0: p[1] + rnd(-p[3] / 2, p[3] / 2), x: 0, y: 0, to: 1, bend: rnd(-30, 30), life: -i * 0.03, max: rnd(0.7, 1.1), r: rnd(1.4, 2.6), c: c || (i % 2 ? RED : VIO) }); kick(); };
+    S.burst = function (el, n) { if (still) return; var p = center(el); if (!p) return; for (var i = 0; i < (n || 160); i++) { var px = p[0] + rnd(-p[2] / 2, p[2] / 2), py = p[1] + rnd(-p[3] / 2, p[3] / 2), a = Math.atan2(py - p[1], px - p[0]) + rnd(-0.4, 0.4), sp = rnd(40, 220); S.parts.push({ x: px, y: py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, life: 0, max: rnd(0.8, 1.6), r: rnd(0.8, 2.2), c: TINT[(Math.random() * 5) | 0] }); } kick(); };
+    S.warpOut = function () { if (!still) { S.warpTo = 1; kick(); } };
+    S.state = function (k, v) { if (k === 'think') S.thinkTo = v ? 1 : 0; if (k === 'talk') S.talkTo = v ? 1 : 0; kick(); };
+    S.setFocus = function (el) { S.focus = el; focusBox(); kick(); };
+    size(); kick();
     return S;
   }
+
+  /* Cielo del Centro («Tu constelación de agentes»): el mismo de siempre, ahora con el motor compartido */
   function attach() {
     var orb = document.querySelector('.orb'); if (!orb) { if (cur && !cur.cv.isConnected) cur.stop(); return; }
     if (orb.querySelector('.v3-agsky')) return;
     if (cur) cur.stop();
-    try { cur = make(orb); } catch (e) { cur = null; }
+    try { cur = create(orb, { cls: 'v3-agsky', insert: function (cv) { var first = orb.querySelector('.orb-stars'); if (first && first.nextSibling) orb.insertBefore(cv, first.nextSibling); else orb.insertBefore(cv, orb.firstChild); } }); } catch (e) { cur = null; }
   }
   function boot() { attach(); try { new MutationObserver(function () { attach(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {} }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
   LV.v3violet = { attach: attach, state: function () { return cur ? { stars: cur.stars.length, orbit: cur.orbs.length, w: cur.W, h: cur.H, running: !!cur.raf } : null; } };
+
+  /* Un único lienzo de universo a pantalla completa, que se mueve a la pantalla que lo necesite. */
+  var U = null;
+  LV.v3cosmos = {
+    create: create,
+    still: function () { return still; },
+    stage: function (host, opts) {
+      opts = opts || {};
+      if (U && U.host === host && U.on) { if (opts.focus) U.setFocus(opts.focus); return U; }
+      if (U) U.stop();
+      U = create(host, { mode: 'uni', cls: 'v3-cosmos', focus: opts.focus });
+      return U;
+    },
+    current: function () { return U && U.on ? U : null; },
+    release: function (host) { if (U && (!host || U.host === host)) { U.stop(); U.cv.remove(); U = null; } }
+  };
 })();
 /* ValidLance v3 · Interfaz más directa
    - Centro de control: tarjeta «Tu proyecto» (la idea se escribe una sola vez) y ruta en filas compactas.
@@ -2167,6 +2368,7 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     otro: ['Una app para que las panaderías de barrio reciban pedidos por WhatsApp y cobren por adelantado. 19 € al mes.', 'Clases particulares de matemáticas online para alumnos de Bachillerato. 20 € la hora.']
   };
   function examples() { return EX[modelId()] || EX.otro; }
+  function analysis() { try { var o = JSON.parse(localStorage.getItem('lv_v3_perfil_analisis') || 'null'); return o && o.v === 1 ? o : null; } catch (e) { return null; } }
   function checks(t) { var n = String(t || '').toLowerCase(); return [['Qué ofreces', n.replace(/\s+/g, ' ').trim().length >= 15], ['Para quién', /\bpara\b|dirigid|clientes|negocios|empresas|personas|gente|alumnos|familias|aut[oó]nomos/.test(n)], ['Precio', /€|euros?|gratis|al mes|la hora|precio|\bcobr/.test(n)]]; }
   function checksHtml(t) { return checks(t).map(function (c) { return '<span class="v3-ck' + (c[1] ? ' ok' : '') + '">' + (c[1] ? '✓ ' : '') + c[0] + '</span>'; }).join(''); }
   function setNative(el, v) { try { var d = Object.getOwnPropertyDescriptor(el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value'); d.set.call(el, v); } catch (e) { el.value = v; } el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
@@ -2182,12 +2384,13 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
         '<div class="v3-proj-a"><button type="button" class="btn pri" data-v3ux="save">Guardar mi idea</button>' + (txt ? '<button type="button" class="btn" data-v3ux="cancel">Cancelar</button>' : '') + '</div><p class="help">La escribes una sola vez: la usan Compite, Genera, Valida y Astro. Se guarda solo en este navegador.</p>';
     } else {
       h += (name ? '<b class="v3-proj-n">' + esc(name) + '</b>' : '') + '<p class="v3-proj-t">' + esc(txt.length > 220 ? txt.slice(0, 217) + '…' : txt) + '</p><div class="v3-proj-a"><button type="button" class="chip" data-v3ux="edit">Editar idea</button></div>';
+      var an = analysis(); if (an && an.ruta && an.ruta.nombre) h += '<p class="v3-proj-r">Astro te propone empezar por <b>' + esc(an.ruta.nombre) + '</b>.<button type="button" class="chip" data-act="v3-perfil">Ver mi perfil</button></p>';
     }
     return h;
   }
   function hub() {
     var v = document.getElementById('v-hub'); if (!v) return; var hero = v.querySelector('.hub-hero'); if (!hero) return;
-    var host = hero.querySelector('.hub-hero-t') || hero, el = hero.querySelector('.v3-proj'), sig = [ideaText(), ideaName(), pct(), editing ? 1 : 0].join('|');
+    var host = hero.querySelector('.hub-hero-t') || hero, el = hero.querySelector('.v3-proj'), sig = [ideaText(), ideaName(), pct(), editing ? 1 : 0, (analysis() || {}).fecha || ''].join('|');
     if (el && el.getAttribute('data-sig') === sig) return;
     if (el && el.contains(document.activeElement) && /^v3-(idea|name)$/.test(document.activeElement.id)) return;   // no pisar lo que se está escribiendo
     if (!el) { el = document.createElement('section'); el.className = 'v3-proj'; el.setAttribute('aria-label', 'Tu proyecto'); host.appendChild(el); }
@@ -2248,5 +2451,912 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
   var tm = 0; function soon() { clearTimeout(tm); tm = setTimeout(apply, 140); }
   function boot() { apply(); try { new MutationObserver(soon).observe(document.querySelector('main') || document.body, { childList: true, subtree: true }); } catch (e) { setInterval(apply, 1500); } }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
-  LV.v3ux = { apply: apply, checks: checks };
+  LV.v3ux = { apply: apply, checks: checks, examples: function (m) { return (EX[m] || EX.otro).slice(); } };
+})();
+
+/* ValidLance v3 · Barra de chat reutilizable (LV.v3chat)
+   Una línea que crece al escribir, botón de enviar y, si hace falta, adjuntar. Enter envía y Mayús+Enter salta de línea.
+   La usan la conversación con Astro y las pantallas de universo. La interpretación es local; setProvider deja un único
+   punto de enganche para conectar una IA más adelante (sin proveedor no se conecta nada). */
+(function () {
+  'use strict';
+  var LV = window.LV = window.LV || {};
+  if (LV.v3chat) return;
+  var provider = null, n = 0;
+  var SEND = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var CLIP = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" focusable="false"><path d="m20 11.5-7.6 7.6a5 5 0 0 1-7.1-7.1l8.1-8.1a3.3 3.3 0 0 1 4.7 4.7l-8.1 8.1a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /* o: { host, label, placeholder, onSend(text), attach (bool), onAttach(), maxLen, lines } */
+  function create(o) {
+    o = o || {}; var id = 'v3cb-' + (++n);
+    var el = document.createElement('form'); el.className = 'v3-cbar'; el.setAttribute('novalidate', '');
+    el.innerHTML = (o.attach ? '<button type="button" class="v3-cbar-b v3-cbar-at" aria-label="Adjuntar">' + CLIP + '</button>' : '') +
+      '<label class="v3-sr" for="' + id + '">' + esc(o.label || 'Escribe tu mensaje') + '</label>' +
+      '<textarea id="' + id + '" class="v3-cbar-t" rows="1" maxlength="' + (o.maxLen || 600) + '" autocomplete="off" enterkeyhint="send" placeholder="' + esc(o.placeholder || 'Escribe aquí…') + '"></textarea>' +
+      '<button type="submit" class="v3-cbar-b v3-cbar-go" aria-label="Enviar" disabled>' + SEND + '</button>';
+    if (o.host) o.host.appendChild(el);
+    var ta = el.querySelector('textarea'), go = el.querySelector('.v3-cbar-go'), maxL = o.lines || 6;
+    function fit() { ta.style.height = 'auto'; var lh = parseFloat(getComputedStyle(ta).lineHeight) || 22; ta.style.height = Math.min(ta.scrollHeight, lh * maxL + 16) + 'px'; go.disabled = !ta.value.trim() || el.classList.contains('busy'); }
+    function send() { var v = ta.value.replace(/\s+$/, '').trim(); if (!v || el.classList.contains('busy')) return; if (o.onSend && o.onSend(v) === false) return; ta.value = ''; fit(); }
+    ta.addEventListener('input', fit);
+    ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); send(); } });
+    el.addEventListener('submit', function (e) { e.preventDefault(); send(); });
+    var at = el.querySelector('.v3-cbar-at'); if (at) at.addEventListener('click', function () { o.onAttach && o.onAttach(); });
+    var ctl = {
+      el: el, input: ta,
+      focus: function () { try { ta.focus({ preventScroll: true }); } catch (e) {} },
+      value: function (v) { if (v == null) return ta.value; ta.value = String(v); fit(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {} },
+      clear: function () { ta.value = ''; fit(); },
+      busy: function (b) { el.classList.toggle('busy', !!b); ta.readOnly = !!b; fit(); },
+      placeholder: function (s) { ta.placeholder = s || ''; },
+      label: function (s) { var l = el.querySelector('label'); if (l) l.textContent = s || ''; },
+      destroy: function () { el.remove(); }
+    };
+    fit();
+    return ctl;
+  }
+  LV.v3chat = {
+    create: create,
+    /* Futuro: fn(texto, contexto) → Promise<respuesta|null>. Mientras no se defina, todo se interpreta con reglas locales. */
+    setProvider: function (fn) { provider = typeof fn === 'function' ? fn : null; },
+    provider: function () { return provider; },
+    interpret: function (text, ctx) { if (!provider) return Promise.resolve(null); try { return Promise.resolve(provider(text, ctx || {})).catch(function () { return null; }); } catch (e) { return Promise.resolve(null); } }
+  };
+})();
+
+/* ValidLance v3 · Pantalla de universo de Astro (LV.v3uni)
+   Capa a pantalla completa que comparten «Conversación inicial con Astro» y «Astro procesa tu perfil»: el universo
+   compartido de fondo (LV.v3cosmos), Astro en 3D (LV.v3d) que reacciona al hablar, pensar y recibir respuestas,
+   foco atrapado dentro, el resto de la app inerte y el teclado del móvil sin tapar la entrada (visualViewport). */
+(function () {
+  'use strict';
+  var LV = window.LV = window.LV || {};
+  if (LV.v3uni) return;
+  var still = false; try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var root = null, sky = null, av = null, inertSaved = [], prevFocus = null, onKey = null, vvOn = false;
+  var A = { on: false, raf: 0, t0: 0, last: 0, talkTo: 0, talk: 0, think: 0, thinkTo: 0, yaw: 0, pitch: 0, tilt: 0, nod: 0, enter: 0, enter0: 0, gl: true, dirty: true };
+
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function focusables(box) { return Array.prototype.filter.call(box.querySelectorAll('button:not([disabled]),textarea:not([disabled]),input:not([disabled]),a[href],[tabindex="0"]'), function (x) { return x.offsetParent !== null && !x.closest('[hidden]') && !x.closest('[inert]'); }); }
+
+  /* ---------- Astro en 3D ---------- */
+  function avatar() {
+    if (av) return av;
+    av = el('div', 'v3u-astro', '<canvas class="v3u-av" aria-hidden="true"></canvas><svg class="v3u-sv" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#ax-body"></use></svg>');
+    av.setAttribute('aria-hidden', 'true');
+    return av;
+  }
+  function frame(now) {
+    A.raf = 0; if (!A.on || !av || !av.isConnected) return;
+    var t = (now - A.t0) / 1000, dt = A.last ? Math.min(0.1, t - A.last) : 0.016;
+    var anim = !still;
+    var fps = A.talkTo || A.thinkTo || A.tilt > 0.01 || A.nod > 0.01 || A.enter < 1 ? 30 : 20;
+    if (anim && A.last && t - A.last < 1 / fps - 0.004 && !A.dirty) { A.raf = requestAnimationFrame(frame); return; }
+    A.last = t;
+    A.talk += ((A.talkTo ? 0.55 + 0.45 * Math.abs(Math.sin(t * 9.5)) : 0) - A.talk) * Math.min(1, dt * 12);
+    A.think += (A.thinkTo - A.think) * Math.min(1, dt * 4);
+    A.tilt = Math.max(0, A.tilt - dt * 1.3); A.nod = Math.max(0, A.nod - dt * 1.6);
+    if (A.enter < 1) A.enter = still ? 1 : Math.min(1, (now - A.enter0) / 1500);
+    var r = av.getBoundingClientRect(), w = r.width;
+    if (w > 8 && LV.v3d && LV.v3d.ok && LV.v3d.ok()) {
+      var dpr = Math.min(2, window.devicePixelRatio || 1), cw = Math.round(w * dpr), px = Math.min(900, Math.round(cw * 1.25));
+      var sway = still ? 0 : Math.sin(t * 0.55) * 0.22, tl = Math.sin(Math.min(1, A.tilt) * Math.PI) * 0.42, nd = Math.sin(Math.min(1, A.nod) * Math.PI * 2) * 0.12;
+      var e2 = 1 - Math.pow(1 - A.enter, 2.2);
+      var g = null; try { g = LV.v3d.draw('astro', px, { t: still ? 2 : t, yaw: sway + tl + (1 - e2) * 1.1, pitch: (still ? 0 : Math.sin(t * 0.4) * 0.05) - nd, bg: false, talk: A.talk, holo: A.think * 0.3, zoom: 0, enter: e2 }); } catch (e) { g = null; }
+      if (g) {
+        var cv = av.querySelector('canvas'); if (cv.width !== cw) { cv.width = cw; cv.height = cw; }
+        var x = cv.getContext('2d'); x.clearRect(0, 0, cw, cw); x.imageSmoothingQuality = 'high'; x.drawImage(g, 0, 0, px, px, 0, 0, cw, cw);
+        av.classList.add('on');
+      } else av.classList.remove('on');
+    }
+    A.dirty = false;
+    av.style.setProperty('--glow', (0.25 + 0.5 * A.talk + 0.6 * A.think).toFixed(3));
+    if (anim) A.raf = requestAnimationFrame(frame);
+  }
+  function kick() { A.dirty = true; if (!A.raf && A.on) A.raf = requestAnimationFrame(frame); }
+
+  /* ---------- Teclado del móvil ---------- */
+  function vv() {
+    if (!root) return; var V = window.visualViewport;
+    if (!V) return;
+    root.style.height = V.height + 'px'; root.style.top = V.offsetTop + 'px';
+    root.classList.toggle('kb', V.height < window.innerHeight - 140);
+    var lg = root.querySelector('.v3h-log'); if (lg) lg.scrollTop = lg.scrollHeight;
+  }
+
+  function setInert(on) {
+    if (on) {
+      inertSaved = [];
+      ['#app', '.bn', '#pf', '#mdl', '#xp', '.cp-panel', '#m-proto'].forEach(function (s) { document.querySelectorAll(s).forEach(function (n) { if (n === root || root.contains(n)) return; inertSaved.push([n, n.hasAttribute('inert')]); n.setAttribute('inert', ''); }); });
+    } else {
+      inertSaved.forEach(function (p) { if (!p[1]) p[0].removeAttribute('inert'); }); inertSaved = [];
+    }
+  }
+
+  function open(label) {
+    if (!root) {
+      root = el('div', 'v3-uni'); root.id = 'v3-astro';
+      root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true');
+      sky = el('div', 'v3u-sky'); root.appendChild(sky);
+      var inn = el('div', 'v3u-in'); root.appendChild(inn);
+      document.body.appendChild(root);
+      onKey = function (e) {
+        if (!root || !root.isConnected) return;
+        if (e.key === 'Tab') { var f = focusables(root); if (!f.length) return; var a = f[0], z = f[f.length - 1]; if (e.shiftKey && (document.activeElement === a || !root.contains(document.activeElement))) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && (document.activeElement === z || !root.contains(document.activeElement))) { e.preventDefault(); a.focus(); } }
+        if (LV.v3uni.onkey) LV.v3uni.onkey(e);
+      };
+      document.addEventListener('keydown', onKey, true);
+      if (window.visualViewport && !vvOn) { vvOn = true; visualViewport.addEventListener('resize', vv); visualViewport.addEventListener('scroll', vv); }
+      prevFocus = document.activeElement;
+      document.documentElement.classList.add('v3-uni-open');
+      setInert(true);
+      A.on = true; A.t0 = performance.now(); A.last = 0; A.enter = 0; A.enter0 = performance.now(); A.gl = !!(LV.v3d && LV.v3d.ok && LV.v3d.ok());
+      requestAnimationFrame(function () { root.classList.add('show'); });
+      vv();
+    }
+    root.setAttribute('aria-label', label || 'Astro');
+    var C = LV.v3cosmos ? LV.v3cosmos.stage(sky, { focus: function () { return av && av.isConnected ? av : null; } }) : null;
+    kick();
+    return { root: root, inner: root.querySelector('.v3u-in'), sky: C };
+  }
+  function scene(html, cls) {
+    var inn = root.querySelector('.v3u-in'); inn.className = 'v3u-in ' + (cls || ''); inn.innerHTML = html;
+    var slot = inn.querySelector('[data-astro]'); if (slot) slot.appendChild(avatar());
+    kick(); return inn;
+  }
+  /* Cierra la pantalla. dissolve: las estrellas se van y el contenido se deshace en estrellas. */
+  function close(opts, done) {
+    opts = opts || {}; if (!root) { done && done(); return; }
+    var r = root, C = LV.v3cosmos && LV.v3cosmos.current();
+    function end() {
+      A.on = false; if (A.raf) cancelAnimationFrame(A.raf); A.raf = 0;
+      try { document.removeEventListener('keydown', onKey, true); } catch (e) {}
+      if (vvOn && window.visualViewport) { visualViewport.removeEventListener('resize', vv); visualViewport.removeEventListener('scroll', vv); vvOn = false; }
+      setInert(false); document.documentElement.classList.remove('v3-uni-open');
+      if (LV.v3cosmos) LV.v3cosmos.release(sky);
+      r.remove(); root = null; sky = null; av = null;
+      LV.v3uni.onkey = null;
+      done && done();
+    }
+    if (still || !opts.dissolve) { r.classList.add('out'); setTimeout(end, still ? 0 : 260); return; }
+    try { var box = r.querySelector('.v3u-in'); if (C) { C.burst(box, window.innerWidth < 600 ? 140 : 240); C.warpOut(); } } catch (e) {}
+    r.classList.add('dissolve');
+    setTimeout(function () { r.classList.add('out'); }, 620);
+    setTimeout(end, 1150);
+  }
+  LV.v3uni = {
+    open: open, scene: scene, close: close, avatar: avatar,
+    isOpen: function () { return !!root; },
+    root: function () { return root; },
+    talk: function (on) { A.talkTo = on ? 1 : 0; var C = LV.v3cosmos && LV.v3cosmos.current(); if (C) C.state('talk', on); kick(); },
+    think: function (on) { A.thinkTo = on ? 1 : 0; var C = LV.v3cosmos && LV.v3cosmos.current(); if (C) C.state('think', on); kick(); },
+    react: function (fromEl) { A.tilt = 1; A.nod = 1; var C = LV.v3cosmos && LV.v3cosmos.current(); if (C) { C.pulse(); if (fromEl) { C.stream(fromEl, 12); C.beam(fromEl, null, { dur: 0.9 }); } } kick(); },
+    refocus: function (sel) { if (!root) return; var f = sel ? root.querySelector(sel) : null; f = f || focusables(root)[0]; try { f && f.focus({ preventScroll: true }); } catch (e) {} },
+    restoreFocus: function () { try { prevFocus && prevFocus.isConnected && prevFocus.focus({ preventScroll: true }); } catch (e) {} },
+    still: function () { return still; },
+    onkey: null
+  };
+})();
+
+/* ValidLance v3 · Conversación inicial con Astro (LV.v3hello)
+   Tras «Comenzar», solo la primera vez, Astro pregunta una cosa cada vez sobre un fondo de universo y guarda las
+   respuestas en los campos que ya existen: nombre, experiencia, horas y presupuesto en el perfil (LV.me), la idea
+   en «Tu proyecto» (la misma que usan Compite, Genera y Valida), el público en idea.audience y el modelo con la ventana
+   de modelos de siempre. Lo que no tiene campo propio (matiz de experiencia y qué conseguir primero) va a
+   «lv_v3_perfil_inicial». Preguntas fijas y guiadas: sin IA externa y sin red. Se puede saltar siempre. */
+(function () {
+  'use strict';
+  var LV = window.LV = window.LV || {};
+  if (LV.v3hello) return;
+  var KI = 'lv_v3_perfil_inicial', KA = 'lv_v3_perfil_analisis';
+  var RX = /[?&#](nuevo|limpio)([=&#]|$)/;
+  function wipe() { try { localStorage.removeItem(KI); localStorage.removeItem(KA); } catch (e) {} }
+  /* «#nuevo» y «#limpio» lo borran todo, también esto */
+  try { var nav = performance.getEntriesByType('navigation')[0]; if (nav && RX.test(nav.name.replace(/^[^?#]*/, ''))) wipe(); } catch (e) {}
+  try { window.addEventListener('hashchange', function () { if (RX.test(location.hash)) wipe(); }); } catch (e) {}
+  function wrapReset() { if (LV.reset && !LV.reset.__v3p) { var r0 = LV.reset; LV.reset = function () { wipe(); return r0.apply(this, arguments); }; LV.reset.__v3p = 1; } }
+  wrapReset();
+
+  var still = false; try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function st() { return LV.state || {}; }
+  function getIni() { try { return JSON.parse(localStorage.getItem(KI) || 'null') || {}; } catch (e) { return {}; } }
+  function setIni(o) { try { localStorage.setItem(KI, JSON.stringify(o)); } catch (e) {} }
+  function clean(s, n) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, n || 200); }
+
+  /* ---------- Datos y etiquetas (las mismas opciones que el perfil de la app) ---------- */
+  var EXP = [{ id: 'nunca', l: 'Nunca' }, { id: 'dejado', l: 'Lo intenté y lo dejé' }, { id: 'pequeno', l: 'Tengo un negocio pequeño' }, { id: 'varios', l: 'Ya he montado varios' }];
+  var EXPL = { nunca: 'Nunca ha emprendido', dejado: 'Lo intentó y lo dejó', pequeno: 'Tiene un negocio pequeño', varios: 'Ha montado varios', antes: 'Ya ha emprendido antes' };
+  var HOURS = [{ id: 3, l: 'Hasta 3 h' }, { id: 6, l: '4 a 8 h' }, { id: 12, l: '9 a 15 h' }, { id: 22, l: '16 a 30 h' }, { id: 35, l: 'Más de 30 h' }];
+  var CAP = [{ id: 'c0', l: 'Casi nada' }, { id: 'c1', l: 'Hasta 500 €' }, { id: 'c2', l: '500 a 3.000 €' }, { id: 'c3', l: 'Más de 3.000 €' }];
+  var FIRST = [{ id: 'demanda', l: 'Comprobar si hay demanda' }, { id: 'clientes', l: 'Conseguir mis primeros clientes' }, { id: 'competencia', l: 'Entender a mi competencia' }, { id: 'nose', l: 'Aún no lo sé' }];
+  var MODS = ['saas', 'shop', 'trade', 'serv', 'info', 'otro'];
+  function lab(list, id) { for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i].l; return ''; }
+  function mp(id) { return (LV.MP && LV.MP[id]) || null; }
+  function modelName(id) { var m = mp(id); return m ? m.s : ''; }
+  function parse(t) { try { return t && LV.intake && LV.intake.parse ? LV.intake.parse(t) : null; } catch (e) { return null; } }
+  var MAPM = { saas: 'saas', trade: 'trade', serv: 'serv', shop: 'shop', info: 'info', crea: 'info' };
+  function guessModel(idea) { var p = parse(idea); if (!p || p.empty || !p.model || p.model.weak) return ''; return MAPM[p.model.id] || ''; }
+  function money(v) { try { return Math.round(v).toLocaleString('es-ES') + ' €'; } catch (e) { return v + ' €'; } }
+  function capOf(v) { return v <= 100 ? 'c0' : v <= 500 ? 'c1' : v <= 3000 ? 'c2' : 'c3'; }
+  function hoursOf(v) { return v <= 3 ? 3 : v <= 8 ? 6 : v <= 15 ? 12 : v <= 30 ? 22 : 35; }
+
+  /* Perfil actual, leído de donde vive cada dato (también vale para quien rellenó el perfil antiguo). */
+  function perfil() {
+    var me = {}; try { me = (LV.me && LV.me.get && LV.me.get()) || {}; } catch (e) {}
+    var S = st(), ini = getIni(), res = me.res || [];
+    var exp = ini.exp || (res.indexOf('nov') >= 0 ? 'nunca' : res.indexOf('exp') >= 0 ? 'antes' : null);
+    var mid = S.mdl && S.mdl.id || '', idea = clean(S.compite && S.compite.brief && S.compite.brief.text, 800) || null;
+    var mlabel = mid ? (mid === 'otro' && S.mdl.custom ? 'Otro: ' + S.mdl.custom : modelName(mid)) : '';
+    return {
+      nombre: clean(me.name, 40) || null,
+      experiencia: exp ? { id: exp, label: EXPL[exp] || '' } : null,
+      modelo: mid ? { id: mid, label: mlabel, fuente: ini.modelo === 'deducido' ? 'deducido' : ini.modelo === 'nose' ? 'nose' : 'elegido' } : null,
+      idea: idea,
+      ideaNombre: clean(S.idea && S.idea.name, 60) || null,
+      publico: clean(S.idea && S.idea.audience, 140) || null,
+      horas: me.hours ? { v: Number(me.hours), label: lab(HOURS, me.hours) } : null,
+      presupuesto: me.cap ? { id: me.cap, label: lab(CAP, me.cap) } : null,
+      objetivo: ini.primero ? { id: ini.primero, label: lab(FIRST, ini.primero) } : null
+    };
+  }
+
+  /* ---------- Preguntas ---------- */
+  var Q = [
+    { k: 'name', type: 'text', ph: 'Escribe tu nombre', max: 40, lab: 'Nombre' },
+    { k: 'exp', type: 'choice', opts: EXP, lab: 'Experiencia' },
+    { k: 'model', type: 'model', lab: 'Tipo de negocio', ph: 'O escríbelo con tus palabras' },
+    { k: 'idea', type: 'text', ph: 'Qué ofreces, a quién y, si lo sabes, por cuánto', max: 600, lab: 'Tu idea' },
+    { k: 'aud', type: 'text', ph: 'Por ejemplo: dueños de gimnasios pequeños', max: 140, lab: 'A quién' },
+    { k: 'hours', type: 'choice', opts: HOURS, lab: 'Tiempo a la semana', ph: 'O escribe cuántas horas' },
+    { k: 'cap', type: 'choice', opts: CAP, lab: 'Presupuesto', ph: 'O escribe una cantidad aproximada' },
+    { k: 'first', type: 'choice', opts: FIRST, lab: 'Lo primero', ph: 'O cuéntamelo con tus palabras' }
+  ];
+  var NQ = Q.length;
+  var A = {}, pre = {}, step = 0, M = [], mode = 'first', editing = false, fast = still, typing = null, bar = null, busy = false;
+  function curOf(k) { return A[k] !== undefined ? A[k] : pre[k]; }
+
+  function ask(i) {
+    var q = Q[i], nm = A.name ? A.name : '';
+    if (q.k === 'name') return '¿Cómo te llamo?';
+    if (q.k === 'exp') return (nm ? nm + ', ¿has' : '¿Has') + ' emprendido alguna vez?';
+    if (q.k === 'model') return '¿Qué tipo de negocio tienes en mente?';
+    if (q.k === 'idea') return 'Cuéntame tu idea en una frase: qué ofreces, a quién y, si lo sabes, cuánto cobrarías.';
+    if (q.k === 'aud') { var p = A.idea ? parse(A.idea) : null; return (p && p.audience ? 'En tu idea hablas de «' + p.audience + '». ' : '') + '¿A quién se la quieres ofrecer?'; }
+    if (q.k === 'hours') return '¿Cuánto tiempo puedes dedicarle a la semana?';
+    if (q.k === 'cap') { var b = ideaBudget(); return (b ? 'En tu idea mencionas ' + money(b) + '. ' : '') + '¿Con qué presupuesto de partida cuentas?'; }
+    if (q.k === 'first') return '¿Qué quieres conseguir primero?';
+    return '';
+  }
+  function ideaBudget() { var p = A.idea ? parse(A.idea) : null; return p && p.budget && p.budget.src === 'texto' && p.budget.v > 0 ? p.budget.v : 0; }
+  function shown(k, v) {
+    if (v === null) return 'Prefiero no decirlo';
+    if (k === 'exp') return lab(EXP, v); if (k === 'hours') return lab(HOURS, v); if (k === 'cap') return lab(CAP, v); if (k === 'first') return lab(FIRST, v);
+    if (k === 'model') return v === 'nose' ? 'Aún no lo sé' : v === 'otro' ? (A.modelTxt ? A.modelTxt : 'Otro') : modelName(v);
+    return String(v || '');
+  }
+  function reaction(k, v) {
+    if (k === 'name') return v ? '¡Encantado, ' + v + '!' : 'Sin problema, no hace falta.';
+    if (v === null) return k === 'idea' ? 'Vale. Podrás escribirla después en «Tu proyecto».' : k === 'cap' ? 'Vale, lo dejo fuera.' : 'De acuerdo, no hace falta.';
+    if (k === 'exp') return { nunca: 'Perfecto: empezamos desde la base e iremos paso a paso.', dejado: 'Bien. Esta vez comprobaremos la demanda antes de invertir.', pequeno: 'Genial: partimos de lo que ya sabes hacer.', varios: 'Estupendo, entonces iré al grano.' }[v] || 'Anotado.';
+    if (k === 'model') return v === 'nose' ? 'No pasa nada: lo deduciré de tu idea.' : v === 'otro' ? 'Anotado' + (A.modelTxt ? ': «' + A.modelTxt + '»' : '') + '. Lo dejo como «Otro».' : 'Anotado: ' + modelName(v) + '.';
+    if (k === 'idea') {
+      var p = parse(v), out = 'Entendido.';
+      if (A.model === 'nose') { var g = guessModel(v); if (g) out += ' Por cómo la cuentas, encaja con ' + modelName(g) + '.'; }
+      if (p && p.price && p.price.v) out += ' Veo un precio de ' + money(p.price.v) + (p.price.per ? ' ' + ({ hora: 'la hora', mes: 'al mes', 'año': 'al año', unidad: 'la unidad' }[p.price.per] || p.price.per) : '') + '.';
+      return out;
+    }
+    if (k === 'aud') return 'Bien: pensaré en ' + v + ' en cada paso.';
+    if (k === 'hours') return v <= 3 ? 'Con poco tiempo iremos a lo esencial.' : v <= 6 ? 'Bien, da para avanzar cada semana.' : 'Con ese tiempo podemos avanzar rápido.';
+    if (k === 'cap') return v === 'c0' ? 'Entonces validaremos sin gastar.' : 'Anotado. Para validar no hace falta gastarlo todo.';
+    if (k === 'first') return { demanda: 'Genial, entonces vamos a mirar si hay demanda.', clientes: 'Vamos a por tus primeros clientes.', competencia: 'Empezaremos mirando a tu competencia.', nose: 'Sin problema: te propondré por dónde empezar.' }[v] || 'Anotado.';
+    return 'Anotado.';
+  }
+  /* Respuestas escritas a una pregunta de opciones: reglas locales. Si no lo entiende, no lo supone. */
+  function understand(k, t) {
+    var n = norm(t), m;
+    if (/^(saltar|paso|prefiero no decir(lo)?|no quiero decir(lo)?)\b/.test(n)) return { v: null };
+    if (k === 'exp') { if (/nunca|primera vez|no he (emprendido|montado)|ninguna/.test(n)) return { v: 'nunca' }; if (/varios|varias|muchos|bastantes/.test(n)) return { v: 'varios' }; if (/dej|intente|cerr|fracas|no (me )?salio/.test(n)) return { v: 'dejado' }; if (/tengo (un|una|mi)|negocio|autonom|empresa|ya (vendo|facturo)/.test(n)) return { v: 'pequeno' }; return null; }
+    if (k === 'model') {
+      if (/no (lo )?se|ni idea|todavia no|aun no/.test(n)) return { v: 'nose' };
+      if (/trading|invers|finanz|cripto|bolsa/.test(n)) return { v: 'trade' };
+      if (/\bsaas\b|software|\bapps?\b|aplicaci|plataforma|programa/.test(n)) return { v: 'saas' };
+      if (/curso|infoproducto|ebook|newsletter|comunidad de pago|creador|contenido|formacion/.test(n)) return { v: 'info' };
+      if (/tienda|e-?commerce|producto fisico|ropa|dropshipping/.test(n)) return { v: 'shop' };
+      if (/servicio|freelance|consultor|asesor|agencia|clases|coach/.test(n)) return { v: 'serv' };
+      return { v: 'otro', txt: clean(t, 60) };
+    }
+    if (k === 'hours') { if (/poco|nada|casi nada/.test(n)) return { v: 3 }; if (/todo el dia|completa|full/.test(n)) return { v: 35 }; m = n.match(/(\d+(?:[.,]\d+)?)/); if (m) return { v: hoursOf(parseFloat(m[1].replace(',', '.'))) }; return null; }
+    if (k === 'cap') { if (/nada|cero|sin (dinero|presupuesto)|ningun/.test(n)) return { v: 'c0' }; m = n.match(/(\d+(?:[.,]\d+)*)\s*(k|mil)?/); if (m) { var v = parseFloat(m[1].replace(/\.(?=\d{3})/g, '').replace(',', '.')); if (m[2]) v *= 1000; return { v: capOf(v) }; } return null; }
+    if (k === 'first') { if (/no (lo )?se|ni idea/.test(n)) return { v: 'nose' }; if (/compet/.test(n)) return { v: 'competencia' }; if (/client|vend|venta/.test(n)) return { v: 'clientes' }; if (/demanda|interes|validar|comprobar|si funciona/.test(n)) return { v: 'demanda' }; return null; }
+    return null;
+  }
+
+  /* ---------- Pantalla ---------- */
+  var root = null, inn = null;
+  function progHtml() {
+    var pts = [], w = 168, i; for (i = 0; i < NQ + 1; i++) pts.push([8 + i * (w - 16) / NQ, i % 2 ? 9 : 19]);
+    var line = pts.map(function (p, j) { return (j ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1]; }).join(' ');
+    var dots = pts.map(function (p, j) { var c = j < step ? 'ok' : j === step ? 'now' : ''; return '<circle class="' + c + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1] + '" r="' + (j === step ? 3.6 : 2.6) + '"/>' + (j === step && !still ? '<circle class="ring" cx="' + p[0].toFixed(1) + '" cy="' + p[1] + '" r="7"/>' : ''); }).join('');
+    var done = Math.min(step, NQ);
+    var lit = pts.slice(0, done + 1).map(function (p, j) { return (j ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1]; }).join(' ');
+    return '<svg class="v3h-prog" viewBox="0 0 ' + w + ' 28" aria-hidden="true" focusable="false"><path class="base" d="' + line + '"/><path class="lit" d="' + lit + '"/>' + dots + '</svg><span class="v3h-pn" aria-hidden="true">' + (step < NQ ? (step + 1) + '/' + NQ : '✓') + '</span>';
+  }
+  function frame() {
+    var html = '<header class="v3u-top"><span class="v3u-brand"><i class="v3u-led" aria-hidden="true"></i>ASTRO<small>enlace local</small></span><span class="v3h-pw">' + progHtml() + '</span>' +
+      '<button type="button" class="v3u-skip" data-h="skip">' + (mode === 'first' ? 'Saltar e ir al Centro' : 'Cerrar') + '</button></header>' +
+      '<h2 class="v3-sr" id="v3h-title">Conversación con Astro</h2>' +
+      '<div class="v3h-stage"><div class="v3h-slot" data-astro></div></div>' +
+      '<div class="v3h-log" aria-hidden="false"></div>' +
+      '<div class="v3-sr" aria-live="polite" aria-atomic="true" id="v3h-live"></div>' +
+      '<div class="v3h-dock"><div class="v3h-opts" role="group" aria-label="Respuestas rápidas"></div><div class="v3h-bar"></div>' +
+      '<div class="v3h-nav"><button type="button" class="v3h-nb" data-h="back">‹ Volver</button><button type="button" class="v3h-nb" data-h="pass">Prefiero no decirlo / Saltar</button><button type="button" class="v3h-nb v3h-fast" data-h="fast" hidden>Saltar animación</button></div></div>';
+    inn = LV.v3uni.scene(html, 'v3h');
+    root = LV.v3uni.root(); root.setAttribute('aria-labelledby', 'v3h-title');
+    bar = LV.v3chat.create({ host: inn.querySelector('.v3h-bar'), label: 'Tu respuesta para Astro', placeholder: 'Escribe tu respuesta…', onSend: onText, maxLen: 600 });
+    inn.addEventListener('click', onClick);
+  }
+  function setProg() { var w = inn && inn.querySelector('.v3h-pw'); if (w) w.innerHTML = progHtml(); var pn = 'Pregunta ' + Math.min(step + 1, NQ) + ' de ' + NQ; if (w) w.setAttribute('title', pn); }
+  function renderLog() {
+    var lg = inn.querySelector('.v3h-log');
+    lg.innerHTML = M.map(function (m, i) { return msgHtml(m, i); }).join('');
+    lg.scrollTop = lg.scrollHeight;
+  }
+  function msgHtml(m) {
+    if (m.w === 'u') return '<div class="v3h-m u"><p>' + esc(m.t) + '</p></div>';
+    if (m.w === 'sum') return sumHtml();
+    return '<div class="v3h-m a"><span class="v3h-ava" aria-hidden="true"><svg viewBox="8 6 104 104"><use href="#ax-mini" width="120" height="120"></use></svg></span><p>' + esc(m.t) + '</p></div>';
+  }
+  function sumRows() {
+    return Q.map(function (q) {
+      var v = A[q.k], txt;
+      if ((v === null || v === undefined) && pre[q.k] != null && /^(idea|aud|model)$/.test(q.k)) return { k: q.k, l: q.lab, t: shown(q.k, pre[q.k]) + ' (sin cambios)', none: false };
+      if (q.k === 'model' && v === 'nose') { var g = A.idea ? guessModel(A.idea) : ''; txt = g ? modelName(g) + ' (lo deduzco de tu idea)' : 'Aún no lo sé (lo dejo como «Otro»)'; }
+      else if (v === undefined || v === null || v === '') txt = 'No me lo has dicho';
+      else txt = shown(q.k, v);
+      if (q.k === 'idea' && v) { var p = parse(v), nm = p && p.name && p.name.v; if (nm) txt += ' · La llamaré «' + nm + '»'; }
+      return { k: q.k, l: q.lab, t: txt, none: v === undefined || v === null || v === '' };
+    });
+  }
+  function sumHtml() {
+    return '<div class="v3h-sum" role="group" aria-labelledby="v3h-sumt"><b class="v3h-sum-t" id="v3h-sumt">Esto es lo que he entendido</b><ul>' +
+      sumRows().map(function (r) { return '<li><button type="button" data-edit="' + r.k + '" aria-label="Cambiar ' + esc(r.l.toLowerCase()) + ': ' + esc(r.t) + '"><small>' + esc(r.l) + '</small><span class="' + (r.none ? 'none' : '') + '">' + esc(r.t) + '</span><i aria-hidden="true">Cambiar</i></button></li>'; }).join('') +
+      '</ul></div>';
+  }
+  /* Astro escribe: efecto de escritura corto (sin él con «reducir movimiento» o tras «Saltar animación»). */
+  function say(text, cb) {
+    var lg = inn.querySelector('.v3h-log'), m = { w: 'a', t: text }; M.push(m);
+    var div = document.createElement('div'); div.innerHTML = msgHtml(m); var node = div.firstChild; lg.appendChild(node);
+    var p = node.querySelector('p'), live = inn.querySelector('#v3h-live');
+    live.textContent = ''; setTimeout(function () { if (live.isConnected) live.textContent = text; }, 30);
+    p.setAttribute('aria-hidden', 'true');
+    LV.v3uni.talk(true);
+    if (fast) { p.textContent = text; lg.scrollTop = lg.scrollHeight; setTimeout(function () { LV.v3uni.talk(false); cb && cb(); }, still ? 0 : 260); return; }
+    var i = 0, per = Math.max(12, Math.min(26, 1100 / Math.max(1, text.length))), fb = inn.querySelector('.v3h-fast');
+    fb.hidden = false; p.textContent = ''; p.classList.add('typing');
+    function finish() { clearInterval(typing.id); typing = null; p.textContent = text; p.classList.remove('typing'); fb.hidden = true; lg.scrollTop = lg.scrollHeight; LV.v3uni.talk(false); cb && cb(); }
+    typing = { id: setInterval(function () { i += 2; p.textContent = text.slice(0, i); lg.scrollTop = lg.scrollHeight; if (i >= text.length) finish(); }, per), end: finish };
+  }
+  function userSays(text) {
+    var lg = inn.querySelector('.v3h-log'), m = { w: 'u', t: text, s: step }; M.push(m);
+    var div = document.createElement('div'); div.innerHTML = msgHtml(m); var node = div.firstChild; lg.appendChild(node); lg.scrollTop = lg.scrollHeight;
+    LV.v3uni.react(node.querySelector('p'));
+    return node;
+  }
+  function chip(v, label, sub, extra) {
+    var pressed = extra && extra.on;
+    return '<button type="button" class="v3h-chip' + (extra && extra.cls ? ' ' + extra.cls : '') + '" data-v="' + esc(v) + '"' + (pressed ? ' aria-pressed="true"' : '') + '>' + (extra && extra.ic ? extra.ic : '') + '<span><b>' + esc(label) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></button>';
+  }
+  function icon(id) { try { return LV.ic ? LV.ic(id, 'sm') : ''; } catch (e) { return ''; } }
+  function examples() { try { var mid = A.model && A.model !== 'nose' ? A.model : (st().mdl && st().mdl.id) || 'otro'; return (LV.v3ux && LV.v3ux.examples) ? LV.v3ux.examples(mid) : []; } catch (e) { return []; } }
+  function options() {
+    var box = inn.querySelector('.v3h-opts'), h = '', q = Q[step], cur = q ? curOf(q.k) : undefined;
+    if (step >= NQ) { box.innerHTML = '<button type="button" class="v3h-chip go" data-h="go"><span><b>¡Vamos!</b><small>Preparo tu Centro de control</small></span></button>'; box.className = 'v3h-opts one'; bar.el.hidden = true; navState(); pin(); return; }
+    bar.el.hidden = false; box.className = 'v3h-opts';
+    if (q.type === 'choice') { h = q.opts.map(function (o) { var hint = q.k === 'cap' && ideaBudget() && capOf(ideaBudget()) === o.id ? 'Lo mencionas en tu idea' : ''; return chip(o.id, o.l, hint, { on: String(cur) === String(o.id) }); }).join(''); if (q.k === 'first') h += '<button type="button" class="v3h-chip ghost" data-h="write"><span><b>Escribir yo mismo</b></span></button>'; }
+    else if (q.type === 'model') { box.className = 'v3h-opts grid'; h = MODS.map(function (id) { var m = mp(id); return m ? chip(id, m.s, m.eg, { on: cur === id, ic: icon(m.ic), cls: 'm' }) : ''; }).join('') + chip('nose', 'Aún no lo sé', 'Lo deduzco de tu idea', { on: cur === 'nose', cls: 'm' }) + '<button type="button" class="v3h-chip ghost m" data-h="write"><span><b>Escribir yo mismo</b><small>Con tus palabras</small></span></button>'; }
+    else if (q.k === 'idea') { box.className = 'v3h-opts ex'; h = examples().slice(0, 3).map(function (e, i) { return '<button type="button" class="v3h-chip ex" data-ex="' + i + '"><span><small>Ejemplo ' + (i + 1) + '</small><b>' + esc(e) + '</b></span></button>'; }).join(''); }
+    else if (q.k === 'aud') { var p = A.idea ? parse(A.idea) : null; if (p && p.audience) h = chip(p.audience, p.audience.charAt(0).toUpperCase() + p.audience.slice(1), 'Lo dices en tu idea'); }
+    box.innerHTML = h;
+    bar.placeholder(q.ph || 'Escribe tu respuesta…'); bar.label(ask(step));
+    if (q.type === 'text') bar.value(typeof cur === 'string' ? cur : ''); else bar.clear();
+    navState(); pin();
+  }
+  function pin() {   // lo último que dice Astro siempre a la vista (en el resumen, desde el título de la tarjeta)
+    var lg = inn && inn.querySelector('.v3h-log'); if (!lg) return;
+    var sm = step >= NQ && lg.querySelector('.v3h-sum');
+    lg.scrollTop = sm ? Math.max(0, sm.offsetTop - lg.offsetTop - 64) : lg.scrollHeight;
+  }
+  function navState() {
+    var b = inn.querySelector('[data-h="back"]'), p = inn.querySelector('[data-h="pass"]');
+    b.hidden = step === 0 && !editing; p.hidden = step >= NQ;
+  }
+  function focusNow() {
+    var q = Q[step]; if (busy) return;
+    var fine = false; try { fine = matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) {}
+    if (step >= NQ) { LV.v3uni.refocus('[data-h="go"]'); return; }
+    if (q.type === 'text' && fine) { bar.focus(); return; }
+    var c = inn.querySelector('.v3h-opts [aria-pressed="true"]') || inn.querySelector('.v3h-opts button'); if (c && q.type !== 'text') { try { c.focus({ preventScroll: true }); } catch (e) {} return; }
+    if (fine) bar.focus(); else { var lg = inn.querySelector('.v3h-log'); lg.setAttribute('tabindex', '-1'); try { lg.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function askNow(prefix) {
+    setProg(); busy = true; inn.querySelector('.v3h-opts').innerHTML = '';
+    var text = step >= NQ ? 'Esto es lo que he entendido. Si algo no está bien, tócalo para cambiarlo. ¿Vamos?' : ask(step);
+    function go() { say(text, function () { if (step >= NQ) { M.push({ w: 'sum' }); var lg = inn.querySelector('.v3h-log'), d = document.createElement('div'); d.innerHTML = sumHtml(); lg.appendChild(d.firstChild); lg.scrollTop = lg.scrollHeight; } busy = false; options(); focusNow(); }); }
+    if (prefix) say(prefix, go); else go();
+  }
+  function saveDraft() { var ini = getIni(); if (ini.estado !== 'borrador') ini.antes = ini.estado || ''; ini.v = 1; ini.estado = 'borrador'; ini.paso = step; ini.r = A; ini.pre = pre; ini.modo = mode; ini.fecha = ini.fecha || new Date().toISOString(); setIni(ini); }
+  function answer(v, txt) {
+    if (typing) typing.end();
+    if (busy) return; var q = Q[step]; if (!q) return;
+    if (q.k === 'model') A.modelTxt = v === 'otro' ? (txt || '') : '';
+    A[q.k] = v;
+    userSays(v === null ? 'Prefiero no decirlo' : shown(q.k, v));
+    var re = reaction(q.k, v);
+    if (editing) { editing = false; step = NQ; } else step++;
+    saveDraft(); busy = true; inn.querySelector('.v3h-opts').innerHTML = '';
+    M = M.filter(function (m) { return m.w !== 'sum'; });
+    setTimeout(function () { askNow(re); }, fast ? 60 : 380);
+  }
+  function onText(t) {
+    if (busy) return false; var q = Q[step]; if (!q) return false;
+    if (q.type === 'text') {
+      var n = norm(t); if (/^(saltar|prefiero no decir(lo)?)$/.test(n)) { answer(null); return; }
+      var v = clean(t, q.max);
+      if (q.k === 'idea' && v.length < 8) { busy = true; say('Cuéntamela con un poco más de detalle: qué ofreces y a quién.', function () { busy = false; bar.focus(); }); return false; }
+      answer(v); return;
+    }
+    var u = understand(q.k, t);
+    if (!u) { userSays(clean(t, 120)); busy = true; say('No estoy seguro de haberte entendido. Elige la opción que más se parezca, o «Prefiero no decirlo».', function () { busy = false; focusNow(); }); return; }
+    answer(u.v, u.txt);
+  }
+  function back() {
+    if (busy && !typing) return; if (typing) typing.end();
+    if (editing) { editing = false; step = NQ; }
+    else if (step > 0) step--;
+    else return;
+    // quita de la conversación lo que venía después de esa pregunta
+    var cut = -1; for (var i = 0; i < M.length; i++) if (M[i].w === 'u' && M[i].s >= step) { cut = i; break; }
+    if (cut >= 0) { M = M.slice(0, cut); while (M.length && M[M.length - 1].w === 'a') M.pop(); }
+    M = M.filter(function (m) { return m.w !== 'sum'; });
+    renderLog(); saveDraft(); askNow();
+  }
+  function onClick(e) {
+    var b = e.target.closest('button'); if (!b || !inn.contains(b)) return;
+    var h = b.getAttribute('data-h');
+    if (h === 'skip') { skip(); return; }
+    if (h === 'fast') { fast = true; if (typing) typing.end(); return; }
+    if (h === 'back') { back(); return; }
+    if (h === 'pass') { answer(null); return; }
+    if (h === 'go') { confirm(); return; }
+    if (h === 'write') { bar.focus(); return; }
+    if (b.hasAttribute('data-edit')) { if (busy) return; var k = b.getAttribute('data-edit'); for (var i = 0; i < NQ; i++) if (Q[i].k === k) { editing = true; step = i; M = M.filter(function (m) { return m.w !== 'sum'; }); renderLog(); askNow(); break; } return; }
+    if (b.hasAttribute('data-ex')) { var ex = examples()[+b.getAttribute('data-ex')]; if (ex) { bar.value(ex); bar.focus(); } return; }
+    if (b.hasAttribute('data-v')) { var q = Q[step]; if (!q) return; var v = b.getAttribute('data-v'); if (q.k === 'hours') v = Number(v); if (q.k === 'aud') { answer(clean(v, 140)); return; } answer(v); }
+  }
+
+  /* ---------- Guardar en los campos de siempre ---------- */
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function applyModel(id, custom) {
+    var M0 = LV.model; if (!M0 || !id) return Promise.resolve();
+    var S = st(), curId = S.mdl && S.mdl.id || '';
+    if (curId === id && (id !== 'otro' || (S.mdl.custom || '') === (custom || ''))) return Promise.resolve();
+    var gate = document.getElementById('mdl'); if (!gate) return Promise.resolve();
+    if (!(M0.gateOpen && M0.gateOpen())) { try { M0.open(); } catch (e) {} }
+    return wait(80).then(function () {
+      var card = gate.querySelector('.mc[data-m="' + id + '"]'); if (!card) return;
+      card.click();
+      if (id === 'otro') {
+        var c = gate.querySelector('#mdl-custom'); if (c) { c.value = custom || ''; c.dispatchEvent(new Event('input', { bubbles: true })); }
+        var b = gate.querySelector('#mdl-base'); if (b) { b.value = 'auto'; b.dispatchEvent(new Event('change', { bubbles: true })); }
+      }
+      try { LV.ACT['model-go'] && LV.ACT['model-go'](); } catch (e) {}
+      return wait(still ? 60 : 650);
+    });
+  }
+  function applyAll() {
+    var me = {}; try { me = LV.me.get() || {}; } catch (e) {}
+    var patch = {};
+    // «Prefiero no decirlo» borra ese dato del perfil; la idea, el público y el modelo no se borran nunca desde aquí
+    if (A.name) patch.name = A.name; else if (A.name === null) patch.name = '';
+    var keep = (me.res || []).filter(function (r) { return r !== 'nov' && r !== 'exp'; });
+    if (A.exp) patch.res = (A.exp === 'nunca' ? ['nov'] : ['exp']).concat(keep); else if (A.exp === null) patch.res = keep;
+    if (A.hours) patch.hours = A.hours; else if (A.hours === null) patch.hours = 0;
+    if (A.cap) patch.cap = A.cap; else if (A.cap === null) patch.cap = '';
+    if (A.first === 'demanda' && !me.goal) patch.goal = 'validar';
+    try { LV.me.set(patch); LV.me.set({ done: true, skip: false }); } catch (e) {}
+    try { LV.rt && LV.rt.ensure && LV.rt.ensure(true); } catch (e) {}
+    var S = st();
+    try {
+      if (A.idea) {
+        var prev = S.compite && S.compite.brief && S.compite.brief.text || '';
+        S.compite = S.compite || {}; S.compite.brief = S.compite.brief || {}; S.compite.brief.text = A.idea;
+        S.idea = S.idea || {}; S.idea.pitch = (A.idea.split(/(?<=[.!?])\s+/)[0] || A.idea).slice(0, 200);
+        if (clean(prev) !== clean(A.idea) || !S.idea.name) { var p = parse(A.idea); if (p && p.name && p.name.v) S.idea.name = clean(p.name.v, 60); }
+      }
+      if (A.aud) { S.idea = S.idea || {}; S.idea.audience = A.aud; }
+      LV.save && LV.save();
+    } catch (e) {}
+    var mid = A.model, custom = '';
+    if (mid === 'nose') mid = (A.idea && guessModel(A.idea)) || 'otro';
+    if (mid === 'otro') custom = A.model === 'otro' ? (A.modelTxt || '') : '';
+    var source = A.model === 'nose' ? (mid !== 'otro' ? 'deducido' : 'nose') : A.model ? 'elegido' : null;
+    setIni({ v: 1, estado: 'hecho', exp: A.exp || null, primero: A.first || null, modelo: source, fecha: new Date().toISOString() });
+    var chain = Promise.resolve();
+    if (LV.me && LV.me.active && LV.me.active()) { chain = chain.then(function () { try { LV.me.close(); } catch (e) {} return wait(still ? 40 : 430); }); }
+    if (mode === 'first') chain = chain.then(function () { try { LV.agent && LV.agent.onboarded && LV.agent.onboarded('first'); } catch (e) {} });
+    if (mid) chain = chain.then(function () { return applyModel(mid, custom); });   // sin respuesta, la ventana de modelos de siempre lo pregunta al cerrar
+    return chain.then(function () {
+      try { LV.refresh && LV.refresh(); } catch (e) {}
+      try { LV.renderChrome && LV.renderChrome(); } catch (e) {}
+      try { LV.agent && LV.agent.refreshCtx && LV.agent.refreshCtx(); } catch (e) {}
+      try { if (st().view !== 'hub') LV.go('hub'); } catch (e) {}
+    });
+  }
+  function confirm() {
+    if (busy) return; busy = true;
+    var b = inn.querySelector('[data-h="go"]'); if (b) { b.disabled = true; b.querySelector('b').textContent = 'Preparando…'; }
+    LV.v3uni.think(true);
+    applyAll().then(function () {
+      LV.v3uni.think(false); busy = false; mode = 'redo';
+      if (LV.v3profile && LV.v3profile.run) { LV.v3profile.run({ from: 'hello' }); return; }
+      leave(true);
+    });
+  }
+  function leave(dissolve) {
+    LV.v3uni.close({ dissolve: dissolve }, function () {
+      try { var t = document.getElementById('hd-title'); if (t) { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); } } catch (e) {}
+    });
+  }
+  function skip() {
+    if (typing) typing.end();
+    if (mode === 'first') {
+      var ini = getIni(); setIni({ v: 1, estado: 'saltado', paso: step, r: A, fecha: ini.fecha || new Date().toISOString() });
+      LV.v3uni.close({}, function () { try { if (LV.me && LV.me.active && LV.me.active() && LV.ACT['pf-skip']) LV.ACT['pf-skip'](); } catch (e) {} });
+      return;
+    }
+    var d = getIni(); if (d.estado === 'borrador') { d.estado = d.antes || 'hecho'; delete d.r; delete d.pre; delete d.paso; delete d.modo; delete d.antes; setIni(d); }
+    LV.v3uni.close({}, function () { LV.v3uni.restoreFocus(); });
+  }
+
+  /* Abre la conversación. how: 'first' (tras la bienvenida) o 'redo' (desde el menú). */
+  function open(how) {
+    if (!LV.v3uni || !LV.v3chat) return false;
+    mode = how === 'redo' ? 'redo' : 'first';
+    var ini = getIni(), resume = ini.estado === 'borrador' && ini.r && typeof ini.paso === 'number' && (mode === 'redo' || ini.modo !== 'redo');
+    A = {}; pre = {}; step = 0; M = []; editing = false; fast = still; busy = false;
+    if (resume) { A = ini.r || {}; pre = ini.pre || {}; step = Math.max(0, Math.min(NQ, ini.paso)); if (ini.modo === 'redo') mode = 'redo'; }
+    else if (mode === 'redo') {
+      // se vuelve a preguntar todo, con la respuesta actual marcada
+      var P = perfil();
+      if (P.nombre) pre.name = P.nombre;
+      if (ini.exp) pre.exp = ini.exp; else if (P.experiencia && P.experiencia.id === 'nunca') pre.exp = 'nunca';
+      if (P.modelo) { pre.model = ini.modelo === 'nose' || ini.modelo === 'deducido' ? 'nose' : P.modelo.id; }
+      if (P.idea) pre.idea = P.idea; if (P.publico) pre.aud = P.publico;
+      if (P.horas) pre.hours = P.horas.v; if (P.presupuesto) pre.cap = P.presupuesto.id; if (ini.primero) pre.first = ini.primero;
+    }
+    LV.v3uni.open('Conversación con Astro');
+    frame();
+    LV.v3uni.onkey = function (e) { if (e.key === 'Escape' && mode === 'redo') { e.preventDefault(); skip(); } };
+    if (resume) {
+      // reconstruye lo hablado sin animación
+      for (var i = 0; i < step; i++) { M.push({ w: 'a', t: ask(i) }); var v = A[Q[i].k]; M.push({ w: 'u', t: v === null ? 'Prefiero no decirlo' : shown(Q[i].k, v), s: i }); }
+      renderLog(); askNow('Seguimos donde lo dejamos.');
+    } else {
+      askNow(mode === 'first' ? '¡Hola! Soy Astro. Te haré 8 preguntas cortas para preparar tu Centro de control; puedes saltar cualquiera. Tus datos se quedan en este navegador.' : 'Hola de nuevo. Repasemos tus datos: lo que ya tengo aparece marcado. Tus datos se quedan en este navegador.');
+    }
+    return true;
+  }
+
+  function shouldAuto() {
+    try {
+      if (document.querySelector('#app.solo')) return false;
+      if (LV.v3uni && LV.v3uni.isOpen()) return false;
+      if (!(LV.me && LV.me.needsFirst && LV.me.needsFirst())) return false;
+      if (LV.v3classic && LV.v3classic()) return false;
+      var e = getIni().estado; return e !== 'saltado';
+    } catch (e) { return false; }
+  }
+  function boot() {
+    wrapReset();
+    // datos viejos de esta pantalla sin proyecto detrás (se borró por otra vía): fuera
+    try { var ini = getIni(); if (ini.estado === 'hecho' && LV.me && LV.me.needsFirst && LV.me.needsFirst()) wipe(); } catch (e) {}
+    if (LV.me && LV.me.splashDone && !LV.me.splashDone.__v3h) {
+      var base = LV.me.splashDone;
+      LV.me.splashDone = function () { var r = base.apply(this, arguments); try { if (shouldAuto()) setTimeout(function () { if (shouldAuto()) open('first'); }, 0); } catch (e) {} return r; };
+      LV.me.splashDone.__v3h = 1;
+    }
+    // Sin bienvenida (ya terminó o no existe): se abre ahora si toca
+    try { var sp = document.getElementById('splash'); if ((!sp || sp.hidden || (LV.splash && LV.splash.state === 'done')) && shouldAuto()) open('first'); } catch (e) {}
+    menu();
+  }
+  /* Entradas del menú de cuenta */
+  function closeMenu() { var m = document.getElementById('menu-user'); if (m && !m.hidden) { m.hidden = true; var b = document.getElementById('btn-user'); b && b.setAttribute('aria-expanded', 'false'); } }
+  function menu() {
+    var me = document.getElementById('menu-me'); if (!me || document.getElementById('menu-v3-hello')) return;
+    var a = document.createElement('button'); a.type = 'button'; a.setAttribute('role', 'menuitem'); a.id = 'menu-v3-hello'; a.setAttribute('data-act', 'v3-hello');
+    a.innerHTML = '<svg class="i sm" aria-hidden="true"><use href="#i-msg"></use></svg>Hablar con Astro / rehacer mis datos';
+    var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.id = 'menu-v3-perfil'; b.setAttribute('data-act', 'v3-perfil');
+    b.innerHTML = '<svg class="i sm" aria-hidden="true"><use href="#i-target"></use></svg>Ver mi perfil';
+    me.parentNode.insertBefore(b, me.nextSibling); me.parentNode.insertBefore(a, me.nextSibling);
+  }
+  if (LV.ACT) {
+    LV.ACT['v3-hello'] = function () { closeMenu(); open('redo'); };
+    LV.ACT['v3-perfil'] = function () { closeMenu(); if (LV.v3profile && LV.v3profile.show) LV.v3profile.show(); };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+
+  /* Vuelve del análisis al resumen, con las respuestas que se acaban de dar */
+  function toSummary() {
+    if (!LV.v3uni || !LV.v3uni.isOpen()) { open('redo'); return; }
+    mode = 'redo'; editing = false; busy = false; fast = true; M = []; step = NQ;
+    LV.v3uni.onkey = function (e) { if (e.key === 'Escape') { e.preventDefault(); skip(); } };
+    frame();
+    for (var i = 0; i < NQ; i++) { M.push({ w: 'a', t: ask(i) }); var v = A[Q[i].k]; M.push({ w: 'u', t: v === null || v === undefined ? 'Prefiero no decirlo' : shown(Q[i].k, v), s: i }); }
+    renderLog(); saveDraft(); askNow();
+  }
+  LV.v3hello = {
+    open: open, perfil: perfil, skip: skip, toSummary: toSummary,
+    defs: { EXP: EXP, EXPL: EXPL, HOURS: HOURS, CAP: CAP, FIRST: FIRST, lab: lab, modelName: modelName, parse: parse, guessModel: guessModel, money: money, getIni: getIni },
+    state: function () { return { step: step, answers: JSON.parse(JSON.stringify(A)), mode: mode, busy: busy, open: !!(LV.v3uni && LV.v3uni.isOpen()) }; }
+  };
+})();
+
+/* ValidLance v3 · Astro procesa tu perfil (LV.v3profile)
+   Tras la conversación, Astro enseña cómo analiza las respuestas: cada dato es una tarjeta que se ilumina y entra
+   hacia Astro mientras él cuenta, en primera persona, la regla que está aplicando. El análisis es local y
+   determinista (reglas escritas aquí, sin IA externa, sin cifras inventadas): si falta un dato, lo dice y no lo supone.
+   Resultado en «lv_v3_perfil_analisis». Punto de enganche para el futuro: LV.v3profile.setProvider(fn). */
+(function () {
+  'use strict';
+  var LV = window.LV = window.LV || {};
+  if (LV.v3profile) return;
+  var KA = 'lv_v3_perfil_analisis', provider = null;
+  var still = false; try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var NOTE_R = 'Análisis con las reglas de ValidLance, sin IA externa. Tus datos se quedan en este navegador.';
+  var NOTE_P = 'Análisis con el proveedor conectado y las reglas de ValidLance. Tus datos se quedan en este navegador.';
+  var MODN = { compite: 'Compite', genera: 'Genera', valida: 'Valida', lanza: 'Lanza' }, ORDER = ['compite', 'genera', 'valida', 'lanza'];
+  var CARDS = [['nombre', 'Nombre'], ['experiencia', 'Experiencia'], ['modelo', 'Tipo de negocio'], ['idea', 'Idea'], ['publico', 'A quién'], ['horas', 'Tiempo'], ['presupuesto', 'Presupuesto'], ['objetivo', 'Lo primero']];
+  var WHAT = { nombre: 'tu nombre', experiencia: 'si has emprendido', modelo: 'el tipo de negocio', idea: 'tu idea', publico: 'a quién va', horas: 'tu tiempo', presupuesto: 'tu presupuesto', objetivo: 'qué quieres conseguir primero' };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function md(s) { return esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>'); }
+  function list(a) { return a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' ni ' + a[a.length - 1]; }
+  function listY(a) { return a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1]; }
+  function low(s) { s = String(s || ''); return s.charAt(0).toLowerCase() + s.slice(1); }
+  function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function checks(t) { try { return LV.v3ux && LV.v3ux.checks ? LV.v3ux.checks(t) : []; } catch (e) { return []; } }
+  var CAPP = { c0: 'casi nada', c1: 'hasta 500 €', c2: 'entre 500 y 3.000 €', c3: 'más de 3.000 €' };
+  var OBJ = { demanda: 'comprobar si hay demanda', clientes: 'conseguir tus primeros clientes', competencia: 'entender a tu competencia' };
+
+  /* ---------- Reglas: cada paso que cuenta Astro es una regla que se ha ejecutado con estos datos ---------- */
+  function analyze(P) {
+    var pasos = [], favor = [], frena = [], have = [], miss = [];
+    CARDS.forEach(function (c) { (P[c[0]] ? have : miss).push(c[0]); });
+    // R1 · lectura
+    pasos.push({ r: 'lectura', t: (P.nombre ? 'Hola, ' + P.nombre + '. ' : '') + 'Leo lo que me has contado: ' + have.length + ' de 8 datos.', c: have });
+    // R2 · datos que faltan: se dicen, no se suponen
+    if (miss.length) pasos.push({ r: 'faltan', t: 'No me has contado ' + list(miss.map(function (k) { return WHAT[k]; })) + '; ' + (miss.length > 1 ? 'los dejo' : 'lo dejo') + ' fuera.', c: miss, falta: true });
+    // R3 · experiencia
+    var E = P.experiencia && P.experiencia.id;
+    var expT = { nunca: 'Veo que nunca has emprendido: te acompaño con pasos pequeños.', dejado: 'Ya lo intentaste una vez: esta vez comprobaremos la demanda antes de invertir.', pequeno: 'Ya tienes un negocio: partimos de lo que ya sabes vender.', varios: 'Has montado varios negocios: voy al grano.', antes: 'Ya has emprendido antes: aprovecho esa experiencia.' }[E];
+    if (expT) pasos.push({ r: 'experiencia', t: expT, c: ['experiencia'] });
+    // R4 · tipo de negocio e idea (comprobación de qué ofrece, para quién y precio)
+    var ck = P.idea ? checks(P.idea) : [], falta = ck.filter(function (c) { return !c[1]; }).map(function (c) { return low(c[0]); }), completa = !!P.idea && ck.length && !falta.length;
+    if (P.idea || P.modelo) {
+      var t4 = '';
+      if (P.modelo && P.idea) t4 = (P.modelo.fuente === 'deducido' ? 'Por cómo cuentas tu idea, encaja con *' + P.modelo.label + '*' : P.modelo.fuente === 'nose' ? 'No tenías claro el tipo de negocio: lo dejo como *' + P.modelo.label + '*' : 'Tu idea es de tipo *' + P.modelo.label + '*') + (completa ? ', y ya dice qué ofreces, a quién y por cuánto.' : falta.length ? '; a tu idea le falta decir ' + listY(falta.map(function (f) { return f === 'qué ofreces' ? 'qué ofreces' : f === 'para quién' ? 'para quién es' : 'el precio'; })) + '.' : '.');
+      else if (P.idea) t4 = 'Leo tu idea' + (completa ? ': ya dice qué ofreces, a quién y por cuánto.' : falta.length ? ': le falta decir ' + listY(falta.map(function (f) { return f === 'para quién' ? 'para quién es' : f === 'precio' ? 'el precio' : f; })) + '.' : '.');
+      else t4 = 'Has elegido *' + P.modelo.label + '*, pero aún no me has contado tu idea.';
+      pasos.push({ r: 'idea', t: t4, c: ['modelo', 'idea'].filter(function (k) { return P[k]; }) });
+    }
+    // R5 · público
+    if (P.publico) pasos.push({ r: 'publico', t: 'Tu público: ' + P.publico + '. Lo tendré presente en cada paso.', c: ['publico'] });
+    // R6 · tiempo y presupuesto
+    if (P.horas || P.presupuesto) {
+      var t6 = 'Cuento con ' + (P.horas ? low(P.horas.label) + ' a la semana' : '') + (P.horas && P.presupuesto ? ' y ' : '') + (P.presupuesto ? CAPP[P.presupuesto.id] + ' de presupuesto' : '') + '.';
+      pasos.push({ r: 'recursos', t: t6, c: ['horas', 'presupuesto'].filter(function (k) { return P[k]; }) });
+    }
+    // R7 · cruce con el objetivo
+    var O = P.objetivo && P.objetivo.id, rec = [P.horas ? 'tu tiempo' : '', P.presupuesto ? 'tu presupuesto' : ''].filter(Boolean);
+    if (O && O !== 'nose') pasos.push({ r: 'cruce', t: 'Cruzo ' + (rec.length ? listY(rec) : 'lo que sé de ti') + ' con tu objetivo: ' + (OBJ[O] || low(P.objetivo.label)) + '.', c: ['horas', 'presupuesto', 'objetivo'].filter(function (k) { return P[k]; }) });
+    else pasos.push({ r: 'cruce', t: 'Sin un objetivo concreto, sigo el orden de la ruta de ValidLance' + (rec.length ? ' y miro ' + listY(rec) : '') + '.', c: ['horas', 'presupuesto', 'objetivo'].filter(function (k) { return P[k]; }) });
+    pasos.push({ r: 'fin', t: 'Esto es lo que concluyo.', c: [] });
+
+    // Punto de partida
+    var partida = { nunca: 'Principiante: es tu primer proyecto', dejado: 'Con un intento previo', pequeno: 'Con un negocio en marcha', varios: 'Con experiencia: has montado varios negocios', antes: 'Con experiencia previa' }[E] || 'Sin datos de experiencia (no me lo has contado)';
+    // A favor (máx. 2), en este orden
+    var H = P.horas && P.horas.v, C = P.presupuesto && P.presupuesto.id;
+    if (H >= 12) favor.push('Tienes tiempo: ' + low(P.horas.label) + ' a la semana');
+    if (E === 'pequeno' || E === 'varios') favor.push('Ya sabes lo que es vender y cobrar');
+    if (completa) favor.push('Tu idea ya dice qué ofreces, a quién y por cuánto');
+    if (P.publico) favor.push('Sabes a quién te diriges');
+    if (C === 'c2' || C === 'c3') favor.push('Margen para probar: ' + P.presupuesto.label + ' de presupuesto');
+    if (E === 'dejado' || E === 'antes') favor.push('Ya sabes lo que es poner algo en marcha');
+    if (O && O !== 'nose') favor.push('Tienes claro qué conseguir primero');
+    if (P.modelo && P.modelo.fuente === 'elegido') favor.push('Tienes claro el tipo de negocio');
+    // Lo que frena (máx. 2), en este orden
+    if (!P.idea) frena.push('Aún no hay idea escrita');
+    else if (!completa && falta.length) frena.push('La idea aún es difusa: falta ' + listY(falta.map(function (f) { return f === 'para quién' ? 'para quién es' : f === 'precio' ? 'el precio' : f; })));
+    if (H && H <= 3) frena.push('Poco tiempo: ' + low(P.horas.label) + ' a la semana');
+    if (C === 'c0') frena.push('Presupuesto casi nulo: toca validar sin gastar');
+    if (!P.modelo || P.modelo.fuente === 'nose') frena.push('Aún no está claro el tipo de negocio');
+    if (E === 'nunca') frena.push('Primera vez: hay conceptos nuevos que aprender');
+    favor = favor.slice(0, 2); frena = frena.slice(0, 2);
+
+    // Ruta: por qué módulo empezar y un único siguiente paso
+    var mod, why, next;
+    if (!P.idea) { mod = 'compite'; why = 'Aún no me has contado tu idea: es lo primero que necesitamos.'; next = 'Escribe tu idea en una frase en «Tu proyecto»: qué ofreces, a quién y por cuánto.'; }
+    else if (O === 'competencia') { mod = 'compite'; why = 'Quieres entender a tu competencia antes que nada.'; next = 'Abre Compite con tu idea y mira quién más ofrece algo parecido.'; }
+    else if (O === 'demanda') { mod = 'valida'; why = 'Quieres comprobar si hay demanda antes de invertir' + (C === 'c0' ? ', y sin gastar.' : '.'); next = (C === 'c0' || (H && H <= 3)) ? 'En Valida, elige a quién quieres captar y pasa una encuesta corta a 10 personas de tu público.' : 'En Valida, elige a quién quieres captar y prepara tu landing para medir cuántas personas se apuntan.'; }
+    else if (O === 'clientes') { mod = 'genera'; why = 'Quieres tus primeros clientes: necesitas algo claro que enseñarles.'; next = 'En Genera, crea la página de tu oferta y enséñasela a 5 posibles clientes.'; }
+    else if ((E === 'pequeno' || E === 'varios') && completa) { mod = 'valida'; why = 'Tienes experiencia y una idea concreta: toca comprobar la demanda.'; next = 'En Valida, elige a quién quieres captar y pasa una encuesta corta a 10 personas de tu público.'; }
+    else if (!completa) { mod = 'compite'; why = 'Tu idea aún es difusa: ver a la competencia te ayudará a concretarla.'; next = 'Abre Compite con tu idea: verás quién más la ofrece y a qué precio.'; }
+    else { mod = 'compite'; why = 'Es el primer paso de la ruta de ValidLance: saber contra quién compites.'; next = 'Abre Compite con tu idea y mira quién más ofrece algo parecido.'; }
+
+    // Resumen en 2–3 frases, solo con lo que ha contado
+    var ini = { nunca: 'empiezas desde cero', dejado: 'vuelves a intentarlo', pequeno: 'ya tienes un negocio en marcha', varios: 'tienes experiencia montando negocios', antes: 'ya has emprendido antes' }[E] || 'empiezas';
+    var s1 = !E && !P.modelo && !P.idea ? (P.nombre ? P.nombre + ', aún' : 'Aún') + ' sé poco de tu proyecto: no me has contado tu experiencia, el tipo de negocio ni tu idea.' : (P.nombre ? P.nombre + ', ' + ini : cap(ini)) + (P.modelo && P.modelo.fuente !== 'nose' ? ' con una idea de ' + P.modelo.label : P.idea ? ' con una idea propia' : '') + '.';
+    var s2 = P.horas && P.presupuesto ? 'Cuentas con ' + low(P.horas.label) + ' a la semana y ' + CAPP[C] + ' de presupuesto.' : P.horas ? 'Cuentas con ' + low(P.horas.label) + ' a la semana; tu presupuesto no me lo has contado.' : P.presupuesto ? 'Cuentas con ' + CAPP[C] + ' de presupuesto; tu tiempo no me lo has contado.' : 'No me has contado ni tu tiempo ni tu presupuesto.';
+    var s3 = (O && O !== 'nose' ? 'Tu objetivo es ' + (OBJ[O] || low(P.objetivo.label)) + ': ' : '') + 'te propongo empezar por ' + MODN[mod] + '.';
+    return { pasos: pasos, resultado: { resumen: s1 + ' ' + s2 + ' ' + cap(s3), partida: partida, favor: favor, frena: frena, ruta: { mod: mod, nombre: MODN[mod], porque: why }, siguiente: next, fuente: 'reglas' } };
+  }
+
+  function save(res, pasos) { var o = { v: 1, fecha: new Date().toISOString(), fuente: res.fuente, resumen: res.resumen, partida: res.partida, favor: res.favor, frena: res.frena, ruta: res.ruta, siguiente: res.siguiente, pasos: pasos.map(function (p) { return p.t; }) }; try { localStorage.setItem(KA, JSON.stringify(o)); } catch (e) {} return o; }
+  function load() { try { var o = JSON.parse(localStorage.getItem(KA) || 'null'); return o && o.v === 1 ? o : null; } catch (e) { return null; } }
+  function sane(x, R) {   // lo que devuelva un proveedor futuro se acepta solo si tiene la forma esperada
+    if (!x || typeof x !== 'object' || typeof x.resumen !== 'string') return null;
+    var out = JSON.parse(JSON.stringify(R)); out.resumen = x.resumen.slice(0, 600); out.fuente = 'proveedor';
+    if (typeof x.partida === 'string') out.partida = x.partida.slice(0, 120);
+    if (Array.isArray(x.favor)) out.favor = x.favor.filter(function (s) { return typeof s === 'string'; }).slice(0, 2).map(function (s) { return s.slice(0, 140); });
+    if (Array.isArray(x.frena)) out.frena = x.frena.filter(function (s) { return typeof s === 'string'; }).slice(0, 2).map(function (s) { return s.slice(0, 140); });
+    if (x.ruta && MODN[x.ruta.mod]) out.ruta = { mod: x.ruta.mod, nombre: MODN[x.ruta.mod], porque: String(x.ruta.porque || '').slice(0, 200) };
+    if (typeof x.siguiente === 'string') out.siguiente = x.siguiente.slice(0, 240);
+    return out;
+  }
+
+  /* ---------- Pantalla ---------- */
+  var inn = null, timers = [], beams = [], phase = '', P = null, AN = null, idx = 0, per = 1300, from = '', provOut = null;
+  function T(fn, ms) { var id = setTimeout(fn, ms); timers.push(id); return id; }
+  function clearAll() { timers.forEach(clearTimeout); timers = []; var C = LV.v3cosmos && LV.v3cosmos.current(); if (C) C.unbeam(); beams = []; }
+  function val(k) {
+    var v = P[k]; if (!v) return 'Sin dato';
+    if (k === 'idea') return v.length > 70 ? v.slice(0, 68) + '…' : v;
+    if (k === 'horas') return v.label + ' / semana';
+    return v.label || v;
+  }
+  function cardHtml(c, i) { var miss = !P[c[0]]; return '<div class="v3p-card' + (miss ? ' miss' : '') + '" data-c="' + c[0] + '" style="--i:' + i + '"><small>' + esc(c[1]) + '</small><b>' + esc(val(c[0])) + '</b></div>'; }
+  function stageHtml() {
+    return '<header class="v3u-top"><span class="v3u-brand"><i class="v3u-led" aria-hidden="true"></i>ASTRO<small>analizando tu perfil</small></span>' +
+      '<button type="button" class="v3u-skip" data-p="skip">Saltar</button></header>' +
+      '<h2 class="v3-sr" id="v3p-title">Astro procesa tu perfil</h2>' +
+      '<div class="v3p-stage"><div class="v3p-cards l">' + CARDS.slice(0, 4).map(cardHtml).join('') + '</div><div class="v3p-core"><div class="v3p-slot" data-astro></div></div><div class="v3p-cards r">' + CARDS.slice(4).map(function (c, i) { return cardHtml(c, i + 4); }).join('') + '</div></div>' +
+      '<ol class="v3p-log" aria-live="polite" aria-relevant="additions"></ol>' +
+      '<div class="v3p-res" hidden></div>' +
+      '<p class="v3p-note">' + esc(provider ? NOTE_P : NOTE_R) + '</p>';
+  }
+  function resHtml(R, pasos, opts) {
+    opts = opts || {};
+    var nm = P && P.nombre;
+    var route = ORDER.map(function (m) { var on = m === R.ruta.mod; return '<li class="' + (on ? 'on' : '') + '"><i aria-hidden="true"></i><b>' + MODN[m] + '</b>' + (on ? '<small>Empieza aquí</small>' : '') + '</li>'; }).join('');
+    function ul(a, none) { return a.length ? '<ul>' + a.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>' : '<p class="none">' + esc(none) + '</p>'; }
+    return '<section class="v3p-card-res" aria-labelledby="v3p-rt">' +
+      '<header><small>ASTRO · ANÁLISIS' + (opts.fecha ? ' · ' + esc(opts.fecha) : '') + '</small><h3 id="v3p-rt" tabindex="-1">Tu perfil' + (nm ? ', ' + esc(nm) : '') + '</h3></header>' +
+      '<p class="v3p-sum">' + esc(R.resumen) + '</p>' +
+      '<div class="v3p-kv"><small>Punto de partida</small><b>' + esc(R.partida) + '</b></div>' +
+      '<div class="v3p-two"><div class="pro"><small>Lo que juega a tu favor</small>' + ul(R.favor, 'Con lo que me has contado aún no puedo decirlo.') + '</div><div class="con"><small>Lo que te frena</small>' + ul(R.frena, 'No veo nada que te frene en lo que me has contado.') + '</div></div>' +
+      '<div class="v3p-route"><small>Ruta recomendada</small><ol class="v3p-rt" aria-label="Ruta: empieza por ' + esc(R.ruta.nombre) + '">' + route + '</ol><p>' + esc(R.ruta.porque) + '</p></div>' +
+      '<div class="v3p-next"><small>Siguiente paso</small><b>' + esc(R.siguiente) + '</b></div>' +
+      (pasos && pasos.length ? '<details class="v3p-how"><summary>Cómo lo he deducido</summary><ol>' + pasos.map(function (t) { return '<li>' + md(t) + '</li>'; }).join('') + '</ol></details>' : '') +
+      '<div class="v3p-act"><button type="button" class="v3h-chip go" data-p="center"><span><b>Ir a mi Centro de control</b></span></button><button type="button" class="v3h-nb" data-p="change">‹ Cambiar mis respuestas</button></div>' +
+      '</section>';
+  }
+  function cardEl(k) { return inn && inn.querySelector('.v3p-card[data-c="' + k + '"]'); }
+  function core() { return inn && inn.querySelector('.v3p-slot'); }
+  function doStep() {
+    if (phase !== 'anim') return;
+    var C = LV.v3cosmos && LV.v3cosmos.current();
+    if (C) C.unbeam();
+    inn.querySelectorAll('.v3p-card.lit').forEach(function (n) { n.classList.remove('lit'); n.classList.add('read'); });
+    if (idx >= AN.pasos.length) { T(function () { finish(); }, still ? 0 : 500); return; }
+    var p = AN.pasos[idx], log = inn.querySelector('.v3p-log');
+    log.querySelectorAll('li.now').forEach(function (n) { n.classList.remove('now'); });
+    var li = document.createElement('li'); li.className = 'now' + (p.falta ? ' falta' : ''); li.innerHTML = md(p.t); log.appendChild(li); log.scrollTop = log.scrollHeight;
+    LV.v3uni.talk(true); T(function () { LV.v3uni.talk(false); }, Math.min(per - 200, 900));
+    (p.c || []).forEach(function (k, j) {
+      var el = cardEl(k); if (!el) return;
+      el.classList.remove('read'); el.classList.add('lit');
+      if (C) { C.beam(el, core, { hold: true, c: p.falta ? '225,60,110' : '168,85,247', dash: !!p.falta }); if (!p.falta) T(function () { C.stream(el, 10); }, 120 + j * 90); }
+    });
+    if (C && p.r !== 'faltan') C.pulse();
+    idx++;
+    T(doStep, per);
+  }
+  function finish() {
+    if (phase === 'done') return;
+    clearAll(); phase = 'done';
+    LV.v3uni.think(false); LV.v3uni.talk(false);
+    var R = AN.resultado;
+    if (provOut) { var s = sane(provOut, R); if (s) R = s; }
+    var saved = save(R, AN.pasos);
+    // en «reducir movimiento» los pasos aparecen de golpe
+    var log = inn.querySelector('.v3p-log');
+    if (log && log.children.length < AN.pasos.length) log.innerHTML = AN.pasos.map(function (p) { return '<li class="' + (p.falta ? 'falta' : '') + '">' + md(p.t) + '</li>'; }).join('');
+    inn.querySelectorAll('.v3p-card').forEach(function (n) { n.classList.remove('lit'); n.classList.add('read'); });
+    var box = inn.querySelector('.v3p-res'); box.innerHTML = resHtml(R, saved.pasos); box.hidden = false;
+    inn.classList.add('done');
+    var note = inn.querySelector('.v3p-note'); if (note) note.textContent = R.fuente === 'proveedor' ? NOTE_P : NOTE_R;
+    var sk = inn.querySelector('[data-p="skip"]'); if (sk) sk.hidden = true;
+    var C = LV.v3cosmos && LV.v3cosmos.current(); if (C) C.pulse('214,190,255');
+    LV.v3uni.react();
+    setTimeout(function () { LV.v3uni.refocus('[data-p="center"]'); }, still ? 0 : 120);
+  }
+  function onClick(e) {
+    var b = e.target.closest('button'); if (!b || !inn || !inn.contains(b)) return;
+    var a = b.getAttribute('data-p');
+    if (a === 'skip') finish();
+    else if (a === 'center') goCenter();
+    else if (a === 'change') { clearAll(); phase = ''; if (from === 'hello' && LV.v3hello && LV.v3hello.toSummary) LV.v3hello.toSummary(); else if (LV.v3hello) LV.v3hello.open('redo'); }
+  }
+  function goCenter() {
+    clearAll(); phase = '';
+    LV.v3uni.close({ dissolve: true }, function () {
+      try { if (LV.state && LV.state.view !== 'hub') LV.go('hub'); } catch (e) {}
+      try { var t = document.getElementById('hd-title'); if (t) { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); } } catch (e) {}
+    });
+  }
+  function onKey(e) {
+    if (!inn || !inn.isConnected) return;
+    if (e.key === 'Escape') { e.preventDefault(); if (phase === 'anim') finish(); else if (from === 'menu') goCenterQuiet(); return; }
+    if (e.key === 'Enter' && phase === 'anim') { var tg = e.target; if (tg && tg.closest && tg.closest('button')) return; e.preventDefault(); clearAll(); doStep(); }
+  }
+  function goCenterQuiet() { clearAll(); phase = ''; LV.v3uni.close({}, function () { LV.v3uni.restoreFocus(); }); }
+  function perfil() { return LV.v3hello && LV.v3hello.perfil ? LV.v3hello.perfil() : null; }
+
+  /* Animación completa (tras la conversación). */
+  function run(opts) {
+    opts = opts || {}; from = opts.from || 'hello';
+    if (!LV.v3uni) return;
+    P = perfil(); if (!P) return;
+    AN = analyze(P); provOut = null; idx = 0; phase = 'anim';
+    per = Math.max(1150, Math.min(2300, Math.round(8800 / AN.pasos.length)));
+    save(AN.resultado, AN.pasos);   // si se recarga a mitad, el resultado ya está guardado
+    LV.v3uni.open('Astro procesa tu perfil');
+    inn = LV.v3uni.scene(stageHtml(), 'v3p');
+    LV.v3uni.root().setAttribute('aria-labelledby', 'v3p-title');
+    inn.addEventListener('click', onClick);
+    LV.v3uni.onkey = onKey;
+    LV.v3uni.think(true);
+    if (provider) {
+      AN.pasos.splice(AN.pasos.length - 1, 0, { r: 'proveedor', t: 'Le paso tu perfil al analizador conectado.', c: [] });
+      try { Promise.race([Promise.resolve(provider(JSON.parse(JSON.stringify(P)))), new Promise(function (r) { setTimeout(function () { r(null); }, 6000); })]).then(function (x) { provOut = x; if (phase === 'done' && x) { var s = sane(x, AN.resultado); if (s) { save(s, AN.pasos); var box = inn && inn.querySelector('.v3p-res'); if (box) box.innerHTML = resHtml(s, AN.pasos.map(function (p) { return p.t; })); } } }).catch(function () {}); } catch (e) {}
+    }
+    var ttl = inn.querySelector('#v3p-title'); ttl.setAttribute('tabindex', '-1'); try { ttl.focus({ preventScroll: true }); } catch (e) {}
+    if (still) { finish(); return; }
+    T(doStep, 700);
+  }
+  /* «Ver mi perfil»: la tarjeta sin repetir la animación. */
+  function show() {
+    if (!LV.v3uni) return;
+    P = perfil(); if (!P) return;
+    var S = load(), pasos;
+    if (!S) { var a = analyze(P); S = save(a.resultado, a.pasos); }
+    pasos = S.pasos || [];
+    from = 'menu'; phase = 'card'; AN = null;
+    LV.v3uni.open('Tu perfil');
+    inn = LV.v3uni.scene('<header class="v3u-top"><span class="v3u-brand"><i class="v3u-led" aria-hidden="true"></i>ASTRO<small>tu perfil</small></span><button type="button" class="v3u-skip" data-p="close">Cerrar</button></header><h2 class="v3-sr" id="v3p-title">Tu perfil</h2><div class="v3p-stage mini"><div class="v3p-core"><div class="v3p-slot" data-astro></div></div></div><div class="v3p-res"></div><p class="v3p-note">' + esc(S.fuente === 'proveedor' ? NOTE_P : NOTE_R) + '</p>', 'v3p done');
+    var f = ''; try { f = new Date(S.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }); } catch (e) {}
+    inn.querySelector('.v3p-res').innerHTML = resHtml(S, pasos, { fecha: f });
+    LV.v3uni.root().setAttribute('aria-labelledby', 'v3p-title');
+    inn.addEventListener('click', function (e) { var b = e.target.closest('[data-p="close"]'); if (b) goCenterQuiet(); else onClick(e); });
+    LV.v3uni.onkey = onKey;
+    setTimeout(function () { LV.v3uni.refocus('[data-p="center"]'); }, 60);
+  }
+  LV.v3profile = {
+    run: run, show: show, analyze: analyze, load: load,
+    /* Futuro: fn(perfil) → Promise<{ resumen, partida, favor[], frena[], ruta:{mod, porque}, siguiente }>. Sin proveedor, reglas. */
+    setProvider: function (fn) { provider = typeof fn === 'function' ? fn : null; },
+    state: function () { return { phase: phase, step: idx, steps: AN ? AN.pasos.length : 0 }; }
+  };
 })();
