@@ -310,7 +310,10 @@
 
   if (guard) {
     var entradaOriginal = guard.input;
+    var entradaPrevia = null;   // resultado de la comprobación previa, para no contarla dos veces
     guard.input = function (t) {
+      var ep = entradaPrevia; entradaPrevia = null;
+      if (ep && ep.t === t && Date.now() - ep.at < 5000) return ep.r;
       var r = entradaOriginal.call(guard, enmascararClaves(t));
       if (r.block) { r.reply = conPie(RESP_INYECCION); r.qr = QR_INYECCION; return r; }
       var e = entrada(r.text);
@@ -318,6 +321,12 @@
         r.block = true; r.edu = e.tipo; r.reply = e.reply; r.qr = e.qr;
         r.flags = (r.flags || []).concat([{ k: "consejo personal", d: "Respondo enseñando: " + e.tipo }]);
       }
+      return r;
+    };
+    // Comprobación previa (capa exterior del agente): el agente original la reutiliza sin repetirla.
+    guard.inputPrevio = function (t) {
+      var r = guard.input(t);
+      entradaPrevia = { t: t, r: r, at: Date.now() };
       return r;
     };
     guard.output = salida;
@@ -593,14 +602,34 @@
   }
 
   // Orión no responde hasta que se ha leído el aviso (también fuera de la Galaxia).
-  if (LV.orionAgent && typeof LV.orionAgent.run === "function") {
-    var runOriginal = LV.orionAgent.run;
-    LV.orionAgent.run = async function () {
-      var args = Array.prototype.slice.call(arguments);
-      if (typeof args[0] === "string") args[0] = enmascararClaves(args[0]);   // antes de la Auditoría y la memoria
-      await aceptado();
-      return runOriginal.apply(LV.orionAgent, args);
+  // Esta capa va SIEMPRE por fuera: v3.js añade capas al agente con unos segundos de retraso,
+  // así que se vuelve a poner encima cada vez que alguien envuelve LV.orionAgent.run.
+  // Si el mensaje pide consejo personal o intenta cambiar las reglas, responde el agente
+  // original de app.js (que ya contesta enseñando), sin pasar por las capas de v3.
+  var agente = LV.orionAgent;
+  if (agente && typeof agente.run === "function") {
+    var runBase = typeof agente.__base === "function" ? agente.__base : agente.run;
+    var exterior = function (interior) {
+      var w = async function (texto, cb, opts) {
+        if (opts && opts.__oe) return interior.apply(agente, arguments);   // ya pasó por esta capa
+        var args = Array.prototype.slice.call(arguments);
+        if (typeof args[0] === "string") args[0] = enmascararClaves(args[0]);   // antes de la Auditoría y la memoria
+        await aceptado();
+        args[2] = Object.assign({}, opts || {}, { __oe: 1 });
+        if (guard && guard.inputPrevio && typeof args[0] === "string" && !(opts && opts.resume)) {
+          var g = guard.inputPrevio(args[0]);
+          if (g && g.block) return runBase.apply(agente, args);
+        }
+        return interior.apply(agente, args);
+      };
+      w.__oeExterior = 1;
+      return w;
     };
+    var asegurarExterior = function () {
+      if (typeof agente.run === "function" && !agente.run.__oeExterior) agente.run = exterior(agente.run);
+    };
+    asegurarExterior();
+    setInterval(asegurarExterior, 1000);
   }
 
   function alVerOrion() {
