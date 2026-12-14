@@ -384,11 +384,12 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     var b = document.querySelector('#v-orion .v3-bar');
     if (!b) {
       b = document.createElement('div'); b.className = 'v3-bar';
-      b.innerHTML = [['tipos', 'Tipos de inversión', 'ETF, fondos, renta fija…', '232,199,101'], ['cmp', 'Comparar', 'Dos tipos, cara a cara', '255,128,151']].map(function (x) { return '<button class="v3-mod" type="button" data-v3="open" data-id="' + x[0] + '" style="--mc:' + x[3] + '"><i aria-hidden="true"></i><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span></button>'; }).join('') +
+      b.innerHTML = [['tipos', 'Productos de inversión', 'ETF, fondos, renta fija…', '232,199,101'], ['cmp', 'Comparar', 'Dos tipos, cara a cara', '255,128,151']].map(function (x) { return '<button class="v3-mod" type="button" data-v3="open" data-id="' + x[0] + '" style="--mc:' + x[3] + '"><i aria-hidden="true"></i><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span></button>'; }).join('') +
         '<button class="v3-mod v3-news" type="button" data-v3="say" data-q="Noticias de hoy" style="--mc:160,200,255"><i aria-hidden="true"></i><span><b>Noticias de hoy</b><small>Qué pasa y por qué importa</small></span></button>';
     }
     try { var nb = b.querySelector('.v3-news'), fresh = localStorage.getItem('lv_v3_news_day') !== new Date().toDateString(); if (nb && nb.classList.contains('dot') !== fresh) nb.classList.toggle('dot', fresh); } catch (e) {}
-    var rt = root(), flow = rt.getBoundingClientRect().width < 900 && !rt.classList.contains('og-nomods'), panel = document.getElementById('op-panel'), hd = panel && panel.querySelector('.op-hd');
+    // Con el chat en un renglón (LV.v3ring), los módulos van siempre alrededor de Orión, nunca en la cabecera del chat.
+    var rt = root(), flow = rt.classList.contains('v3one') || (rt.getBoundingClientRect().width < 900 && !rt.classList.contains('og-nomods')), panel = document.getElementById('op-panel'), hd = panel && panel.querySelector('.op-hd');
     if (flow || !hd) { if (b.parentNode !== nav) nav.insertBefore(b, nav.firstChild); if (!b.classList.contains('flow')) { b.classList.add('flow'); b.classList.remove('dock'); } }
     else { if (b.parentNode !== panel) panel.insertBefore(b, hd.nextSibling); if (!b.classList.contains('dock')) { b.classList.add('dock'); b.classList.remove('flow'); } }
   }
@@ -1180,6 +1181,8 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
   function brainMode() { try { return LV.brain ? LV.brain.mode : 'off'; } catch (e) { return 'off'; } }
 
   /* ================= 3 · Confirmación antes de guardar ================= */
+  // También la usa «Mi plan» (LV.v3plan) antes de añadir una línea desde el chat.
+  try { if (!LV.v3confirm) LV.v3confirm = function (t, d) { return askConfirm(t, d); }; } catch (e) {}
   function askConfirm(title, detail) {
     return new Promise(function (resolve) {
       var old = document.getElementById('v3-confirm'); if (old) old.remove();
@@ -3359,4 +3362,1119 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     setProvider: function (fn) { provider = typeof fn === 'function' ? fn : null; },
     state: function () { return { phase: phase, step: idx, steps: AN ? AN.pasos.length : 0 }; }
   };
+})();
+
+/* ValidLance v3 · Orión · Sector «Mi plan» (LV.v3plan)
+   Un espacio de trabajo dentro de la galaxia de Orión donde la persona organiza ella misma su plan
+   de inversión y, si lo elige, su plan de trading. Orión explica cada apartado, avisa de qué debe
+   informarse y revisa que el plan esté completo y sea coherente; nunca rellena importes, porcentajes
+   ni elecciones. Sustituye al antiguo «Plan a medida» (retirado en la fusión): las peticiones de
+   «plan a medida» o «plan perfecto» se redirigen aquí.
+   - Guarda solo en «lv_v3_orion_plan» (autoguardado). No toca lv_orion_edu_v1 ni lv_v3_orion_ruta.
+   - Los textos de Orión pasan por el filtro de salida de orion-edu.js; el chat, por su filtro de entrada.
+   - Sin red, sin IA, sin librerías. Las fuentes llevan enlace y fecha de revisión. */
+(function () {
+  'use strict';
+  var LV = window.LV = window.LV || {};
+  if (LV.v3plan) return;
+  var KEY = 'lv_v3_orion_plan';
+  var REDUCED = false; try { REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var REVISADO = 'diciembre de 2026';
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); }
+  function txt(v) { return String(v == null ? '' : v).trim(); }
+  function num(s) {
+    s = String(s == null ? '' : s).replace(/[€%\s]/g, '').replace(/^\+/, '');
+    if (!s) return NaN;
+    if (/,/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    var n = parseFloat(s); return isFinite(n) ? n : NaN;
+  }
+  function fmt(n, d) { return (Math.round(n * Math.pow(10, d == null ? 2 : d)) / Math.pow(10, d == null ? 2 : d)).toLocaleString('es-ES', { maximumFractionDigits: d == null ? 2 : d }); }
+  function eur(n) { return fmt(n, 2) + ' €'; }
+  function edu() { return LV.orionEdu || null; }
+  function PIE() { var E = edu(); return (E && E.PIE) || 'Orión enseña, no aconseja. Contenido educativo: no es asesoramiento financiero ni una recomendación de inversión.'; }
+  // Texto de Orión → filtro de salida de orion-edu.js (plantilla fija: si una línea no pasa, se quita).
+  var blocked = [];
+  function oe(t) {
+    var E = edu(); if (!E || !E.salida) return t;
+    try { var r = E.salida(t, { plantilla: true, sinRiesgo: true, max: 7e3 }); if (r.blocked || r.text !== t) blocked.push(t.slice(0, 80)); return r.text; } catch (e) { return t; }
+  }
+  // Markdown mínimo: **negrita** y saltos de línea.
+  function md(t) { return esc(oe(t)).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
+  function menor() { try { return !!(edu() && edu().menor && edu().menor()); } catch (e) { return false; } }
+
+  /* ---------------- Fuentes (comprobadas en diciembre de 2026) ---------------- */
+  var FPT = 'Finanzas para todos (CNMV y Banco de España)';
+  var F = {
+    cnmvRF: ['CNMV', 'Guía «Los productos de renta fija»', 'https://www.cnmv.es/DocPortal/Publicaciones/Guias/guia_rentafija.pdf'],
+    cnmvChir: ['CNMV', 'Decálogo del inversor: evitar chiringuitos', 'https://www.cnmv.es/DOCPortal/Inversor/Decalogo/C5_EvitarChiringuitos.pdf'],
+    cnmvOrd: ['CNMV', 'Guía «Las órdenes de valores»', 'https://www.cnmv.es/docportal/publicaciones/guias/g05_ordenes_de_valores.pdf'],
+    cnmvBolsa: ['CNMV', 'Guía «Cómo invertir en bolsa»', 'https://www.cnmv.es/DocPortal/Publicaciones/Guias/ComoInvertirEnBolsa.pdf'],
+    cnmv2019: ['CNMV', 'Resolución de 27 de junio de 2019 sobre CFD (BOE de 29/06/2019)', 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2019-9737'],
+    cnmv2023: ['CNMV', 'Resolución de 11 de julio de 2023 sobre CFD y productos apalancados (BOE de 14/07/2023)', 'https://www.boe.es/boe/dias/2023/07/14/pdfs/BOE-A-2023-16394.pdf'],
+    cnmvFaq: ['CNMV', 'Preguntas y respuestas sobre la Resolución de CFD de 2023', 'https://www.cnmv.es/docportal/Legislacion/FAQ/FAQ_CFD.pdf'],
+    esma2018: ['ESMA', 'Nota de prensa de marzo de 2018 sobre CFD y opciones binarias', 'https://www.esma.europa.eu/press-news/esma-news/esma-agrees-prohibit-binary-options-and-restrict-cfds-protect-retail-investors'],
+    fpt3: [FPT, '«Los 3 pasos para tomar decisiones de inversión»', 'https://www.finanzasparatodos.es/los-3-pasos-para-tomar-decisiones-de-inversi-n'],
+    fptHz: [FPT, '«¿De cuánto tiempo dispongo?»', 'https://www.finanzasparatodos.es/es/consejos/paso1/horizonte.html'],
+    fptEm: [FPT, '«Cuánto debe tener tu fondo de emergencia»', 'https://www.finanzasparatodos.es/cuanto-debe-tener-tu-fondo-de-emergencia'],
+    fptDeu: [FPT, '«¿Cómo gestionar mis deudas?»', 'https://www.finanzasparatodos.es/c-mo-gestionar-mis-deudas'],
+    fptPoco: [FPT, '«Cómo empezar a invertir con poco dinero»', 'https://www.finanzasparatodos.es/como-empezar-a-invertir-con-poco-dinero'],
+    fptFon: [FPT, '«Tipos de fondos de inversión»', 'https://www.finanzasparatodos.es/es/productosyservicios/productosinversioncolectiva/tiposfondos.html'],
+    fptEtf: [FPT, '«¿Qué son los ETF y cómo funcionan?»', 'https://www.finanzasparatodos.es/que-son-los-etf-y-como-funcionan'],
+    aeat: ['Agencia Tributaria', 'Manual práctico de Renta 2025: ganancias y pérdidas en la base del ahorro', 'https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025/c11-ganancias-perdidas-patrimoniales/declaracion-tributacion-ganancias-perdidas-patrimoniales/ganancias-perdidas-patrimoniales-que-integran-imponible.html'],
+    sec: ['SEC de Estados Unidos (investor.gov)', 'Glosario del inversor', 'https://www.investor.gov/introduction-investing/investing-basics/glossary'],
+    finraDca: ['FINRA de Estados Unidos', '«The Benefits and Limitations of Dollar-Cost Averaging»', 'https://www.finra.org/investors/insights/three-things-know-about-dollar-cost-averaging'],
+    finraAcc: ['FINRA de Estados Unidos', '«Stocks»', 'https://www.finra.org/investors/investing/investment-products/stocks']
+  };
+  function fuentes(ids) {
+    ids = (ids || []).filter(function (id) { return F[id]; }); if (!ids.length) return '';
+    return '<p class="v3mp-src"><span>Fuente' + (ids.length > 1 ? 's' : '') + ':</span> ' + ids.map(function (id) { var f = F[id]; return '<a href="' + esc(f[2]) + '" target="_blank" rel="noopener noreferrer">' + esc(f[0] + ' · ' + f[1]) + '</a>'; }).join(' · ') + ' <small>(revisadas en ' + REVISADO + ')</small></p>';
+  }
+  function fuentesTxt(ids) { return (ids || []).filter(function (id) { return F[id]; }).map(function (id) { return F[id][0] + ', ' + F[id][1]; }).join('; '); }
+
+  /* ---------------- Contenido de los apartados ---------------- */
+  var PASOS = [
+    { id: 'producto', t: 'Entender bien el producto antes de invertir', d: 'La CNMV recuerda que no es aconsejable invertir en productos que no se comprenden. Y los gastos y comisiones siempre restan rentabilidad.', f: ['cnmvRF', 'fpt3'], sec: 'plan' },
+    { id: 'deudas', t: 'Revisar mis deudas', d: 'Finanzas para todos sitúa el control de las deudas antes de destinar dinero a invertir.', f: ['fptDeu'] },
+    { id: 'colchon', t: 'Entender qué es un colchón de emergencia', d: 'Es dinero disponible y sin riesgo de mercado para imprevistos. Finanzas para todos habla de 3 a 6 meses de gastos básicos; lo que necesita cada persona depende de su situación.', f: ['fptEm'] },
+    { id: 'objetivo', t: 'Definir mi objetivo y mi plazo', d: 'Finanzas para todos propone tres preguntas: ¿dónde estoy?, ¿a dónde quiero ir? y ¿de cuánto tiempo dispongo?', f: ['fpt3'], ap: 'inv.objetivo' },
+    { id: 'entidad', t: 'Comprobar que la entidad está regulada', d: 'Antes de contratar, se comprueba en los registros de la CNMV (o del Banco de España, si son depósitos) que la entidad está autorizada. Y se desconfía de quien promete rentabilidades altas sin riesgo.', f: ['cnmvRF', 'cnmvChir'] },
+    { id: 'aportar', t: 'Decidir cómo y cuándo aportar', d: 'Finanzas para todos habla de aportaciones periódicas y regulares, aunque sean pequeñas, en lugar de esperar el «momento oportuno».', f: ['fptPoco'], ap: 'inv.ahorro' },
+    { id: 'revisar', t: 'Fijar cuándo revisaré mi plan', d: 'Finanzas para todos recomienda revisar periódicamente y replantear el plan si cambian tus objetivos, tu plazo o tu situación.', f: ['fpt3'], ap: 'inv.revision' }
+  ];
+  var PASO = {}; PASOS.forEach(function (p) { PASO[p.id] = p; });
+  var OBJ = [['formarme', 'Formarme antes de invertir'], ['largo', 'Ahorrar a largo plazo'], ['concreto', 'Un objetivo concreto con fecha'], ['otro', 'Otro: lo escribo yo']];
+  var PLAZOS = [['corto', 'Menos de 3 años'], ['medio', 'De 3 a 10 años'], ['largo', 'Más de 10 años'], ['nose', 'Aún no lo sé']];
+  var METODOS = [
+    { id: 'primero', n: 'Pagarte primero', c: 'Apartas tu ahorro en cuanto cobras, antes de empezar a gastar.', pro: 'El ahorro no depende de lo que sobre a fin de mes.', con: 'Si no conoces bien tus gastos fijos, puedes quedarte corto y tener que tocarlo.' },
+    { id: 'aparte', n: 'Cuenta aparte', c: 'Llevas el ahorro a una cuenta distinta de la del día a día.', pro: 'Ves claro lo que llevas ahorrado y es menos tentador gastarlo.', con: 'Puede tener costes o condiciones: compáralos antes.' },
+    { id: 'fija', n: 'Aportación fija mensual', c: 'La misma cantidad, el mismo día de cada mes.', pro: 'Es fácil de seguir y se puede automatizar.', con: 'No se adapta sola si un mes cambian tus ingresos o tus gastos.' },
+    { id: 'objetivo', n: 'Aportación según objetivo', c: 'Divides lo que quieres reunir entre los meses de tu plazo.', pro: 'Cada aportación tiene un porqué y ves si vas al ritmo.', con: 'Necesitas un objetivo con cantidad y fecha; si cambian, hay que recalcular.' }
+  ];
+  var ESTR = [
+    { id: 'periodicas', n: 'Aportaciones periódicas', como: 'Inviertes la misma cantidad cada cierto tiempo, pase lo que pase en el mercado.', supone: 'No tienes que adivinar el mejor momento: compras a precios distintos a lo largo del tiempo.', esf: 'Poco tiempo una vez montada; lo difícil es mantenerla cuando el mercado cae.', riesgo: 'No evita las pérdidas. Según FINRA, tiene menos riesgo que invertirlo todo de golpe, pero a menudo da menos rentabilidad, sobre todo a largo plazo. Cada compra puede tener comisión.', hz: 'Largo plazo', largo: 'fptPoco', f: ['sec', 'fptPoco', 'finraDca'] },
+    { id: 'unica', n: 'Inversión única', como: 'Inviertes de una vez todo el importe que has decidido.', supone: 'Todo el dinero está expuesto al mercado desde el primer día.', esf: 'Una sola decisión, tomada de golpe.', riesgo: 'Si el mercado cae justo después, cae todo lo invertido. FINRA explica que, a largo plazo, a menudo da más rentabilidad que repartir las compras, con más riesgo.', hz: 'Depende del producto', largo: '', f: ['finraDca'] },
+    { id: 'indexada', n: 'Gestión indexada (pasiva)', como: 'Usas fondos o ETF que reproducen un índice, en lugar de elegir valores uno a uno.', supone: 'Te llevas lo que haga el índice, para bien y para mal. Finanzas para todos señala que los ETF suelen tener comisiones de gestión y depósito más bajas que otros fondos.', esf: 'Bajo: entender el índice y revisar de vez en cuando.', riesgo: 'Si el índice cae, tu inversión cae con él. Puede haber otros gastos (compraventa, custodia).', hz: 'Si el índice es de bolsa: no para dinero que necesitarás en menos de 3 años', largo: 'rv', f: ['fptFon', 'fptEtf', 'fptHz'] },
+    { id: 'activa', n: 'Gestión activa', como: 'Un gestor elige en qué invertir para intentar hacerlo mejor que un índice.', supone: 'Pagas por esa selección. Finanzas para todos indica que los ETF que replican índices suelen tener comisiones más bajas que los fondos tradicionales.', esf: 'Medio: entender la política del fondo y seguir sus resultados.', riesgo: 'Puede quedarse por detrás de su índice. Los gastos y comisiones siempre restan rentabilidad.', hz: 'Depende de en qué invierta el fondo', largo: '', f: ['fptEtf', 'fpt3'] },
+    { id: 'dividendos', n: 'Dividendos', como: 'Te centras en empresas que reparten parte de sus beneficios a sus accionistas.', supone: 'Parte de lo que recibes llega como pagos, no solo como subida del precio.', esf: 'Alto si eliges empresas una a una; menor con fondos.', riesgo: 'Según FINRA, el dividendo no está garantizado: la empresa puede recortarlo o eliminarlo. Sigue siendo bolsa: el precio puede caer.', hz: 'Bolsa: no para dinero que necesitarás en menos de 3 años', largo: 'rv', f: ['finraAcc', 'fptHz'] },
+    { id: 'valor', n: 'Inversión en valor', como: 'Buscas acciones que parecen baratas respecto a su historia o a su negocio.', supone: 'Pide paciencia: lo barato puede tardar mucho en recuperarse, o no hacerlo nunca.', esf: 'Alto: analizar empresas y sus cuentas.', riesgo: 'Según FINRA, un precio bajo puede deberse a problemas reales de la empresa, no a una ganga.', hz: 'Bolsa: no para dinero que necesitarás en menos de 3 años', largo: 'rv', f: ['finraAcc', 'fptHz'] },
+    { id: 'crecimiento', n: 'Crecimiento', como: 'Te centras en empresas que crecen deprisa.', supone: 'La rentabilidad depende sobre todo de que el precio suba; suelen repartir pocos dividendos.', esf: 'Alto: seguir empresas y sus resultados.', riesgo: 'Según FINRA, suelen ser más volátiles que las acciones de valor.', hz: 'Bolsa: no para dinero que necesitarás en menos de 3 años', largo: 'rv', f: ['finraAcc', 'fptHz'] },
+    { id: 'rebalanceo', n: 'Rebalanceo', como: 'Cada cierto tiempo se devuelve el conjunto de inversiones a la mezcla decidida al principio, porque unas partes crecen más que otras.', supone: 'Necesitas haber decidido antes tu mezcla y cada cuánto la revisas.', esf: 'Una revisión periódica.', riesgo: 'Vender puede tener comisiones e impuestos: en España, las ganancias al vender van a la base del ahorro del IRPF.', hz: 'Es un hábito de mantenimiento, no un producto', largo: '', f: ['sec', 'aeat'] }
+  ];
+  var ESTRB = {}; ESTR.forEach(function (s) { ESTRB[s.id] = s; });
+  // «Mi cartera»: tipos para clasificar lo que la persona apunta. rv = renta variable (para la comprobación del plazo).
+  var CART = [
+    { id: 'liquidez', n: 'Efectivo y cuenta corriente', c: 'Efectivo' },
+    { id: 'depositos', n: 'Depósitos y cuentas remuneradas', c: 'Depósitos' },
+    { id: 'monetarios', n: 'Fondos monetarios', c: 'Monetarios' },
+    { id: 'rentafija', n: 'Renta fija y Letras', c: 'Renta fija' },
+    { id: 'mixtos', n: 'Fondos o ETF mixtos', c: 'Mixtos' },
+    { id: 'fondosrv', n: 'Fondos o ETF de bolsa (renta variable)', c: 'Fondos o ETF de bolsa', rv: 1 },
+    { id: 'acciones', n: 'Acciones', c: 'Acciones', rv: 1 },
+    { id: 'pensiones', n: 'Planes de pensiones', c: 'Pensiones' },
+    { id: 'inmobiliario', n: 'Inmobiliario cotizado y crowdfunding', c: 'Inmobiliario' },
+    { id: 'oro', n: 'Oro y materias primas', c: 'Oro y materias primas' },
+    { id: 'cripto', n: 'Criptoactivos', c: 'Criptoactivos' },
+    { id: 'otro', n: 'Otro', c: 'Otro' }
+  ];
+  var CARTB = {}; CART.forEach(function (c) { CARTB[c.id] = c; });
+  var INFO = [
+    { id: 'producto', n: 'Mercados y productos', d: 'Qué se negocia en cada mercado y cómo gana o pierde dinero cada producto (acciones, futuros, CFD, divisas…). La CNMV recuerda que no es aconsejable invertir en lo que no se comprende.', f: ['cnmvRF'], q: 'Explícame qué productos se usan en trading y en qué se diferencian' },
+    { id: 'apal', n: 'Apalancamiento y margen', d: 'Con apalancamiento mueves más dinero del que pones, así que ganancias y pérdidas se multiplican. Para los CFD de minoristas, ESMA limitó en 2018 el apalancamiento (de 30:1 a 2:1 según el activo), obligó a cerrar posiciones cuando el margen baja al 50 % del mínimo y a proteger de saldo negativo cada cuenta. La CNMV desaconseja las operaciones apalancadas a quien no tiene conocimientos, experiencia y capacidad de asumir pérdidas.', f: ['esma2018', 'cnmvBolsa'], q: 'Explícame qué es el apalancamiento y el margen' },
+    { id: 'ordenes', n: 'Tipos de orden', d: 'De mercado (se ejecuta a los mejores precios disponibles), limitada (fijas un precio máximo para comprar o mínimo para vender) y por lo mejor. En la bolsa española, las órdenes stop no van directamente al mercado: si la entidad las ofrece, las gestiona ella.', f: ['cnmvOrd'], q: 'Explícame los tipos de orden: de mercado, limitada y stop' },
+    { id: 'costes', n: 'Costes', d: 'Comisiones de compra y venta, custodia, cambio de divisa y otros gastos. Finanzas para todos recuerda que los gastos y comisiones siempre disminuyen la rentabilidad.', f: ['fpt3'], q: '¿Qué costes tiene operar en bolsa?' },
+    { id: 'broker', n: 'Regulación del bróker', d: 'Comprueba en los registros de la CNMV que la entidad está autorizada. Y desconfía de promesas de rentabilidades altas sin riesgo: la rentabilidad va unida al riesgo.', f: ['cnmvRF', 'cnmvChir'], q: '¿Cómo compruebo si una entidad está regulada?' },
+    { id: 'fiscal', n: 'Fiscalidad', d: 'En el IRPF, las ganancias y pérdidas al vender van a la base imponible del ahorro. Si vendes valores cotizados con pérdidas y recompras valores iguales en los dos meses anteriores o posteriores, esa pérdida no se aplica hasta que vendas los nuevos.', f: ['aeat'], q: '¿Cómo tributan las ganancias al vender acciones?' },
+    { id: 'practica', n: 'Cuenta de práctica', d: 'Practicar sin dinero real antes de arriesgarlo. Ten en cuenta que desde 2023 la CNMV prohíbe hacer publicidad al público general de formación, seminarios web y cuentas demo de CFD: si te las ofrecen para captarte, es una señal de alerta.', f: ['cnmv2023', 'cnmvFaq'], q: '¿Cómo practico trading sin dinero real?' },
+    { id: 'perder', n: 'Se puede perder todo el capital', d: 'Con productos apalancados se puede perder todo lo que pongas, y rápido. La advertencia obligatoria en España recuerda que los CFD son instrumentos complejos con un riesgo elevado de perder dinero rápidamente por el apalancamiento.', f: ['cnmv2019'], dato: true, q: '¿Por qué pierde dinero la mayoría de minoristas con CFD?' }
+  ];
+  var DATOS = [
+    { t: 'Entre el 70 % y el 90 % de los clientes minoristas pierden dinero con CFD, según la entidad.', who: 'CNMV', when: 'julio de 2023', f: 'cnmv2023' },
+    { t: 'Entre el 74 % y el 89 % de las cuentas minoristas suelen perder dinero con CFD, con pérdidas medias por cliente de 1.600 € a 29.000 €.', who: 'ESMA', when: 'marzo de 2018', f: 'esma2018' }
+  ];
+  var MARCOS = [['scalping', 'Scalping: segundos o minutos'], ['intradia', 'Intradía: dentro del mismo día'], ['swing', 'Swing: de días a semanas'], ['posicional', 'Posicional: de semanas a meses'], ['mensual', 'Mensual: una revisión al mes'], ['otro', 'Otro']];
+  var ENFOQUES = [['tendencia', 'Seguimiento de tendencia'], ['ruptura', 'Ruptura de rango'], ['reversion', 'Reversión en rango'], ['mensual', 'Sistema mensual de tendencia'], ['otro', 'Otro: lo escribo yo']];
+  var SECT = [
+    { id: 'plan', n: 'Tipos de inversión', why: 'Para entender cada producto antes de elegir una estrategia.' },
+    { id: 'trading', n: 'Estilos de trading', why: 'Para saber qué exige cada estilo antes de plantear uno.' },
+    { id: 'riesgo', n: 'Gestión del riesgo', why: 'Para entender el stop, el tamaño de posición y las pérdidas máximas.' },
+    { id: 'mercado', n: 'Mercados', why: 'Para leer datos con su fecha y su fuente, sin tomarlos como señales.' },
+    { id: 'noticias', n: 'Noticias', why: 'Para entender qué mueve los mercados y por qué una noticia no es una orden.' },
+    { id: 'psico', n: 'Psicotrading', why: 'Para conocer los sesgos que más dinero cuestan.' }
+  ];
+
+  /* Apartados: cada uno es una constelación (forma propia) dentro del sector «Mi plan». */
+  var SH = {
+    brujula: { p: [[50, 6], [86, 30], [50, 54], [14, 30], [50, 30]], e: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [4, 2]] },
+    escalera: { p: [[8, 52], [24, 44], [40, 36], [56, 27], [72, 18], [90, 8]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]] },
+    hucha: { p: [[18, 40], [32, 18], [58, 12], [82, 22], [88, 42], [62, 54], [34, 52]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0]] },
+    abanico: { p: [[50, 56], [10, 24], [28, 10], [50, 5], [72, 10], [90, 24]], e: [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [2, 3], [3, 4], [4, 5]] },
+    lupa: { p: [[40, 6], [58, 14], [62, 32], [48, 42], [30, 36], [24, 18], [84, 56]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [2, 6]] },
+    reloj: { p: [[50, 4], [78, 16], [86, 40], [64, 56], [36, 56], [14, 40], [22, 16], [50, 30]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0], [7, 0], [7, 2]] },
+    libro: { p: [[8, 14], [30, 8], [50, 16], [70, 8], [92, 14], [92, 50], [50, 56], [8, 50]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 0], [2, 6]] },
+    mente: { p: [[50, 56], [20, 34], [14, 16], [32, 5], [50, 16], [68, 5], [86, 16], [80, 34]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 0]] },
+    mapa: { p: [[6, 52], [24, 30], [42, 42], [60, 18], [78, 28], [94, 6]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]] },
+    escudo: { p: [[50, 4], [84, 12], [80, 36], [50, 57], [20, 36], [16, 12], [50, 28]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [6, 0], [6, 3]] },
+    bitacora: { p: [[8, 52], [24, 38], [40, 44], [56, 24], [72, 30], [92, 8]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]] },
+    corona: { p: [[10, 52], [14, 20], [32, 36], [50, 8], [68, 36], [86, 20], [90, 52]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0]] },
+    espiral: { p: [[50, 30], [60, 24], [66, 36], [52, 46], [36, 38], [34, 20], [52, 8], [80, 16], [88, 44]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8]] }
+  };
+  var AP = [
+    { id: 'inv.objetivo', pl: 'inv', n: 'Objetivo y plazo', sh: 'brujula', cn: 'Brújula', f: ['fpt3', 'fptHz'],
+      ex: 'Un objetivo concreto dice para qué es el dinero, cuánto y para cuándo. El plazo es el tiempo durante el que no vas a necesitar ese dinero, y cambia qué tiene sentido estudiar: Finanzas para todos recuerda que no es aconsejable invertir en renta variable dinero que vas a necesitar en menos de 3 años.' },
+    { id: 'inv.pasos', pl: 'inv', n: 'Orden de pasos', sh: 'escalera', cn: 'Escalera', f: [],
+      ex: 'Estos son los pasos que la educación financiera suele plantear antes de invertir, cada uno con su fuente. Es tu lista: cambia el orden, márcalos, edítalos y añade los tuyos.' },
+    { id: 'inv.ahorro', pl: 'inv', n: 'Cuándo y cómo ahorrar', sh: 'hucha', cn: 'Hucha', f: ['fptPoco'],
+      ex: 'Aquí decides tú cuánto, cuándo y cómo apartar dinero. Orión te enseña métodos con sus pros y sus contras, pero no elige por ti ni propone cifras.' },
+    { id: 'inv.estr', pl: 'inv', n: 'Estrategias de inversión', sh: 'abanico', cn: 'Abanico', f: [],
+      ex: 'Fichas para comparar estrategias. Ninguna es «la mejor»: cada una exige un esfuerzo distinto y tiene sus riesgos. Marca la que quieres estudiar o usar y escribe por qué.' },
+    { id: 'inv.cartera', pl: 'inv', n: 'Mi cartera', sh: 'corona', cn: 'Corona', f: ['fptHz'],
+      ex: 'Aquí apuntas tú en qué inviertes, o en qué quieres invertir, y en qué proporción. Con esos datos se dibuja un gráfico: lo que tienes ahora y la mezcla que quieres. Orión no valora la mezcla ni propone otra; solo comprueba que los porcentajes sumen 100 y que encajen con el plazo de tu objetivo.' },
+    { id: 'inv.saber', pl: 'inv', n: 'Qué debo saber todavía', sh: 'lupa', cn: 'Lupa', f: [],
+      ex: 'Los sectores de la galaxia de Orión que aún no has abierto. Cada uno enseña algo que tu plan necesita.' },
+    { id: 'inv.revision', pl: 'inv', n: 'Revisión', sh: 'reloj', cn: 'Reloj', f: ['fpt3'],
+      ex: 'Decide hoy cuándo revisarás tu plan y qué te haría replantearlo. Escribirlo con calma ayuda a no decidir en caliente cuando el mercado se mueve mucho. Finanzas para todos recomienda revisar periódicamente y replantear si cambian tus objetivos, tu plazo o tu situación.' },
+    { id: 'trd.info', pl: 'trd', n: 'Información previa', sh: 'libro', cn: 'Libro', f: [],
+      ex: 'Antes de plantear una estrategia de trading conviene conocer estos puntos. Márcalos cuando te hayas informado: es tu lista, Orión no la marca por ti.' },
+    { id: 'trd.psico', pl: 'trd', n: 'Psicotrading', sh: 'mente', cn: 'Mente', f: [],
+      ex: 'Las emociones cambian las decisiones: tras una pérdida aparece la tentación de recuperarla rápido (operar por revancha). Escribir tus reglas antes de operar, con calma, te da un plan para ese momento.' },
+    { id: 'trd.tecnico', pl: 'trd', n: 'Plan técnico', sh: 'mapa', cn: 'Mapa', f: [],
+      ex: 'Qué vas a estudiar, en qué marco temporal, con qué enfoque y con qué condiciones exactas de entrada y de salida. Si las condiciones no están escritas, no hay plan: hay intuición.' },
+    { id: 'trd.riesgo', pl: 'trd', n: 'Gestión del riesgo', sh: 'escudo', cn: 'Escudo', f: [],
+      ex: 'Cuánto puedes perder por operación, por día y por semana, y cómo se calcula el tamaño de cada posición. Los valores los escribes tú; Orión explica cada concepto.' },
+    { id: 'trd.diario', pl: 'trd', n: 'Operativa y registro', sh: 'bitacora', cn: 'Bitácora', f: [],
+      ex: 'Tu diario de operaciones. Con tus datos se calculan tus estadísticas: describen lo que ya pasó, no predicen lo que pasará.' },
+    { id: 'trd.revision', pl: 'trd', n: 'Revisión y mejora', sh: 'espiral', cn: 'Espiral', f: [],
+      ex: 'Qué revisarás cada semana y cada mes, y los criterios escritos de antemano para pasar de la práctica al dinero real o para parar.' }
+  ];
+  var APB = {}; AP.forEach(function (a) { APB[a.id] = a; });
+
+  /* ---------------- Estado ---------------- */
+  function blank() {
+    return { v: 1, creado: 0, act: 0, quiere: { inv: false, trd: false }, vistos: {}, lineas: {}, ultimo: '',
+      inv: { objetivo: { tipo: '', texto: '', plazo: '', fecha: '', cuantia: '' },
+        pasos: PASOS.map(function (p) { return { id: p.id, t: p.t, hecho: false }; }),
+        ahorro: { metodos: {}, otro: '', filas: [], calc: { importe: '', periodos: '', rent: '' } },
+        estr: { marcas: {}, porque: '' },
+        cartera: { filas: [], notas: '' },
+        revision: { cada: '', proxima: '', criterios: [] } },
+      trd: { info: {}, psico: { reglas: [{ si: '', hago: '' }], rutina: '', limites: '', diario: '', racha: '' },
+        tecnico: { mercado: '', activo: '', marco: '', enfoque: '', enfoqueOtro: '', entrada: '', salidaMal: '', salidaBien: '', horario: '' },
+        riesgo: { porOp: '', diaria: '', semanal: '', metodo: '', br: '', apal: '', calc: { capital: '', pct: '', ent: '', stop: '' } },
+        diario: [], revision: { semanal: '', mensual: '', aReal: '', parar: '' } } };
+  }
+  function merge(def, o) {
+    if (Array.isArray(def)) return Array.isArray(o) ? o : def;
+    if (!def || typeof def !== 'object') return o === undefined || o === null || typeof o === 'object' ? def : o;
+    var r = {}; Object.keys(def).forEach(function (k) { r[k] = merge(def[k], o ? o[k] : undefined); });
+    if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { if (!(k in r)) r[k] = o[k]; });
+    return r;
+  }
+  function load() { try { var o = JSON.parse(localStorage.getItem(KEY) || 'null'); return o && o.v === 1 ? merge(blank(), o) : blank(); } catch (e) { return blank(); } }
+  var P = load();
+  var sT = 0;
+  function save(now) {
+    clearTimeout(sT);
+    var go = function () { try { if (!P.creado) P.creado = Date.now(); P.act = Date.now(); localStorage.setItem(KEY, JSON.stringify(P)); status('Guardado en este navegador'); } catch (e) { status('No se ha podido guardar: el navegador no deja escribir datos.'); } planet(); };
+    if (now) go(); else sT = setTimeout(go, 350);
+  }
+  function getP(o, path) { return path.split('.').reduce(function (a, k) { return a == null ? a : a[k]; }, o); }
+  function setP(o, path, v) { var ks = path.split('.'), a = o; for (var i = 0; i < ks.length - 1; i++) { if (a[ks[i]] == null) a[ks[i]] = /^\d+$/.test(ks[i + 1]) ? [] : {}; a = a[ks[i]]; } a[ks[ks.length - 1]] = v; }
+  function lk(ap) { return String(ap).replace('.', '_'); }
+  function lineas(ap) { var k = lk(ap); return (P.lineas[k] = P.lineas[k] || []); }
+
+  /* ---------------- Progreso y comprobaciones ---------------- */
+  function testHecho() { try { return !!(LV.orion && LV.orion.profile && LV.orion.profile()); } catch (e) { return false; } }
+  function checks(id) {
+    var o = P.inv, t = P.trd, c = [];
+    switch (id) {
+      case 'inv.objetivo': c = [!!o.objetivo.tipo, !!txt(o.objetivo.texto), !!o.objetivo.plazo]; if (o.objetivo.tipo === 'concreto') c.push(!!txt(o.objetivo.fecha)); break;
+      case 'inv.pasos': c = o.pasos.map(function (p) { return !!p.hecho; }); if (!c.length) c = [false]; break;
+      case 'inv.ahorro': c = [Object.keys(o.ahorro.metodos).some(function (k) { return o.ahorro.metodos[k]; }) || !!txt(o.ahorro.otro), o.ahorro.filas.some(function (f) { return isFinite(num(f.importe)); }), o.ahorro.filas.some(function (f) { return !!txt(f.mes); })]; break;
+      case 'inv.estr': c = [Object.keys(o.estr.marcas).some(function (k) { return o.estr.marcas[k]; }), !!txt(o.estr.porque)]; break;
+      case 'inv.cartera': var cd0 = cartData(), CF0 = o.cartera.filas; c = [cd0.ok > 0, CF0.length > 0 && cd0.ok === CF0.length, cd0.ok > 0 && (!cd0.hasQ || Math.abs(cd0.sumQ - 100) < 0.5)]; break;
+      case 'inv.saber': c = SECT.map(function (s) { return !!P.vistos[s.id]; }).concat([testHecho()]); break;
+      case 'inv.revision': c = [!!o.revision.cada, !!txt(o.revision.proxima), o.revision.criterios.some(function (x) { return !!txt(x.t); })]; break;
+      case 'trd.info': c = INFO.map(function (i) { return !!t.info[i.id]; }); break;
+      case 'trd.psico': c = [t.psico.reglas.some(function (r) { return txt(r.si) && txt(r.hago); }), !!txt(t.psico.rutina), !!txt(t.psico.limites), !!txt(t.psico.diario), !!txt(t.psico.racha)]; break;
+      case 'trd.tecnico': var k = t.tecnico; c = [!!txt(k.mercado), !!txt(k.activo), !!k.marco, !!k.enfoque && (k.enfoque !== 'otro' || !!txt(k.enfoqueOtro)), !!txt(k.entrada), !!txt(k.salidaMal), !!txt(k.salidaBien), !!txt(k.horario)]; break;
+      case 'trd.riesgo': var r = t.riesgo; c = [!!txt(r.porOp), !!txt(r.diaria), !!txt(r.semanal), !!r.metodo, !!txt(r.br), !!txt(r.apal)]; break;
+      case 'trd.diario': c = [t.diario.length > 0, t.diario.length > 0 && t.diario.every(function (d) { return isFinite(rOf(d)); })]; break;
+      case 'trd.revision': var v = t.revision; c = [!!txt(v.semanal), !!txt(v.mensual), menor() || !!txt(v.aReal), !!txt(v.parar)]; break;
+    }
+    return c;
+  }
+  function prog(id) { var c = checks(id), d = c.filter(Boolean).length; return { d: d, n: c.length, p: c.length ? d / c.length : 0 }; }
+  function activos() { return AP.filter(function (a) { return P.quiere[a.pl]; }); }
+  function total() { var a = activos(); if (!a.length) return 0; var s = 0; a.forEach(function (x) { s += prog(x.id).p; }); return Math.round(s / a.length * 100); }
+
+  /* ---------------- Cálculos con los datos de la persona ---------------- */
+  function rOf(d) {
+    var e = num(d.ent), s = num(d.stop), x = num(d.sal); if (!isFinite(e) || !isFinite(s) || !isFinite(x)) return NaN;
+    var risk = d.dir === 'corta' ? s - e : e - s; if (!(risk > 0)) return NaN;
+    return (d.dir === 'corta' ? e - x : x - e) / risk;
+  }
+  function stats() {
+    var rs = P.trd.diario.map(rOf).filter(isFinite); var n = rs.length; if (!n) return null;
+    var w = rs.filter(function (r) { return r > 0; }), l = rs.filter(function (r) { return r < 0; });
+    var sum = rs.reduce(function (a, b) { return a + b; }, 0), aw = w.length ? w.reduce(function (a, b) { return a + b; }, 0) / w.length : 0, al = l.length ? -l.reduce(function (a, b) { return a + b; }, 0) / l.length : 0;
+    var acc = 0, peak = 0, dd = 0; rs.forEach(function (r) { acc += r; if (acc > peak) peak = acc; if (peak - acc > dd) dd = peak - acc; });
+    return { n: n, total: P.trd.diario.length, pw: w.length / n, media: sum / n, aw: aw, al: al, exp: (w.length / n) * aw - (l.length / n) * al, dd: dd, acc: acc };
+  }
+  function outAhorro() {
+    var c = P.inv.ahorro.calc, i = num(c.importe), n = num(c.periodos), r = num(c.rent), h = '';
+    var tabla = P.inv.ahorro.filas.reduce(function (a, f) { var v = num(f.importe); return isFinite(v) ? a + v : a; }, 0), conImp = P.inv.ahorro.filas.filter(function (f) { return isFinite(num(f.importe)); }).length;
+    if (conImp) h += '<p><b>Suma de tu tabla:</b> ' + eur(tabla) + ' en ' + conImp + ' fila' + (conImp > 1 ? 's' : '') + ' con importe.</p>';
+    if (isFinite(i) && isFinite(n) && n > 0) {
+      var tot = i * Math.round(n);
+      h += '<p><b>Total aportado</b> = ' + eur(i) + ' × ' + fmt(Math.round(n), 0) + ' = <b>' + eur(tot) + '</b></p>';
+      if (isFinite(r)) {
+        var m = Math.pow(1 + r / 100, 1 / 12) - 1, fv = m ? i * (Math.pow(1 + m, Math.round(n)) - 1) / m : tot;
+        h += '<div class="v3mp-sim"><span class="oe-tag oe-tag-sim">SIMULACIÓN: no es una previsión</span><p>Con la rentabilidad hipotética que has escrito tú (' + fmt(r, 2) + ' % al año, aplicada cada mes) el valor sería de unos <b>' + eur(fv) + '</b> tras ' + fmt(Math.round(n), 0) + ' meses, habiendo aportado ' + eur(tot) + '. No incluye comisiones ni impuestos, y la rentabilidad real puede ser menor o negativa: se puede perder dinero.</p></div>';
+      }
+    } else h += '<p class="v3mp-mut">Escribe tu importe y el número de meses para ver el total aportado.</p>';
+    return h;
+  }
+  function outRiesgo() {
+    var c = P.trd.riesgo.calc, cap = num(c.capital), p = num(c.pct), e = num(c.ent), s = num(c.stop);
+    if (!(isFinite(cap) && isFinite(p) && isFinite(e) && isFinite(s))) return '<p class="v3mp-mut">Escribe tus cuatro datos para ver el cálculo.</p>';
+    var dist = Math.abs(e - s); if (!dist) return '<p class="v3mp-mut">La entrada y el stop no pueden ser iguales.</p>';
+    var re = cap * p / 100, u = re / dist;
+    return '<p><span class="v3mp-mine">Con tus datos</span> Riesgo en euros = ' + eur(cap) + ' × ' + fmt(p, 2) + ' % = <b>' + eur(re) + '</b>. Distancia al stop = ' + fmt(dist, 4) + '. Tamaño = ' + eur(re) + ' ÷ ' + fmt(dist, 4) + ' = <b>' + fmt(u, 2) + ' unidades</b>.</p>';
+  }
+  // Suma por tipo, en el orden fijo de CART (el color sigue a la serie, nunca al puesto).
+  function cartData() {
+    var by = {}, tA = 0, sQ = 0, hasA = false, hasQ = false, ok = 0;
+    P.inv.cartera.filas.forEach(function (f) {
+      var a = num(f.importe), q = num(f.pct), va = isFinite(a) && a >= 0, vq = isFinite(q) && q >= 0;
+      if (!f.tipo || !CARTB[f.tipo] || (!va && !vq)) return; ok++;
+      var r = by[f.tipo] = by[f.tipo] || { id: f.tipo, eur: 0, q: 0, hasQ: false };
+      if (va) { r.eur += a; tA += a; hasA = true; } if (vq) { r.q += q; r.hasQ = true; sQ += q; hasQ = true; }
+    });
+    var rows = CART.filter(function (c) { return by[c.id]; }).map(function (c) { var r = by[c.id]; return { id: c.id, eur: r.eur, a: tA > 0 ? r.eur / tA * 100 : 0, q: r.q, hasQ: r.hasQ }; });
+    return { rows: rows, totalA: tA, sumQ: sQ, hasA: hasA && tA > 0, hasQ: hasQ, ok: ok };
+  }
+  function outCartera() {
+    var d = cartData();
+    if (!d.rows.length) return '<p class="v3mp-mut">Cuando apuntes una fila con su tipo y un importe o un porcentaje, aquí verás el gráfico con tus datos.</p>';
+    var two = d.hasA && d.hasQ, max = 0;
+    d.rows.forEach(function (r) { if (d.hasA) max = Math.max(max, r.a); if (d.hasQ) max = Math.max(max, r.q); });
+    max = Math.max(max, 1);
+    var h = '<div class="v3mp-cart"><span class="v3mp-mine">Con tus datos, no es una recomendación</span>';
+    h += '<p>' + (d.hasA ? '<b>Total apuntado ahora:</b> ' + eur(d.totalA) + '. ' : '') + (d.hasQ ? '<b>Suma de los porcentajes que quieres:</b> ' + fmt(d.sumQ, 1) + ' %.' : '') + '</p>';
+    if (d.hasQ && Math.abs(d.sumQ - 100) >= 0.5) h += '<p class="v3mp-warn">' + md('Los porcentajes que quieres suman **' + fmt(d.sumQ, 1) + ' %**: para que la mezcla cuadre deben sumar 100 %.') + '</p>';
+    if (two) h += '<ul class="v3mp-leg" aria-hidden="true"><li><i class="a"></i>Ahora (según tus importes)</li><li><i class="q"></i>Lo que quiero</li></ul>';
+    var cap = two ? 'Ahora y lo que quieres, en % de cada tipo' : d.hasA ? 'Lo que tienes ahora, en % de cada tipo (según tus importes)' : 'La mezcla que quieres, en % de cada tipo';
+    h += '<figure class="v3mp-bars"><figcaption class="v3mp-sr">' + esc(cap) + '</figcaption>';
+    d.rows.forEach(function (r) {
+      var n = CARTB[r.id].c, tt = n + ': ' + (d.hasA ? 'ahora ' + fmt(r.a, 1) + ' % (' + eur(r.eur) + ')' : '') + (two ? ', ' : '') + (d.hasQ ? 'lo que quiero ' + (r.hasQ ? fmt(r.q, 1) + ' %' : 'sin escribir') : '');
+      h += '<div class="v3mp-br" title="' + esc(tt) + '" aria-label="' + esc(tt) + '" role="group"><span class="v3mp-brn">' + esc(n) + '</span><span class="v3mp-brs">';
+      if (d.hasA) h += '<span class="v3mp-bri"><i class="a" style="--f:' + (r.a / max).toFixed(4) + '"></i><b>' + fmt(r.a, 1) + ' %</b></span>';
+      if (d.hasQ) h += '<span class="v3mp-bri"><i class="q" style="--f:' + ((r.hasQ ? r.q : 0) / max).toFixed(4) + '"></i><b>' + (r.hasQ ? fmt(r.q, 1) + ' %' : '—') + '</b></span>';
+      h += '</span></div>';
+    });
+    h += '</figure>';
+    h += '<details class="v3mp-det"><summary>Ver los datos en una tabla</summary><table class="v3mp-tb"><thead><tr><th scope="col">Tipo</th>' + (d.hasA ? '<th scope="col">Ahora</th>' : '') + (d.hasQ ? '<th scope="col">Lo que quiero</th>' : '') + (two ? '<th scope="col">Diferencia</th>' : '') + '</tr></thead><tbody>' +
+      d.rows.map(function (r) {
+        var df = r.hasQ ? r.q - r.a : NaN;
+        return '<tr><th scope="row" data-l="Tipo">' + esc(CARTB[r.id].n) + '</th>' + (d.hasA ? '<td data-l="Ahora">' + fmt(r.a, 1) + ' % · ' + eur(r.eur) + '</td>' : '') + (d.hasQ ? '<td data-l="Lo que quiero">' + (r.hasQ ? fmt(r.q, 1) + ' %' : '—') + '</td>' : '') +
+          (two ? '<td data-l="Diferencia">' + (isFinite(df) ? (df > 0 ? '+' : df < 0 ? '−' : '') + fmt(Math.abs(df), 1) + ' puntos' : '—') + '</td>' : '') + '</tr>';
+      }).join('') + '</tbody></table>' + (two ? '<p class="v3mp-fine">Diferencia = lo que quiero − ahora, en puntos porcentuales. Es una resta con tus datos: no es una orden de compra o venta.</p>' : '') + '</details>';
+    return h + '</div>';
+  }
+  function outDiario() {
+    var s = stats(); if (!s) return '<p class="v3mp-mut">Cuando registres operaciones con entrada, stop y salida, aquí verás tus estadísticas.</p>';
+    return '<div class="v3mp-stats"><span class="v3mp-mine">Con tus datos, no es una predicción</span><dl>' +
+      '<div><dt>Operaciones con R</dt><dd>' + s.n + (s.total > s.n ? ' de ' + s.total : '') + '</dd></div>' +
+      '<div><dt>Porcentaje de aciertos</dt><dd>' + fmt(s.pw * 100, 1) + ' %</dd></div>' +
+      '<div><dt>Resultado medio</dt><dd>' + fmt(s.media, 2) + ' R</dd></div>' +
+      '<div><dt>Expectativa</dt><dd>' + fmt(s.exp, 2) + ' R</dd></div>' +
+      '<div><dt>Drawdown máximo</dt><dd>' + fmt(s.dd, 2) + ' R</dd></div>' +
+      '<div><dt>Resultado acumulado</dt><dd>' + fmt(s.acc, 2) + ' R</dd></div></dl></div>';
+  }
+
+  /* ---------------- Revisión de Orión: completitud y coherencia, sin opinar sobre la inversión ---------------- */
+  function pctOf(s) { var m = /(-?\d+(?:[.,]\d+)?)\s*%/.exec(String(s || '')); return m ? num(m[1]) : NaN; }
+  function sinApal(s) { return /^(no|ninguno|nada|sin|0|x ?1|1 ?x|1:1)\b|sin apalanca|no uso|no lo uso|ninguno/.test(norm(s)); }
+  function mesesHasta(ym) { var m = /^(\d{4})-(\d{2})/.exec(String(ym || '')); if (!m) return NaN; var d = new Date(), a = (+m[1] - d.getFullYear()) * 12 + (+m[2] - 1 - d.getMonth()); return a; }
+  function review() {
+    var falta = [], cohe = [], saber = [], o = P.inv, t = P.trd;
+    function F1(ap, s) { falta.push({ ap: ap, t: s }); } function C1(ap, s, f) { cohe.push({ ap: ap, t: s, f: f || [] }); }
+    if (!P.quiere.inv && !P.quiere.trd) { F1('', 'Elige qué quieres organizar: un plan de inversión, uno de trading o los dos.'); return { falta: falta, cohe: cohe, saber: saber }; }
+    if (P.quiere.inv) {
+      if (!o.objetivo.tipo) F1('inv.objetivo', 'Objetivo y plazo: elige o escribe tu objetivo.');
+      else if (!txt(o.objetivo.texto)) F1('inv.objetivo', 'Objetivo y plazo: describe tu objetivo con tus palabras.');
+      if (!o.objetivo.plazo) F1('inv.objetivo', 'Objetivo y plazo: falta el plazo.');
+      if (o.objetivo.tipo === 'concreto' && !txt(o.objetivo.fecha)) C1('inv.objetivo', 'Has elegido «un objetivo concreto con fecha», pero no has escrito la fecha.');
+      var mh = mesesHasta(o.objetivo.fecha);
+      if (isFinite(mh) && o.objetivo.plazo && o.objetivo.plazo !== 'nose') { var pz = mh < 36 ? 'corto' : mh <= 120 ? 'medio' : 'largo'; if (pz !== o.objetivo.plazo) C1('inv.objetivo', 'La fecha de tu objetivo queda a ' + Math.max(0, mh) + ' meses, pero has marcado el plazo «' + lab(PLAZOS, o.objetivo.plazo) + '». Revisa cuál de los dos es el correcto.'); }
+      if (isFinite(mh) && mh < 0) C1('inv.objetivo', 'La fecha de tu objetivo ya ha pasado. Actualízala si tu objetivo sigue en pie.');
+      if (!o.pasos.some(function (p) { return p.hecho; })) F1('inv.pasos', 'Orden de pasos: aún no has marcado ningún paso como hecho.');
+      var met = Object.keys(o.ahorro.metodos).filter(function (k) { return o.ahorro.metodos[k]; });
+      if (!met.length && !txt(o.ahorro.otro)) F1('inv.ahorro', 'Cuándo y cómo ahorrar: elige tu método o escribe el tuyo.');
+      if (!o.ahorro.filas.length) F1('inv.ahorro', 'Cuándo y cómo ahorrar: tu tabla de meses está vacía.');
+      else if (!o.ahorro.filas.some(function (f) { return isFinite(num(f.importe)); })) F1('inv.ahorro', 'Cuándo y cómo ahorrar: tu tabla no tiene importes todavía.');
+      if (o.ahorro.metodos.objetivo && !(txt(o.objetivo.cuantia) && txt(o.objetivo.fecha))) C1('inv.ahorro', 'Has elegido «aportación según objetivo», pero en «Objetivo y plazo» falta la cantidad o la fecha: sin ellas no se puede calcular.');
+      var marc = Object.keys(o.estr.marcas).filter(function (k) { return o.estr.marcas[k]; });
+      if (!marc.length) F1('inv.estr', 'Estrategias: aún no has marcado ninguna para estudiar o usar.');
+      else if (!txt(o.estr.porque)) F1('inv.estr', 'Estrategias: escribe por qué has elegido ' + (marc.length > 1 ? 'esas estrategias' : 'esa estrategia') + '.');
+      if (o.objetivo.plazo === 'corto' || (isFinite(mh) && mh >= 0 && mh < 36)) {
+        marc.forEach(function (k) { var s = ESTRB[k]; if (!s) return;
+          if (s.largo === 'rv') C1('inv.estr', 'Tu plazo es de menos de 3 años y has marcado «' + s.n + '», que suele invertir en bolsa. Finanzas para todos indica que no es aconsejable invertir en renta variable el dinero que se va a necesitar en menos de 3 años. Revisa si las dos cosas encajan en tu plan.', ['fptHz']);
+          else if (s.largo) C1('inv.estr', 'Tu plazo es de menos de 3 años y has marcado «' + s.n + '», que la fuente plantea para el largo plazo. Revisa si las dos cosas encajan en tu plan.', [s.largo]);
+        });
+      }
+      if (o.estr.marcas.periodicas === 'usar' && !o.ahorro.filas.some(function (f) { return txt(f.mes); })) C1('inv.estr', 'Quieres usar «aportaciones periódicas», pero tu tabla de ahorro aún no tiene fechas.');
+      if (o.estr.marcas.rebalanceo === 'usar' && !o.revision.cada) C1('inv.revision', 'Quieres usar el rebalanceo, pero no has fijado cada cuánto revisarás el plan.');
+      var CF = o.cartera.filas, cdr = cartData();
+      if (!CF.length) F1('inv.cartera', 'Mi cartera: aún no has apuntado ninguna inversión, ni las que tienes ni las que quieres.');
+      else {
+        var sinTipo = CF.filter(function (f) { return !f.tipo && (txt(f.nombre) || txt(f.importe) || txt(f.pct)); }).length;
+        if (sinTipo) F1('inv.cartera', 'Mi cartera: ' + sinTipo + (sinTipo > 1 ? ' filas no tienen' : ' fila no tiene') + ' tipo de producto.');
+        var sinDato = CF.filter(function (f) { return f.tipo && !isFinite(num(f.importe)) && !isFinite(num(f.pct)); }).length;
+        if (sinDato) F1('inv.cartera', 'Mi cartera: ' + sinDato + (sinDato > 1 ? ' filas no tienen' : ' fila no tiene') + ' importe ni porcentaje.');
+        if (!CF.some(function (f) { return f.tipo || txt(f.importe) || txt(f.pct); })) F1('inv.cartera', 'Mi cartera: tus filas están vacías.');
+        if (cdr.hasQ && Math.abs(cdr.sumQ - 100) >= 0.5) C1('inv.cartera', 'En Mi cartera, los porcentajes que quieres suman ' + fmt(cdr.sumQ, 1) + ' %: para que la mezcla cuadre deben sumar 100 %.');
+        if (o.objetivo.plazo === 'corto' || (isFinite(mh) && mh >= 0 && mh < 36)) {
+          var rvs = cdr.rows.filter(function (r) { return CARTB[r.id].rv && (r.eur > 0 || r.q > 0); });
+          if (rvs.length) C1('inv.cartera', 'Tu plazo es de menos de 3 años y en Mi cartera has apuntado ' + rvs.map(function (r) { return '«' + CARTB[r.id].n + '»'; }).join(' y ') + '. Finanzas para todos indica que no es aconsejable invertir en renta variable el dinero que se va a necesitar en menos de 3 años. Revisa si las dos cosas encajan en tu plan.', ['fptHz']);
+        }
+        if (o.estr.marcas.rebalanceo === 'usar' && !cdr.hasQ) C1('inv.cartera', 'Has marcado que quieres usar el rebalanceo, pero en Mi cartera no has escrito el porcentaje que quieres para cada parte: sin esa mezcla no hay a qué volver.');
+      }
+      if (!o.revision.cada) F1('inv.revision', 'Revisión: elige cada cuánto revisarás tu plan.');
+      if (!txt(o.revision.proxima)) F1('inv.revision', 'Revisión: falta la fecha de la próxima revisión.');
+      else if (new Date(o.revision.proxima + 'T23:59:59') < new Date()) C1('inv.revision', 'La fecha de tu próxima revisión ya ha pasado.');
+      if (!o.revision.criterios.some(function (x) { return txt(x.t); })) F1('inv.revision', 'Revisión: escribe al menos un criterio que te haría replantear el plan.');
+    }
+    if (P.quiere.trd) {
+      var r = t.riesgo, k = t.tecnico, v = t.revision;
+      var noInfo = INFO.filter(function (i) { return !t.info[i.id]; });
+      if (noInfo.length) saber.push({ ap: 'trd.info', t: 'Información previa: te falta marcar ' + noInfo.length + ' de ' + INFO.length + ' (' + noInfo.map(function (i) { return i.n.toLowerCase(); }).join(', ') + ').' });
+      if (!t.psico.reglas.some(function (x) { return txt(x.si) && txt(x.hago); })) F1('trd.psico', 'Psicotrading: escribe al menos una regla «si pasa esto, hago esto».');
+      if (!txt(t.psico.racha)) F1('trd.psico', 'Psicotrading: falta qué harás tras una racha mala.');
+      if (!txt(k.mercado) || !txt(k.activo)) F1('trd.tecnico', 'Plan técnico: falta el mercado o el activo que vas a estudiar.');
+      if (!k.marco) F1('trd.tecnico', 'Plan técnico: falta el marco temporal.');
+      if (!k.enfoque) F1('trd.tecnico', 'Plan técnico: falta el enfoque.');
+      if (!txt(k.entrada)) F1('trd.tecnico', 'Plan técnico: faltan las condiciones de entrada.');
+      var sm = txt(k.salidaMal), sb = txt(k.salidaBien);
+      if (!sm && !sb) { if (k.enfoque) C1('trd.tecnico', 'Has elegido un enfoque, pero no has escrito condiciones de salida: ni para cuando sale mal ni para cuando sale bien.'); else F1('trd.tecnico', 'Plan técnico: faltan las condiciones de salida.'); }
+      else { if (!sm) C1('trd.tecnico', 'Tienes condición de salida para cuando sale bien, pero no para cuando sale mal (stop).'); if (!sb) F1('trd.tecnico', 'Plan técnico: falta cuándo sales si la operación sale bien.'); }
+      if (!txt(k.horario)) F1('trd.tecnico', 'Plan técnico: faltan los días y horas en que operarás.');
+      if (txt(r.porOp) && !txt(r.diaria)) C1('trd.riesgo', 'Has definido tu riesgo por operación, pero no tu pérdida máxima diaria.');
+      if (txt(r.diaria) && !txt(r.semanal)) C1('trd.riesgo', 'Tienes pérdida máxima diaria, pero no semanal.');
+      if (!txt(r.porOp)) F1('trd.riesgo', 'Gestión del riesgo: falta tu riesgo máximo por operación.');
+      var po = pctOf(r.porOp), pd = pctOf(r.diaria), ps = pctOf(r.semanal);
+      if (isFinite(po) && isFinite(pd) && pd < po) C1('trd.riesgo', 'Tu pérdida máxima diaria (' + fmt(pd, 2) + ' %) es menor que tu riesgo por operación (' + fmt(po, 2) + ' %): una sola operación perdida superaría tu límite del día.');
+      if (isFinite(pd) && isFinite(ps) && ps < pd) C1('trd.riesgo', 'Tu pérdida máxima semanal (' + fmt(ps, 2) + ' %) es menor que la diaria (' + fmt(pd, 2) + ' %).');
+      if (!r.metodo) F1('trd.riesgo', 'Gestión del riesgo: elige cómo calcularás el tamaño de posición.');
+      if (!txt(r.br)) F1('trd.riesgo', 'Gestión del riesgo: falta la relación beneficio/riesgo mínima.');
+      if (!txt(r.apal)) F1('trd.riesgo', 'Gestión del riesgo: escribe qué apalancamiento te permites (o «sin apalancamiento»).');
+      else if (!sinApal(r.apal) && !t.info.apal) C1('trd.riesgo', 'Has escrito un apalancamiento permitido, pero en «Información previa» no has marcado que te has informado sobre apalancamiento y margen.');
+      var sinR = t.diario.filter(function (d) { return !isFinite(rOf(d)); }).length;
+      if (sinR) C1('trd.diario', sinR + (sinR > 1 ? ' operaciones de tu diario no tienen' : ' operación de tu diario no tiene') + ' entrada, stop y salida válidos: su R no se puede calcular.');
+      if (t.diario.some(function (d) { return d.modo === 'real'; }) && !txt(v.aReal) && !menor()) C1('trd.revision', 'Tu diario tiene operaciones con dinero real, pero no has escrito tus criterios para pasar de la práctica al dinero real.');
+      if (!txt(v.semanal) && !txt(v.mensual)) F1('trd.revision', 'Revisión y mejora: falta qué revisarás cada semana y cada mes.');
+      if (!menor() && !txt(v.aReal)) F1('trd.revision', 'Revisión y mejora: faltan tus criterios para pasar de la práctica al dinero real.');
+      if (!txt(v.parar)) F1('trd.revision', 'Revisión y mejora: faltan tus criterios para parar.');
+    }
+    SECT.forEach(function (s) { if (!P.vistos[s.id]) saber.push({ sec: s.id, t: 'Sector «' + s.n + '»: aún no lo has abierto. ' + s.why }); });
+    if (!testHecho()) saber.push({ sec: 'test', t: 'Test de conocimiento: aún no lo has hecho. Te dice qué conceptos repasar.' });
+    return { falta: falta, cohe: cohe, saber: saber };
+  }
+  function lab(list, id) { for (var i = 0; i < list.length; i++) if (list[i][0] === id) return list[i][1]; return id || ''; }
+
+  /* ---------------- Constelaciones ---------------- */
+  function constel(a, pr) {
+    var s = SH[a.sh], n = s.p.length, lit = Math.round(pr.p * n), h = '';
+    s.e.forEach(function (e, i) { var A = s.p[e[0]], B = s.p[e[1]], on = e[0] < lit && e[1] < lit; h += '<line class="' + (on ? 'on' : '') + '" pathLength="1" style="--i:' + i + '" x1="' + A[0] + '" y1="' + A[1] + '" x2="' + B[0] + '" y2="' + B[1] + '"/>'; });
+    s.p.forEach(function (p, i) { var on = i < lit; h += '<circle class="' + (on ? 'on' : '') + '" style="--i:' + i + '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (on ? 2.9 : 2.1) + '"/>'; });
+    return '<svg viewBox="-4 -4 108 68" aria-hidden="true" focusable="false">' + h + '</svg>';
+  }
+
+  /* ---------------- Interfaz ---------------- */
+  var root = null, view = 'mapa', cur = '', lastFocus = null, rev = null;
+  function status(m) { var s = root && root.querySelector('.v3mp-saved'); if (s) { s.textContent = ''; setTimeout(function () { s.textContent = m; }, 30); } }
+  function ensureRoot() {
+    if (root && root.isConnected) return root;
+    root = document.createElement('div'); root.className = 'v3mp'; root.id = 'v3mp';
+    root.innerHTML = '<div class="v3mp-box" role="dialog" aria-modal="true" aria-labelledby="v3mp-t"><header class="v3mp-hd"></header><div class="v3mp-bd" tabindex="-1"></div><footer class="v3mp-ft"><p class="v3mp-saved" role="status" aria-live="polite"></p><p class="v3mp-pie"></p></footer></div>';
+    document.body.appendChild(root);
+    root.addEventListener('click', onClick); root.addEventListener('input', onInput); root.addEventListener('change', onInput); root.addEventListener('keydown', onKey);
+    root.addEventListener('mousedown', function (e) { if (e.target === root) close(); });
+    return root;
+  }
+  function hd() {
+    var a = APB[cur], t = total();
+    var back = view !== 'mapa' ? '<button type="button" class="v3mp-ib" data-mp="mapa" aria-label="Volver a las constelaciones de Mi plan">‹</button>' : '<span class="v3mp-orb" aria-hidden="true"></span>';
+    var tt = view === 'ap' && a ? a.n : view === 'rev' ? 'Revisión de tu plan' : 'Mi plan';
+    var sub = view === 'ap' && a ? (a.pl === 'inv' ? 'Plan de inversión' : 'Plan de trading') + ' · constelación ' + a.cn : 'Orión te ayuda a organizarlo · las decisiones son tuyas';
+    return back + '<div class="v3mp-tt"><small>' + esc(sub) + '</small><h2 id="v3mp-t">' + esc(tt) + '</h2></div>' +
+      (activos().length ? '<span class="v3mp-pct" style="--p:' + t + '" role="img" aria-label="Plan completado al ' + t + ' %"><b>' + t + '</b><small>%</small></span>' : '') +
+      '<button type="button" class="v3mp-ib v3mp-x" data-mp="close" aria-label="Cerrar Mi plan">×</button>';
+  }
+  function render(focusSel) {
+    if (!root) return;
+    var bd = root.querySelector('.v3mp-bd'), keep = bd.scrollTop;
+    root.querySelector('.v3mp-hd').innerHTML = hd();
+    root.querySelector('.v3mp-pie').textContent = PIE() + ' Tus datos se quedan en este navegador.';
+    bd.innerHTML = view === 'ap' ? vAp(APB[cur]) : view === 'rev' ? vRev() : vMapa();
+    if (focusSel === 'top') { bd.scrollTop = 0; var h = root.querySelector('#v3mp-t'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
+    else { bd.scrollTop = keep; if (focusSel) { var f = root.querySelector(focusSel); if (f) f.focus({ preventScroll: false }); } }
+  }
+  function vMapa() {
+    var h = '<p class="v3mp-intro">' + md('Aquí organizas **tú** tu plan. Orión te explica cada apartado, te avisa de qué informarte y revisa que esté completo. **No rellena cifras ni elige por ti.**') + '</p>';
+    h += '<div class="v3mp-want" role="group" aria-label="Qué quieres organizar"><span>¿Qué quieres organizar?</span>' +
+      '<button type="button" class="v3mp-tg" data-mp="want" data-id="inv" aria-pressed="' + !!P.quiere.inv + '">Un plan de inversión</button>' +
+      '<button type="button" class="v3mp-tg" data-mp="want" data-id="trd" aria-pressed="' + !!P.quiere.trd + '">Un plan de trading</button></div>';
+    if (P.quiere.trd && menor()) h += '<p class="v3mp-warn">' + md('Has indicado que eres menor de edad: tu plan de trading es **para practicar en simulado**. En España, por lo general, para operar con dinero real hace falta ser mayor de edad.') + '</p>';
+    ['inv', 'trd'].forEach(function (pl) {
+      if (!P.quiere[pl]) return;
+      h += '<section class="v3mp-gal v3mp-' + pl + '" aria-label="' + (pl === 'inv' ? 'Plan de inversión' : 'Plan de trading') + '"><h3>' + (pl === 'inv' ? 'Plan de inversión' : 'Plan de trading') + '</h3><div class="v3mp-grid">';
+      AP.filter(function (a) { return a.pl === pl; }).forEach(function (a, i) {
+        var pr = prog(a.id);
+        h += '<button type="button" class="v3mp-cn' + (pr.p >= 1 ? ' full' : '') + '" data-mp="ap" data-id="' + a.id + '" style="--d:' + i + '" aria-label="' + esc(a.n + ': ' + pr.d + ' de ' + pr.n + ' completado') + '">' + constel(a, pr) +
+          '<b>' + esc(a.n) + '</b><small>' + pr.d + ' de ' + pr.n + ' · ' + esc(a.cn) + '</small><i class="v3mp-bar" aria-hidden="true"><i style="width:' + Math.round(pr.p * 100) + '%"></i></i></button>';
+      });
+      h += '</div></section>';
+    });
+    if (activos().length) h += '<div class="v3mp-acts"><button type="button" class="v3mp-btn pri" data-mp="revisar">Revisar mi plan</button><button type="button" class="v3mp-btn" data-mp="copiar">Copiar plan</button><button type="button" class="v3mp-btn" data-mp="txt">Descargar texto</button><button type="button" class="v3mp-btn" data-mp="csv">Descargar CSV</button></div>';
+    else h += '<p class="v3mp-mut">Elige arriba qué quieres organizar y aparecerán sus constelaciones.</p>';
+    return h;
+  }
+  function field(path, label, opt) {
+    opt = opt || {}; var v = getP(P, path); v = v == null ? '' : v; var id = 'v3mp-' + path.replace(/\./g, '-');
+    var lab = '<label for="' + id + '">' + esc(label) + '</label>' + (opt.ex ? '<p class="v3mp-ex">' + md(opt.ex) + '</p>' : '');
+    var inp = opt.area ? '<textarea id="' + id + '" data-k="' + path + '" rows="' + (opt.rows || 3) + '" placeholder="' + esc(opt.ph || 'Escríbelo con tus palabras') + '">' + esc(v) + '</textarea>'
+      : opt.sel ? '<select id="' + id + '" data-k="' + path + '"><option value="">Elige…</option>' + opt.sel.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'
+      : '<input id="' + id + '" data-k="' + path + '" type="' + (opt.type || 'text') + '"' + (opt.mode ? ' inputmode="' + opt.mode + '"' : '') + ' value="' + esc(v) + '" placeholder="' + esc(opt.ph || 'Escríbelo tú') + '" autocomplete="off">';
+    return '<div class="v3mp-f">' + lab + inp + '</div>';
+  }
+  function askBtn(a) { return '<button type="button" class="v3mp-btn gh v3mp-ask" data-mp="ask" data-id="' + a.id + '">Preguntar a Orión sobre esto</button>'; }
+  function misLineas(id) {
+    var L = lineas(id);
+    return '<div class="v3mp-lines"><h4>Mis líneas</h4>' + (L.length ? '<ul>' + L.map(function (l, i) { return '<li><input type="text" data-k="lineas.' + lk(id) + '.' + i + '.t" value="' + esc(l.t) + '" aria-label="Línea ' + (i + 1) + '"><button type="button" class="v3mp-ib sm" data-mp="dline" data-id="' + id + '" data-i="' + i + '" aria-label="Borrar la línea ' + (i + 1) + '">×</button></li>'; }).join('') + '</ul>' : '<p class="v3mp-mut">Aún no has añadido líneas. También puedes pedírselo a Orión en el chat: «añade una línea: …».</p>') +
+      '<button type="button" class="v3mp-btn gh" data-mp="aline" data-id="' + id + '">+ Añadir una línea</button></div>';
+  }
+  function vAp(a) {
+    if (!a) return vMapa();
+    var pr = prog(a.id), h = '<div class="v3mp-aph">' + constel(a, pr) + '<div><p class="v3mp-prog"><b>' + pr.d + ' de ' + pr.n + '</b> completado</p><i class="v3mp-bar" aria-hidden="true"><i style="width:' + Math.round(pr.p * 100) + '%"></i></i></div></div>';
+    h += '<div class="v3mp-orion"><small>Orión te explica</small><p>' + md(a.ex) + '</p>' + fuentes(a.f) + '</div>';
+    h += AREN[a.id]();
+    if (a.id !== 'inv.pasos' && a.id !== 'inv.saber') h += misLineas(a.id);
+    h += '<div class="v3mp-foot">' + askBtn(a) + '<button type="button" class="v3mp-btn gh" data-mp="mapa">‹ Volver a Mi plan</button></div>';
+    return h;
+  }
+  var AREN = {
+    'inv.objetivo': function () {
+      var o = P.inv.objetivo;
+      return '<fieldset class="v3mp-fs"><legend>Mi objetivo</legend><div class="v3mp-chips">' + OBJ.map(function (x) { return '<button type="button" class="v3mp-chip" data-mp="set" data-k="inv.objetivo.tipo" data-v="' + x[0] + '" aria-pressed="' + (o.tipo === x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div></fieldset>' +
+        field('inv.objetivo.texto', 'Mi objetivo, con mis palabras', { area: true, rows: 2, ph: 'Por ejemplo: para qué quieres este dinero' }) +
+        '<fieldset class="v3mp-fs"><legend>Mi plazo</legend><div class="v3mp-chips">' + PLAZOS.map(function (x) { return '<button type="button" class="v3mp-chip" data-mp="set" data-k="inv.objetivo.plazo" data-v="' + x[0] + '" aria-pressed="' + (o.plazo === x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div></fieldset>' +
+        '<div class="v3mp-2">' + field('inv.objetivo.fecha', 'Fecha del objetivo (si la tiene)', { type: 'month' }) + field('inv.objetivo.cuantia', 'Cantidad que quiero reunir (si la sé)', { mode: 'decimal', ph: 'Tu cifra, si la tienes' }) + '</div>';
+    },
+    'inv.pasos': function () {
+      var L = P.inv.pasos;
+      return '<ol class="v3mp-steps">' + L.map(function (p, i) {
+        var d = PASO[p.id];
+        return '<li class="' + (p.hecho ? 'ok' : '') + '"><div class="v3mp-row"><label class="v3mp-ck"><input type="checkbox" data-k="inv.pasos.' + i + '.hecho"' + (p.hecho ? ' checked' : '') + '><span class="v3mp-sr">Hecho</span></label>' +
+          '<input type="text" class="v3mp-stin" data-k="inv.pasos.' + i + '.t" value="' + esc(p.t) + '" aria-label="Paso ' + (i + 1) + '">' +
+          '<span class="v3mp-mv"><button type="button" class="v3mp-ib sm" data-mp="up" data-i="' + i + '" aria-label="Subir el paso ' + (i + 1) + '"' + (i ? '' : ' disabled') + '>↑</button><button type="button" class="v3mp-ib sm" data-mp="down" data-i="' + i + '" aria-label="Bajar el paso ' + (i + 1) + '"' + (i < L.length - 1 ? '' : ' disabled') + '>↓</button>' +
+          (d ? '' : '<button type="button" class="v3mp-ib sm" data-mp="dpaso" data-i="' + i + '" aria-label="Borrar el paso ' + (i + 1) + '">×</button>') + '</span></div>' +
+          (d ? '<p class="v3mp-ex">' + md(d.d) + '</p>' + fuentes(d.f) + (d.ap ? '<button type="button" class="v3mp-lnk" data-mp="ap" data-id="' + d.ap + '">Ir a «' + esc(APB[d.ap].n) + '»</button>' : '') : '<p class="v3mp-ex v3mp-mut">Paso tuyo.</p>') + '</li>';
+      }).join('') + '</ol><button type="button" class="v3mp-btn gh" data-mp="apaso">+ Añadir un paso mío</button>';
+    },
+    'inv.ahorro': function () {
+      var A = P.inv.ahorro, h = '<h4>Métodos para ahorrar</h4><p class="v3mp-ex">' + md('Marca los que vas a usar. Orión no elige por ti.') + '</p><div class="v3mp-cards">';
+      METODOS.forEach(function (m) { h += '<div class="v3mp-card"><label class="v3mp-ck2"><input type="checkbox" data-k="inv.ahorro.metodos.' + m.id + '"' + (A.metodos[m.id] ? ' checked' : '') + '><b>' + esc(m.n) + '</b></label><p>' + md(m.c) + '</p><p><span class="v3mp-pro">A favor</span> ' + md(m.pro) + '</p><p><span class="v3mp-con">En contra</span> ' + md(m.con) + '</p></div>'; });
+      h += '</div>' + field('inv.ahorro.otro', 'Otro método (si usas uno distinto)', { ph: 'Descríbelo con tus palabras' });
+      h += '<h4>Mi calendario de ahorro</h4><p class="v3mp-ex">' + md('Una fila por mes. **Los importes y las fechas los pones tú.**') + '</p>';
+      h += '<table class="v3mp-tb"><thead><tr><th scope="col">Mes</th><th scope="col">Día</th><th scope="col">Importe</th><th scope="col">Dónde o cómo</th><th scope="col">Hecho</th><th scope="col"><span class="v3mp-sr">Borrar</span></th></tr></thead><tbody>' +
+        (A.filas.length ? A.filas.map(function (f, i) {
+          var p = 'inv.ahorro.filas.' + i + '.', n = ' de la fila ' + (i + 1);
+          return '<tr><td data-l="Mes"><input type="month" data-k="' + p + 'mes" value="' + esc(f.mes) + '" aria-label="Mes' + n + '"></td><td data-l="Día"><input type="text" inputmode="numeric" data-k="' + p + 'dia" value="' + esc(f.dia) + '" placeholder="Día" aria-label="Día' + n + '"></td><td data-l="Importe"><input type="text" inputmode="decimal" data-k="' + p + 'importe" value="' + esc(f.importe) + '" placeholder="Tu importe" aria-label="Importe' + n + '"></td><td data-l="Dónde o cómo"><input type="text" data-k="' + p + 'donde" value="' + esc(f.donde) + '" placeholder="Tus palabras" aria-label="Dónde o cómo' + n + '"></td><td data-l="Hecho"><input type="checkbox" data-k="' + p + 'hecho"' + (f.hecho ? ' checked' : '') + ' aria-label="Hecho' + n + '"></td><td data-l=""><button type="button" class="v3mp-ib sm" data-mp="drow" data-t="inv.ahorro.filas" data-i="' + i + '" aria-label="Borrar la fila ' + (i + 1) + '">×</button></td></tr>';
+        }).join('') : '<tr class="v3mp-empty"><td colspan="6">Tu tabla está vacía. Añade tu primer mes.</td></tr>') + '</tbody></table>' +
+        '<button type="button" class="v3mp-btn gh" data-mp="arow" data-t="inv.ahorro.filas">+ Añadir un mes</button>';
+      h += '<h4>Calculadora neutra</h4><p class="v3mp-ex">' + md('**Total aportado = importe × número de meses.** Si quieres ver el efecto del tiempo, puedes escribir **tu propia** rentabilidad hipotética: el resultado es una simulación, no una previsión. Orión no propone ninguna cifra.') + '</p>' +
+        '<div class="v3mp-3">' + field('inv.ahorro.calc.importe', 'Mi importe por mes (€)', { mode: 'decimal', ph: 'Tu importe' }) + field('inv.ahorro.calc.periodos', 'Número de meses', { mode: 'numeric', ph: 'Tus meses' }) + field('inv.ahorro.calc.rent', 'Rentabilidad hipotética anual (%), opcional', { mode: 'decimal', ph: 'Solo si quieres simular' }) + '</div>' +
+        '<div class="v3mp-out" data-out="ahorro" aria-live="polite">' + outAhorro() + '</div>';
+      return h;
+    },
+    'inv.estr': function () {
+      var M = P.inv.estr.marcas, h = '<div class="v3mp-tw"><table class="v3mp-tb v3mp-cmp"><caption class="v3mp-sr">Comparativa de estrategias, sin orden de preferencia</caption><thead><tr><th scope="col">Estrategia</th><th scope="col">Cómo funciona</th><th scope="col">Qué supone</th><th scope="col">Esfuerzo y tiempo</th><th scope="col">Riesgos y límites</th><th scope="col">Plazo según la fuente</th><th scope="col">Mi elección</th></tr></thead><tbody>';
+      ESTR.forEach(function (s) {
+        var m = M[s.id] || '';
+        h += '<tr' + (m ? ' class="on"' : '') + '><th scope="row" data-l="Estrategia">' + esc(s.n) + '</th><td data-l="Cómo funciona">' + md(s.como) + '</td><td data-l="Qué supone">' + md(s.supone) + '</td><td data-l="Esfuerzo y tiempo">' + md(s.esf) + '</td><td data-l="Riesgos y límites">' + md(s.riesgo) + fuentes(s.f) + '</td><td data-l="Plazo según la fuente">' + md(s.hz) + '</td>' +
+          '<td data-l="Mi elección"><div class="v3mp-seg" role="group" aria-label="Mi elección para ' + esc(s.n) + '">' + [['', 'Nada'], ['estudiar', 'Estudiarla'], ['usar', 'Usarla']].map(function (o) { return '<button type="button" class="v3mp-chip sm" data-mp="set" data-k="inv.estr.marcas.' + s.id + '" data-v="' + o[0] + '" aria-pressed="' + (m === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></td></tr>';
+      });
+      h += '</tbody></table></div><p class="v3mp-fine">Las estrategias aparecen sin orden de preferencia. Ninguna es «la mejor».</p>';
+      return h + field('inv.estr.porque', 'Por qué elijo esta estrategia (con mis palabras)', { area: true, rows: 3, ph: 'Qué te ha convencido y qué dudas tienes' });
+    },
+    'inv.cartera': function () {
+      var C = P.inv.cartera, h = '<p class="v3mp-ex">' + md('Una fila por inversión. **Los productos, los importes y los porcentajes los escribes tú.** Si aún no inviertes, deja el importe vacío y escribe solo el porcentaje que quieres.') + '</p>';
+      h += '<div class="v3mp-tw"><table class="v3mp-tb v3mp-car"><thead><tr><th scope="col">Tipo</th><th scope="col">Qué es (con tus palabras)</th><th scope="col">Importe ahora (€)</th><th scope="col">% que quiero</th><th scope="col"><span class="v3mp-sr">Borrar</span></th></tr></thead><tbody>' +
+        (C.filas.length ? C.filas.map(function (f, i) {
+          var p = 'inv.cartera.filas.' + i + '.', n = ' de la fila ' + (i + 1);
+          return '<tr><td data-l="Tipo"><select data-k="' + p + 'tipo" aria-label="Tipo' + n + '"><option value="">Elige el tipo…</option>' + CART.map(function (c) { return '<option value="' + c.id + '"' + (f.tipo === c.id ? ' selected' : '') + '>' + esc(c.n) + '</option>'; }).join('') + '</select></td>' +
+            '<td data-l="Qué es (con tus palabras)"><input type="text" data-k="' + p + 'nombre" value="' + esc(f.nombre) + '" placeholder="Descríbelo con tus palabras" aria-label="Qué es' + n + '"></td>' +
+            '<td data-l="Importe ahora (€)"><input type="text" inputmode="decimal" data-k="' + p + 'importe" value="' + esc(f.importe) + '" placeholder="Tu importe" aria-label="Importe ahora en euros' + n + '"></td>' +
+            '<td data-l="% que quiero"><input type="text" inputmode="decimal" data-k="' + p + 'pct" value="' + esc(f.pct) + '" placeholder="Tu %" aria-label="Porcentaje que quiero' + n + '"></td>' +
+            '<td data-l=""><button type="button" class="v3mp-ib sm" data-mp="drow" data-t="inv.cartera.filas" data-i="' + i + '" aria-label="Borrar la fila ' + (i + 1) + '">×</button></td></tr>';
+        }).join('') : '<tr class="v3mp-empty"><td colspan="5">Aún no has apuntado nada. Añade tu primera fila.</td></tr>') + '</tbody></table></div>' +
+        '<button type="button" class="v3mp-btn gh" data-mp="arow" data-t="inv.cartera.filas">+ Añadir una fila</button>';
+      h += '<h4>Mi mezcla en un gráfico</h4><div class="v3mp-out" data-out="cartera" aria-live="polite">' + outCartera() + '</div>';
+      h += '<p class="v3mp-ex">' + md('Orión no valora la mezcla que escribes ni propone otra: es una decisión tuya. Solo comprueba que los porcentajes sumen 100 y que encajen con el plazo de tu objetivo. Para entender cada tipo de producto, ábrelo en el sector **Tipos de inversión**.') + '</p>';
+      return h + field('inv.cartera.notas', 'Mis notas (por qué esta mezcla y qué dudas tengo)', { area: true, rows: 3, ph: 'Escríbelo con tus palabras' });
+    },
+    'inv.saber': function () {
+      var h = '<ul class="v3mp-know">';
+      SECT.forEach(function (s) { var ok = !!P.vistos[s.id]; h += '<li class="' + (ok ? 'ok' : '') + '"><span class="v3mp-dot" aria-hidden="true"></span><div><b>' + esc(s.n) + '</b><p>' + md(s.why) + '</p></div>' + (ok ? '<span class="v3mp-okt">Abierto</span>' : '<button type="button" class="v3mp-btn sm" data-mp="go" data-id="' + s.id + '">Ir al sector</button>') + '</li>'; });
+      var th = testHecho(); h += '<li class="' + (th ? 'ok' : '') + '"><span class="v3mp-dot" aria-hidden="true"></span><div><b>Test de conocimiento</b><p>Seis preguntas para saber qué conceptos repasar.</p></div>' + (th ? '<span class="v3mp-okt">Hecho</span>' : '<button type="button" class="v3mp-btn sm" data-mp="go" data-id="test">Hacer el test</button>') + '</li></ul>';
+      var pend = SECT.filter(function (s) { return !P.vistos[s.id]; }).length + (th ? 0 : 1);
+      return '<p class="v3mp-ex">' + (pend ? md('Te quedan **' + pend + '** por ver. La lista se actualiza sola cuando abres cada sector.') : md('Has abierto todos los sectores. Puedes volver a cualquiera cuando quieras.')) + '</p>' + h;
+    },
+    'inv.revision': function () {
+      var R = P.inv.revision;
+      var h = '<div class="v3mp-2">' + field('inv.revision.cada', 'Cada cuánto revisaré mi plan', { sel: [['mes', 'Cada mes'], ['trimestre', 'Cada 3 meses'], ['semestre', 'Cada 6 meses'], ['anio', 'Cada año'], ['otra', 'Otra frecuencia (la escribo en mis líneas)']] }) + field('inv.revision.proxima', 'Próxima revisión', { type: 'date' }) + '</div>';
+      h += '<h4>Mis criterios para replantear el plan</h4><p class="v3mp-ex">' + md('Escribe hoy qué te haría replantearlo. Los pones tú: Orión solo explica por qué conviene fijarlos antes.') + '</p><ul class="v3mp-crit">' +
+        R.criterios.map(function (c, i) { return '<li><input type="text" data-k="inv.revision.criterios.' + i + '.t" value="' + esc(c.t) + '" placeholder="Tu criterio" aria-label="Criterio ' + (i + 1) + '"><button type="button" class="v3mp-ib sm" data-mp="drow" data-t="inv.revision.criterios" data-i="' + i + '" aria-label="Borrar el criterio ' + (i + 1) + '">×</button></li>'; }).join('') + '</ul>' +
+        '<button type="button" class="v3mp-btn gh" data-mp="arow" data-t="inv.revision.criterios">+ Añadir un criterio</button>';
+      return h;
+    },
+    'trd.info': function () {
+      var I = P.trd.info, h = '<ul class="v3mp-info">';
+      INFO.forEach(function (it) {
+        h += '<li class="' + (I[it.id] ? 'ok' : '') + '"><label class="v3mp-ck2"><input type="checkbox" data-k="trd.info.' + it.id + '"' + (I[it.id] ? ' checked' : '') + '><b>' + esc(it.n) + '</b><small>Ya me he informado</small></label><p>' + md(it.d) + '</p>';
+        if (it.dato) h += DATOS.map(function (d) { return '<div class="v3mp-dato"><span class="oe-tag oe-tag-real">DATO REAL · ' + esc(d.who) + ' · ' + esc(d.when) + '</span><p>' + md(d.t) + '</p>' + fuentes([d.f]) + '</div>'; }).join('');
+        h += fuentes(it.f) + '<button type="button" class="v3mp-lnk" data-mp="askq" data-q="' + esc(it.q) + '">Preguntar a Orión: ' + esc(it.q) + '</button></li>';
+      });
+      return h + '</ul>';
+    },
+    'trd.psico': function () {
+      var S = P.trd.psico;
+      var h = '<h4>Mis reglas «si pasa esto, hago esto»</h4><div class="v3mp-dato"><span class="oe-tag oe-tag-ej">EJEMPLO · Sara, perfil ficticio</span><p>' + md('Sara escribió: «Si pierdo varias operaciones seguidas, paro hasta el día siguiente y anoto qué pasó». Es un ejemplo del formato, no de lo que tú debes escribir.') + '</p></div>';
+      h += '<table class="v3mp-tb"><thead><tr><th scope="col">Si pasa esto…</th><th scope="col">…entonces hago esto</th><th scope="col"><span class="v3mp-sr">Borrar</span></th></tr></thead><tbody>' + S.reglas.map(function (r, i) {
+        var p = 'trd.psico.reglas.' + i + '.'; return '<tr><td data-l="Si pasa esto…"><input type="text" data-k="' + p + 'si" value="' + esc(r.si) + '" placeholder="La situación" aria-label="Situación de la regla ' + (i + 1) + '"></td><td data-l="…entonces hago esto"><input type="text" data-k="' + p + 'hago" value="' + esc(r.hago) + '" placeholder="Lo que harás" aria-label="Acción de la regla ' + (i + 1) + '"></td><td data-l=""><button type="button" class="v3mp-ib sm" data-mp="drow" data-t="trd.psico.reglas" data-i="' + i + '" aria-label="Borrar la regla ' + (i + 1) + '">×</button></td></tr>';
+      }).join('') + '</tbody></table><button type="button" class="v3mp-btn gh" data-mp="arow" data-t="trd.psico.reglas">+ Añadir una regla</button>';
+      h += field('trd.psico.rutina', 'Mi rutina antes, durante y después de operar', { area: true, ex: 'Una rutina fija reduce las decisiones improvisadas.' });
+      h += field('trd.psico.limites', 'Mis límites emocionales: cuándo no opero', { area: true, ex: 'Por ejemplo, el estado en que sabes que decides peor (cansancio, enfado, prisa).' });
+      h += field('trd.psico.diario', 'Cómo llevaré mi diario emocional', { area: true, ex: 'Qué apuntarás de cada operación además del resultado: qué sentías y si seguiste tu plan.' });
+      h += field('trd.psico.racha', 'Qué haré tras una racha mala', { area: true, ex: 'Decidirlo ahora, con calma, evita decidirlo en caliente después de perder.' });
+      return h;
+    },
+    'trd.tecnico': function () {
+      var h = '<div class="v3mp-2">' + field('trd.tecnico.mercado', 'Mercado que estudiaré', { ph: 'Por ejemplo: bolsa, divisas…' }) + field('trd.tecnico.activo', 'Activo', { ph: 'El que tú elijas' }) + '</div>';
+      h += field('trd.tecnico.marco', 'Marco temporal', { sel: MARCOS, ex: 'Cuánto dura cada operación. Cuanto más corto, más decisiones y más presión. Los estilos se explican en el sector «Estilos de trading».' });
+      h += field('trd.tecnico.enfoque', 'Enfoque', { sel: ENFOQUES, ex: 'Los enfoques que Orión enseña con casos simulados. Pregúntale por cualquiera antes de elegir.' });
+      if (P.trd.tecnico.enfoque === 'otro') h += field('trd.tecnico.enfoqueOtro', 'Mi enfoque, con mis palabras', { area: true, rows: 2 });
+      h += field('trd.tecnico.entrada', 'Condiciones de entrada', { area: true, ex: 'Qué tiene que pasar, exactamente, para que entres. Si no se cumplen todas, no hay operación.' });
+      h += '<div class="v3mp-2">' + field('trd.tecnico.salidaMal', 'Salida si sale mal (stop)', { area: true, ex: 'Dónde y por qué cierras si el precio va en tu contra.' }) + field('trd.tecnico.salidaBien', 'Salida si sale bien', { area: true, ex: 'Cuándo recoges el resultado si el precio va a tu favor.' }) + '</div>';
+      h += field('trd.tecnico.horario', 'Días y horas en que opero', { ph: 'Tu horario' });
+      return h;
+    },
+    'trd.riesgo': function () {
+      var h = '<div class="v3mp-2">' + field('trd.riesgo.porOp', 'Riesgo máximo por operación', { ph: 'Tu valor (por ejemplo, en % de tu cuenta)', ex: 'Lo que perderías si salta tu stop, normalmente como porcentaje de tu cuenta.' }) +
+        field('trd.riesgo.br', 'Relación beneficio/riesgo mínima que exijo', { ph: 'Tu valor', ex: 'Cuánto esperas ganar si sale bien comparado con lo que arriesgas. Se suele expresar en R: 1R es lo que arriesgas en esa operación.' }) + '</div>';
+      h += '<div class="v3mp-2">' + field('trd.riesgo.diaria', 'Pérdida máxima diaria', { ph: 'Tu tope del día', ex: 'Al llegar a ella, dejas de operar ese día.' }) + field('trd.riesgo.semanal', 'Pérdida máxima semanal', { ph: 'Tu tope de la semana', ex: 'Al llegar a ella, dejas de operar esa semana.' }) + '</div>';
+      h += field('trd.riesgo.metodo', 'Cómo calcularé el tamaño de posición', { sel: [['fijo', 'Riesgo fijo por operación (el tamaño depende de la distancia al stop)'], ['tamano', 'Tamaño fijo por operación'], ['otro', 'Otro (lo explico en mis líneas)']], ex: 'Con riesgo fijo: **tamaño = (cuenta × riesgo por operación) ÷ distancia entre la entrada y el stop.** Así, si el stop está más lejos, la posición es más pequeña y lo que arriesgas no cambia.' });
+      h += field('trd.riesgo.apal', 'Apalancamiento que me permito', { ph: 'Tu límite, o «sin apalancamiento»', ex: 'El apalancamiento multiplica ganancias y pérdidas: con él se puede perder todo lo que pongas, y rápido.' });
+      h += '<h4>Calcula el tamaño con tus datos</h4><div class="v3mp-4">' + field('trd.riesgo.calc.capital', 'Mi cuenta (€)', { mode: 'decimal', ph: 'Tu cifra' }) + field('trd.riesgo.calc.pct', 'Mi riesgo por operación (%)', { mode: 'decimal', ph: 'Tu cifra' }) + field('trd.riesgo.calc.ent', 'Entrada', { mode: 'decimal', ph: 'Precio' }) + field('trd.riesgo.calc.stop', 'Stop', { mode: 'decimal', ph: 'Precio' }) + '</div><div class="v3mp-out" data-out="riesgo" aria-live="polite">' + outRiesgo() + '</div>';
+      h += '<div class="v3mp-dato"><span class="oe-tag oe-tag-ej">EJEMPLO · Marcos, perfil ficticio</span><p>' + md('Marcos practica con una cuenta simulada de 1.000 € y en su plan escribió un 1 % por operación: arriesgaría 10 €. Si entra a 50 € con el stop en 48 €, la distancia es de 2 €, así que su tamaño sería 10 ÷ 2 = 5 unidades. **El 1 % es la cifra de un personaje inventado para el ejemplo, no una recomendación: la tuya la decides tú.**') + '</p></div>';
+      return h;
+    },
+    'trd.diario': function () {
+      var D = P.trd.diario, mn = menor();
+      var h = '<p class="v3mp-ex">' + md('**R de una operación** = resultado ÷ riesgo inicial. Compra: (salida − entrada) ÷ (entrada − stop). Venta: (entrada − salida) ÷ (stop − entrada).') + '</p>';
+      h += '<div class="v3mp-tw"><table class="v3mp-tb v3mp-dia"><thead><tr><th scope="col">Fecha</th><th scope="col">Activo</th><th scope="col">Dirección</th><th scope="col">Entrada</th><th scope="col">Stop</th><th scope="col">Salida</th><th scope="col">R</th><th scope="col">Modo</th><th scope="col">Nota</th><th scope="col"><span class="v3mp-sr">Borrar</span></th></tr></thead><tbody>' +
+        (D.length ? D.map(function (d, i) {
+          var p = 'trd.diario.' + i + '.', n = ' de la operación ' + (i + 1), r = rOf(d);
+          return '<tr><td data-l="Fecha"><input type="date" data-k="' + p + 'fecha" value="' + esc(d.fecha) + '" aria-label="Fecha' + n + '"></td><td data-l="Activo"><input type="text" data-k="' + p + 'activo" value="' + esc(d.activo) + '" aria-label="Activo' + n + '"></td>' +
+            '<td data-l="Dirección"><select data-k="' + p + 'dir" aria-label="Dirección' + n + '"><option value="larga"' + (d.dir !== 'corta' ? ' selected' : '') + '>Compra</option><option value="corta"' + (d.dir === 'corta' ? ' selected' : '') + '>Venta</option></select></td>' +
+            '<td data-l="Entrada"><input type="text" inputmode="decimal" data-k="' + p + 'ent" value="' + esc(d.ent) + '" aria-label="Entrada' + n + '"></td><td data-l="Stop"><input type="text" inputmode="decimal" data-k="' + p + 'stop" value="' + esc(d.stop) + '" aria-label="Stop' + n + '"></td><td data-l="Salida"><input type="text" inputmode="decimal" data-k="' + p + 'sal" value="' + esc(d.sal) + '" aria-label="Salida' + n + '"></td>' +
+            '<td data-l="R"><output data-out="r-' + i + '">' + (isFinite(r) ? fmt(r, 2) : '—') + '</output></td>' +
+            '<td data-l="Modo">' + (mn ? '<span class="v3mp-mut">Simulado</span>' : '<select data-k="' + p + 'modo" aria-label="Modo' + n + '"><option value="simulado"' + (d.modo !== 'real' ? ' selected' : '') + '>Simulado</option><option value="real"' + (d.modo === 'real' ? ' selected' : '') + '>Real</option></select>') + '</td>' +
+            '<td data-l="Nota"><input type="text" data-k="' + p + 'nota" value="' + esc(d.nota) + '" placeholder="Qué pasó y qué sentí" aria-label="Nota' + n + '"></td><td data-l=""><button type="button" class="v3mp-ib sm" data-mp="drow" data-t="trd.diario" data-i="' + i + '" aria-label="Borrar la operación ' + (i + 1) + '">×</button></td></tr>';
+        }).join('') : '<tr class="v3mp-empty"><td colspan="10">Aún no hay operaciones. Añade la primera cuando practiques.</td></tr>') + '</tbody></table></div><button type="button" class="v3mp-btn gh" data-mp="arow" data-t="trd.diario">+ Añadir una operación</button>';
+      h += '<h4>Mis estadísticas</h4><div class="v3mp-out" data-out="diario" aria-live="polite">' + outDiario() + '</div>';
+      h += '<p class="v3mp-ex">' + md('**Porcentaje de aciertos** = operaciones con R positivo ÷ total. **Resultado medio** = suma de R ÷ número de operaciones. **Expectativa** = % de aciertos × ganancia media − % de fallos × pérdida media (en R). **Drawdown máximo** = la mayor caída del resultado acumulado desde un máximo anterior (en R).') + '</p>';
+      return h;
+    },
+    'trd.revision': function () {
+      var h = field('trd.revision.semanal', 'Qué revisaré cada semana', { area: true, ex: 'Por ejemplo, si seguiste tus reglas en cada operación, no solo el resultado.' });
+      h += field('trd.revision.mensual', 'Qué revisaré cada mes', { area: true, ex: 'Tus estadísticas con tus datos y qué regla quieres mejorar.' });
+      h += menor() ? '<div class="v3mp-warn">' + md('**Pasar de la práctica al dinero real:** en España, por lo general, hace falta ser mayor de edad para operar con dinero real. De momento, tu plan es para practicar en simulado.') + '</div>'
+        : field('trd.revision.aReal', 'Mis criterios para pasar de la práctica al dinero real', { area: true, ex: 'Escríbelos antes de empezar, para que la decisión no dependa de una buena racha.' });
+      h += field('trd.revision.parar', 'Mis criterios para parar', { area: true, ex: 'Qué te haría dejar de operar (o volver a la práctica) aunque tengas ganas de seguir.' });
+      return h;
+    }
+  };
+  function vRev() {
+    rev = review(); var h = '<p class="v3mp-intro">' + md('Orión solo revisa **si tu plan está completo** y **si sus partes encajan entre sí**. No juzga si tu estrategia es buena, no predice resultados y no te dice qué cambiar en tu inversión.') + '</p>';
+    function list(arr, cls, title) {
+      if (!arr.length) return '';
+      return '<section class="v3mp-rv ' + cls + '"><h3>' + title + ' <span>' + arr.length + '</span></h3><ul>' + arr.map(function (x) {
+        var go = x.ap ? '<button type="button" class="v3mp-lnk" data-mp="ap" data-id="' + x.ap + '">Ir a «' + esc(APB[x.ap].n) + '»</button>' : x.sec ? '<button type="button" class="v3mp-lnk" data-mp="go" data-id="' + x.sec + '">' + (x.sec === 'test' ? 'Hacer el test' : 'Ir al sector') + '</button>' : '';
+        return '<li><p>' + md(x.t) + '</p>' + (x.f && x.f.length ? fuentes(x.f) : '') + go + '</li>';
+      }).join('') + '</ul></section>';
+    }
+    var body = list(rev.cohe, 'cohe', 'Revisa la coherencia') + list(rev.falta, 'falta', 'Falta por completar') + list(rev.saber, 'saber', 'Te falta informarte de');
+    if (!body) body = '<p class="v3mp-okbig">' + md('Tu plan está completo y sus partes encajan entre sí. Recuerda revisarlo en la fecha que fijaste.') + '</p>';
+    return h + body + '<div class="v3mp-foot"><button type="button" class="v3mp-btn gh" data-mp="mapa">‹ Volver a Mi plan</button></div>';
+  }
+
+  /* ---------------- Exportar ---------------- */
+  function rowsExport() {
+    var R = [], o = P.inv, t = P.trd;
+    function add(pl, ap, campo, val) { val = txt(val); if (val) R.push([pl, ap, campo, val]); }
+    var I = 'Inversión', T = 'Trading';
+    if (P.quiere.inv) {
+      add(I, 'Objetivo y plazo', 'Tipo', lab(OBJ, o.objetivo.tipo)); add(I, 'Objetivo y plazo', 'Mi objetivo', o.objetivo.texto); add(I, 'Objetivo y plazo', 'Plazo', lab(PLAZOS, o.objetivo.plazo)); add(I, 'Objetivo y plazo', 'Fecha', o.objetivo.fecha); add(I, 'Objetivo y plazo', 'Cantidad', o.objetivo.cuantia);
+      o.pasos.forEach(function (p, i) { add(I, 'Orden de pasos', 'Paso ' + (i + 1) + (p.hecho ? ' (hecho)' : ''), p.t); });
+      METODOS.forEach(function (m) { if (o.ahorro.metodos[m.id]) add(I, 'Cuándo y cómo ahorrar', 'Método', m.n); }); add(I, 'Cuándo y cómo ahorrar', 'Otro método', o.ahorro.otro);
+      o.ahorro.filas.forEach(function (f, i) { add(I, 'Cuándo y cómo ahorrar', 'Mes ' + (i + 1), [f.mes, f.dia ? 'día ' + f.dia : '', f.importe ? f.importe + ' €' : '', f.donde, f.hecho ? 'hecho' : ''].filter(Boolean).join(' · ')); });
+      ESTR.forEach(function (s) { var m = o.estr.marcas[s.id]; if (m) add(I, 'Estrategias de inversión', s.n, m === 'usar' ? 'La quiero usar' : 'La quiero estudiar'); }); add(I, 'Estrategias de inversión', 'Por qué', o.estr.porque);
+      o.cartera.filas.forEach(function (f, i) { if (f.tipo || txt(f.nombre) || txt(f.importe) || txt(f.pct)) add(I, 'Mi cartera', 'Fila ' + (i + 1), [CARTB[f.tipo] ? CARTB[f.tipo].n : '', txt(f.nombre), txt(f.importe) ? txt(f.importe) + ' € ahora' : '', txt(f.pct) ? txt(f.pct) + ' % que quiero' : ''].filter(Boolean).join(' · ')); });
+      add(I, 'Mi cartera', 'Notas', o.cartera.notas);
+      add(I, 'Revisión', 'Cada cuánto', lab([['mes', 'Cada mes'], ['trimestre', 'Cada 3 meses'], ['semestre', 'Cada 6 meses'], ['anio', 'Cada año'], ['otra', 'Otra frecuencia']], o.revision.cada)); add(I, 'Revisión', 'Próxima revisión', o.revision.proxima);
+      o.revision.criterios.forEach(function (c, i) { add(I, 'Revisión', 'Criterio ' + (i + 1), c.t); });
+    }
+    if (P.quiere.trd) {
+      INFO.forEach(function (i) { add(T, 'Información previa', i.n, t.info[i.id] ? 'Informado' : 'Pendiente'); });
+      t.psico.reglas.forEach(function (r, i) { if (txt(r.si) || txt(r.hago)) add(T, 'Psicotrading', 'Regla ' + (i + 1), 'Si ' + txt(r.si) + ' → ' + txt(r.hago)); });
+      add(T, 'Psicotrading', 'Rutina', t.psico.rutina); add(T, 'Psicotrading', 'Límites', t.psico.limites); add(T, 'Psicotrading', 'Diario emocional', t.psico.diario); add(T, 'Psicotrading', 'Tras una racha mala', t.psico.racha);
+      var k = t.tecnico; add(T, 'Plan técnico', 'Mercado', k.mercado); add(T, 'Plan técnico', 'Activo', k.activo); add(T, 'Plan técnico', 'Marco temporal', lab(MARCOS, k.marco)); add(T, 'Plan técnico', 'Enfoque', k.enfoque === 'otro' ? k.enfoqueOtro : lab(ENFOQUES, k.enfoque));
+      add(T, 'Plan técnico', 'Entrada', k.entrada); add(T, 'Plan técnico', 'Salida si sale mal', k.salidaMal); add(T, 'Plan técnico', 'Salida si sale bien', k.salidaBien); add(T, 'Plan técnico', 'Horario', k.horario);
+      var r = t.riesgo; add(T, 'Gestión del riesgo', 'Riesgo por operación', r.porOp); add(T, 'Gestión del riesgo', 'Pérdida máxima diaria', r.diaria); add(T, 'Gestión del riesgo', 'Pérdida máxima semanal', r.semanal);
+      add(T, 'Gestión del riesgo', 'Tamaño de posición', lab([['fijo', 'Riesgo fijo por operación'], ['tamano', 'Tamaño fijo'], ['otro', 'Otro']], r.metodo)); add(T, 'Gestión del riesgo', 'Beneficio/riesgo mínimo', r.br); add(T, 'Gestión del riesgo', 'Apalancamiento permitido', r.apal);
+      t.diario.forEach(function (d, i) { var rr = rOf(d); add(T, 'Operativa y registro', 'Operación ' + (i + 1), [d.fecha, d.activo, d.dir === 'corta' ? 'venta' : 'compra', 'entrada ' + txt(d.ent), 'stop ' + txt(d.stop), 'salida ' + txt(d.sal), isFinite(rr) ? fmt(rr, 2) + ' R' : 'R sin calcular', menor() ? 'simulado' : (d.modo || 'simulado'), d.nota].filter(Boolean).join(' · ')); });
+      var s = stats(); if (s) add(T, 'Operativa y registro', 'Estadísticas (con tus datos, no es una predicción)', 'aciertos ' + fmt(s.pw * 100, 1) + ' % · medio ' + fmt(s.media, 2) + ' R · expectativa ' + fmt(s.exp, 2) + ' R · drawdown ' + fmt(s.dd, 2) + ' R');
+      var v = t.revision; add(T, 'Revisión y mejora', 'Cada semana', v.semanal); add(T, 'Revisión y mejora', 'Cada mes', v.mensual); if (!menor()) add(T, 'Revisión y mejora', 'Pasar a dinero real', v.aReal); add(T, 'Revisión y mejora', 'Parar', v.parar);
+    }
+    Object.keys(P.lineas).forEach(function (k) { var a = APB[k.replace('_', '.')]; if (!a || !P.quiere[a.pl]) return; P.lineas[k].forEach(function (l, i) { add(a.pl === 'inv' ? I : T, a.n, 'Mi línea ' + (i + 1), l.t); }); });
+    return R;
+  }
+  function exportText() {
+    var R = rowsExport(), d = new Date(), out = ['MI PLAN · ValidLance · Galaxia de Orión', 'Fecha: ' + d.toLocaleDateString('es-ES'), 'Plan escrito por ti. Orión solo explica y revisa: no rellena cifras ni elige por ti.', ''];
+    var pl = '', ap = '';
+    R.forEach(function (r) { if (r[0] !== pl) { pl = r[0]; ap = ''; out.push('', '== PLAN DE ' + pl.toUpperCase() + ' =='); } if (r[1] !== ap) { ap = r[1]; out.push('', ap); } out.push('- ' + r[2] + ': ' + r[3]); });
+    if (!R.length) out.push('(Tu plan aún está vacío.)');
+    out.push('', PIE()); return out.join('\n');
+  }
+  function exportCSV() { var q = function (s) { return '"' + String(s).replace(/"/g, '""') + '"'; }; return ['Plan;Apartado;Campo;Valor'].concat(rowsExport().map(function (r) { return r.map(q).join(';'); })).concat([q('Nota') + ';;;' + q(PIE())]).join('\r\n'); }
+  function download(name, data, type) {
+    try { var b = new Blob([data], { type: type }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 800); status('Descargado: ' + name); } catch (e) { status('No se ha podido descargar.'); }
+  }
+  function copy() {
+    var t = exportText(), done = function () { status('Plan copiado. Puedes pegarlo donde quieras.'); }, fb = function () { try { var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; root.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); } catch (e) { status('No se ha podido copiar.'); } };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fb); else fb(); } catch (e) { fb(); }
+  }
+
+  /* ---------------- Eventos ---------------- */
+  function onInput(e) {
+    var el = e.target, k = el && el.getAttribute && el.getAttribute('data-k'); if (!k) return;
+    var v = el.type === 'checkbox' ? el.checked : el.value;
+    setP(P, k, v); save();
+    if (e.type === 'change' && (el.tagName === 'SELECT' || el.type === 'checkbox')) {
+      var rr = /^inv\.pasos\.\d+\.hecho$|^trd\.info\.|^trd\.tecnico\.enfoque$|^inv\.ahorro\.metodos\./.test(k);
+      if (rr) { var sel = el.id ? '#' + el.id : '[data-k="' + k + '"]'; render(sel); return; }
+    }
+    refresh();
+  }
+  function refresh() {
+    if (!root) return;
+    // Solo se redibuja si el resultado cambia: así un toque que llega justo tras escribir no cae sobre un elemento sustituido.
+    function put(sel, html) { var o = root.querySelector(sel); if (!o || o.__h === html) return; var dt = o.querySelector('details'), op = !!(dt && dt.open); o.innerHTML = html; o.__h = html; if (op) { dt = o.querySelector('details'); if (dt) dt.open = true; } }
+    put('[data-out="ahorro"]', outAhorro()); put('[data-out="cartera"]', outCartera()); put('[data-out="riesgo"]', outRiesgo()); put('[data-out="diario"]', outDiario());
+    P.trd.diario.forEach(function (d, i) { var x = root.querySelector('[data-out="r-' + i + '"]'); if (x) { var r = rOf(d); x.textContent = isFinite(r) ? fmt(r, 2) : '—'; } });
+    if (view === 'ap' && APB[cur]) { var pr = prog(cur), pp = root.querySelector('.v3mp-prog b'), bar = root.querySelector('.v3mp-aph .v3mp-bar i'); if (pp) pp.textContent = pr.d + ' de ' + pr.n; if (bar) bar.style.width = Math.round(pr.p * 100) + '%'; var sv = root.querySelector('.v3mp-aph svg'); if (sv) sv.outerHTML = constel(APB[cur], pr); }
+    var pc = root.querySelector('.v3mp-pct'); if (pc) { var t = total(); pc.style.setProperty('--p', t); pc.querySelector('b').textContent = t; pc.setAttribute('aria-label', 'Plan completado al ' + t + ' %'); }
+  }
+  function newRow(path) {
+    if (path === 'inv.ahorro.filas') { var F2 = P.inv.ahorro.filas, last = F2.length ? F2[F2.length - 1].mes : '', m = /^(\d{4})-(\d{2})$/.exec(last), d = new Date(), y = d.getFullYear(), mo = d.getMonth() + 1; if (m) { y = +m[1]; mo = +m[2] + 1; if (mo > 12) { mo = 1; y++; } } return { mes: y + '-' + ('0' + mo).slice(-2), dia: '', importe: '', donde: '', hecho: false }; }
+    if (path === 'inv.cartera.filas') return { tipo: '', nombre: '', importe: '', pct: '' };
+    if (path === 'trd.psico.reglas') return { si: '', hago: '' };
+    if (path === 'trd.diario') return { fecha: '', activo: '', dir: 'larga', ent: '', stop: '', sal: '', modo: 'simulado', nota: '' };
+    return { t: '' };
+  }
+  function onClick(e) {
+    var b = e.target.closest && e.target.closest('[data-mp]'); if (!b || !root.contains(b)) return;
+    var a = b.getAttribute('data-mp'), id = b.getAttribute('data-id'), i = +b.getAttribute('data-i'), t = b.getAttribute('data-t');
+    if (a === 'close') return close();
+    if (a === 'mapa') { view = 'mapa'; render('top'); return; }
+    if (a === 'ap') { openAp(id); return; }
+    if (a === 'want') { P.quiere[id] = !P.quiere[id]; save(true); render('[data-mp="want"][data-id="' + id + '"]'); return; }
+    if (a === 'set') { var k = b.getAttribute('data-k'), v = b.getAttribute('data-v'); setP(P, k, getP(P, k) === v && /objetivo\./.test(k) ? '' : v); save(); render('[data-k="' + k + '"][data-v="' + v + '"]'); return; }
+    if (a === 'up' || a === 'down') { var L = P.inv.pasos, j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= L.length) return; var x = L[i]; L[i] = L[j]; L[j] = x; save(); render('[data-mp="' + a + '"][data-i="' + j + '"]'); status('Paso movido a la posición ' + (j + 1)); return; }
+    if (a === 'apaso') { P.inv.pasos.push({ id: 'mio' + Date.now().toString(36), t: '', hecho: false }); save(); render('[data-k="inv.pasos.' + (P.inv.pasos.length - 1) + '.t"]'); return; }
+    if (a === 'dpaso') { P.inv.pasos.splice(i, 1); save(); render('[data-mp="apaso"]'); status('Paso borrado'); return; }
+    if (a === 'arow') { var arr = getP(P, t); if (!Array.isArray(arr)) { arr = []; setP(P, t, arr); } arr.push(newRow(t)); save(); render('[data-k^="' + t + '.' + (arr.length - 1) + '."]'); status('Fila añadida'); return; }
+    if (a === 'drow') { var arr2 = getP(P, t); if (Array.isArray(arr2)) arr2.splice(i, 1); save(); render('[data-mp="arow"][data-t="' + t + '"]'); status('Fila borrada'); return; }
+    if (a === 'aline') { lineas(id).push({ t: '' }); save(); render('[data-k="lineas.' + lk(id) + '.' + (lineas(id).length - 1) + '.t"]'); return; }
+    if (a === 'dline') { lineas(id).splice(i, 1); save(); render('[data-mp="aline"][data-id="' + id + '"]'); status('Línea borrada'); return; }
+    if (a === 'revisar') { view = 'rev'; render('top'); return; }
+    if (a === 'copiar') return copy();
+    if (a === 'txt') return download('mi-plan.txt', '﻿' + exportText(), 'text/plain;charset=utf-8');
+    if (a === 'csv') return download('mi-plan.csv', '﻿' + exportCSV(), 'text/csv;charset=utf-8');
+    if (a === 'go') return goSector(id);
+    if (a === 'ask') { var ap = APB[id]; return toChat('Sobre «' + ap.n + '» de mi plan: ', false, ap); }
+    if (a === 'askq') return toChat(b.getAttribute('data-q'), true, APB[cur]);
+  }
+  function focusables() { return Array.prototype.filter.call(root.querySelectorAll('button:not([disabled]),input,select,textarea,a[href]'), function (x) { return x.offsetParent !== null || x === document.activeElement; }); }
+  function onKey(e) {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (view !== 'mapa') { view = 'mapa'; render('top'); } else close(); return; }
+    if (e.key === 'Tab') { var f = focusables(); if (!f.length) return; var first = f[0], last = f[f.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
+  }
+  function vvFit() { if (!root) return; var vv = window.visualViewport; if (!vv) return; root.style.height = Math.round(vv.height) + 'px'; root.style.top = Math.round(vv.offsetTop) + 'px'; }
+  function open(apId) {
+    lastFocus = document.activeElement; ensureRoot(); hideBack();
+    view = apId && APB[apId] ? 'ap' : 'mapa'; cur = apId && APB[apId] ? apId : cur;
+    if (view === 'ap') { P.ultimo = cur; }
+    root.classList.add('on'); document.documentElement.classList.add('v3mp-open'); render('top');   // visible antes de enfocar el título
+    vvFit(); if (window.visualViewport && !open.__vv) { open.__vv = 1; visualViewport.addEventListener('resize', vvFit); visualViewport.addEventListener('scroll', vvFit); }
+    try { LV.orionGalaxy && LV.orionGalaxy.talk && LV.orionGalaxy.talk(); } catch (e) {}
+  }
+  function openAp(id) { if (!APB[id]) return; if (!root || !root.classList.contains('on')) return open(id); view = 'ap'; cur = id; P.ultimo = id; save(); render('top'); }
+  function close() {
+    if (!root || !root.classList.contains('on')) return; root.classList.remove('on'); document.documentElement.classList.remove('v3mp-open');
+    var to = lastFocus && lastFocus.isConnected && !root.contains(lastFocus) ? lastFocus : document.getElementById('v3mp-pl'); try { to && to.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function isOpen() { return !!(root && root.classList.contains('on')); }
+
+  /* ---------------- Ir a un sector, preguntar a Orión y volver ---------------- */
+  var SECT_TAB = { plan: 'plan', trading: 'ts', mercado: 'mkt', noticias: 'news', psico: 'ps' };
+  function goSector(id) {
+    close();
+    if (id === 'test') return send('Repetir el test');
+    var btn = Array.prototype.find.call(document.querySelectorAll('#og-mods .og-mod'), function (x) { return sectOf(x) === id; });
+    showBack(cur);
+    if (btn) btn.click(); else if (id === 'riesgo') send('¿Cómo funciona la gestión del riesgo?');
+  }
+  function send(q) { return toChat(q, true, null); }
+  function toChat(q, sendNow, ap) {
+    close(); if (ap) showBack(ap.id);
+    var go = function () { var inp = document.getElementById('op-in'); if (!inp) return false; inp.value = q; inp.dispatchEvent(new Event('input', { bubbles: true })); try { inp.focus(); inp.setSelectionRange(q.length, q.length); } catch (e) {} if (sendNow) { var f = document.getElementById('op-form'); if (f) { if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); } } return true; };
+    if (!go()) { try { LV.orionGalaxy && LV.orionGalaxy.talk && LV.orionGalaxy.talk(); } catch (e) {} setTimeout(go, 500); }
+  }
+  var backEl = null, backT = 0;
+  function showBack(apId) {
+    var a = APB[apId]; if (!backEl) { backEl = document.createElement('button'); backEl.type = 'button'; backEl.className = 'v3mp-back'; backEl.addEventListener('click', function () { var id = backEl.getAttribute('data-id'); hideBack(); open(id || null); }); }
+    backEl.setAttribute('data-id', a ? a.id : ''); backEl.textContent = '‹ Volver a Mi plan' + (a ? ' · ' + a.n : '');
+    var v = document.getElementById('v-orion'); (v || document.body).appendChild(backEl); backEl.hidden = false;
+    clearTimeout(backT); backT = setTimeout(hideBack, 180000);
+  }
+  function hideBack() { if (backEl) backEl.hidden = true; }
+
+  /* ---------------- Planeta «Mi plan» en la galaxia y sectores vistos ---------------- */
+  function sectOf(b) { var t = norm(b.textContent); return /tipos de inversion/.test(t) ? 'plan' : /estilos/.test(t) ? 'trading' : /gestion del riesgo/.test(t) ? 'riesgo' : /^mercados|mercados/.test(t) ? 'mercado' : /noticias/.test(t) ? 'noticias' : /psico/.test(t) ? 'psico' : null; }
+  function seen(id) { if (!id || P.vistos[id]) return; P.vistos[id] = Date.now(); save(); }
+  document.addEventListener('click', function (e) {
+    var m = e.target.closest && e.target.closest('#og-mods .og-mod,[data-act="od-open"],[data-act="od-tab"]'); if (!m) return;
+    if (m.classList.contains('og-mod')) seen(sectOf(m));
+    else { var tab = m.getAttribute('data-tab') || m.getAttribute('data-t'); for (var k in SECT_TAB) if (SECT_TAB[k] === tab) seen(k); }
+  }, true);
+  var plEl = null;
+  function planet() {
+    var nav = document.getElementById('og-mods'); if (!nav) return;
+    if (!plEl) {
+      plEl = document.createElement('button'); plEl.type = 'button'; plEl.id = 'v3mp-pl'; plEl.className = 'v3mp-pl';
+      plEl.innerHTML = '<i class="v3mp-plo" aria-hidden="true"><i></i></i><span><b>Mi plan</b><small></small></span>';
+      plEl.addEventListener('click', function () { open(null); });
+    }
+    var t = total(), on = activos().length, pv = String(on ? t : 0); if (plEl.__p !== pv) { plEl.__p = pv; plEl.style.setProperty('--p', pv); }
+    var sm = plEl.querySelector('small'), lbl = on ? t + ' % completado' : 'Organízalo tú'; if (sm.textContent !== lbl) sm.textContent = lbl;
+    plEl.setAttribute('aria-label', 'Mi plan: ' + lbl);
+    dockChip(lbl);
+    var mods = nav.querySelectorAll('.og-mod'), orbit = mods.length && mods[0].style.left !== '';
+    if (plEl.parentNode !== nav) nav.appendChild(plEl);
+    if (!orbit) {
+      if (nav.firstChild !== plEl) nav.insertBefore(plEl, nav.firstChild);
+      plEl.classList.remove('orb'); plEl.style.left = plEl.style.top = '';
+      return;
+    }
+    plEl.classList.add('orb');
+    var av = document.getElementById('og-av'); if (!av) return; var ar = av.getBoundingClientRect(), cxp = ar.left + ar.width / 2;
+    var left = Array.prototype.map.call(mods, function (m) { return m.getBoundingClientRect(); }).filter(function (r) { return r.width && r.left + r.width / 2 < cxp; }).sort(function (a, b) { return a.top - b.top; });
+    if (left.length < 2) return;
+    var g0 = left[0], g1 = left[1], par = (plEl.offsetParent || nav).getBoundingClientRect(), w = plEl.offsetWidth, h = plEl.offsetHeight;
+    var right = g0.right + 2.8 * (g0.right - g1.right), top = g0.top - Math.max(36, 0.81 * (g1.top - g0.top));
+    var x = Math.round(right - w - par.left), y = Math.round(top - par.top);
+    if (plEl.style.left !== x + 'px') plEl.style.left = x + 'px'; if (plEl.style.top !== y + 'px') plEl.style.top = y + 'px';
+  }
+  // Con el chat abierto en pantallas anchas, la barra de módulos de Orión va en la cabecera del chat:
+  // ahí también hay un acceso a «Mi plan» (en móvil ya está el planeta, así que se oculta por CSS).
+  var chipEl = null;
+  function dockChip(lbl) {
+    var bar = document.querySelector('#v-orion .v3-bar'); if (!bar) return;
+    if (!chipEl) {
+      chipEl = document.createElement('button'); chipEl.type = 'button'; chipEl.className = 'v3-mod v3mp-mod'; chipEl.style.setProperty('--mc', '120,240,220');
+      chipEl.innerHTML = '<i aria-hidden="true"></i><span><b>Mi plan</b><small></small></span>';
+      chipEl.addEventListener('click', function () { open(null); });
+    }
+    if (bar.firstChild !== chipEl) bar.insertBefore(chipEl, bar.firstChild);
+    if (!bar.classList.contains('v3mp-in')) bar.classList.add('v3mp-in');
+    var sm = chipEl.querySelector('small'); if (sm.textContent !== lbl) sm.textContent = lbl;
+    chipEl.setAttribute('aria-label', 'Mi plan: ' + lbl);
+  }
+  var pT = 0; function soon() { clearTimeout(pT); pT = setTimeout(planet, 120); }
+
+  /* ---------------- Chat: líneas con confirmación y peticiones de «hazlo tú» ---------------- */
+  function apByName(s) { var n = norm(s); for (var i = 0; i < AP.length; i++) if (norm(AP[i].n) === n) return AP[i]; return null; }
+  function target(n) {
+    // Primero, el destino que la persona nombra antes de los dos puntos («añade a mi cartera: …»).
+    var head = n.split(':')[0], hit = AP.filter(function (a) { return a.id !== 'inv.saber' && head.indexOf(norm(a.n)) >= 0; }).sort(function (x, y) { return y.n.length - x.n.length; })[0];
+    if (hit) return hit.id;
+    if (/\bcartera\b/.test(head)) return 'inv.cartera';
+    if (/\bpaso\b/.test(n)) return 'inv.pasos';
+    if (/(si pierdo|regla|emocion|racha|psico|rutina)/.test(n)) return 'trd.psico';
+    if (/(stop|condicion de entrada|condiciones de entrada|salgo|salida|horario|marco temporal|grafico)/.test(n)) return 'trd.tecnico';
+    if (/(riesgo|perdida maxima|apalanca|tamano de posicion)/.test(n)) return 'trd.riesgo';
+    if (/(practica|dinero real|parar|cada semana|semanal)/.test(n) && P.quiere.trd) return 'trd.revision';
+    if (/(revis|criterio|replante)/.test(n)) return 'inv.revision';
+    if (/(cartera|repart|mezcla|proporcion)/.test(n)) return 'inv.cartera';
+    if (/(ahorr|aport|apart|cada mes|el dia \d|nomina|cobro|mensual|transferencia)/.test(n)) return 'inv.ahorro';
+    if (/(objetivo|meta|plazo)/.test(n)) return 'inv.objetivo';
+    if (/estrategia/.test(n)) return 'inv.estr';
+    return APB[P.ultimo] && P.ultimo !== 'inv.saber' ? P.ultimo : 'inv.pasos';
+  }
+  function confirmar(title, detail) {
+    if (LV.v3confirm) return LV.v3confirm(title, detail);
+    return Promise.resolve(window.confirm(title + '\n\n' + detail));
+  }
+  function reply(text, qr, steps, cb) {
+    var tr = (steps || ['Observo: hablas de tu plan', 'Actúo: uso el sector «Mi plan»', 'Evalúo: sin cifras ni elecciones por ti']).map(function (s) { return { t: s, s: 'ok' }; });
+    try { cb && cb.step && cb.step(tr); } catch (e) {}
+    return { t: text, qr: qr || [], who: 'trade', id: 'v3-plan', via: 'Orión · Mi plan', tr: tr, run: 'v3mp' + Date.now().toString(36) };
+  }
+  var QA = { l: 'Abrir Mi plan', q: 'Abrir Mi plan' };
+  function qOpen(ap) { return { l: 'Abrir «' + APB[ap].n + '»', q: 'Abrir Mi plan › ' + APB[ap].n }; }
+  function explain(a) {
+    var x = a.ex + '\n\nEscríbelo en **Mi plan › ' + a.n + '**: los datos y las elecciones son tuyos.';
+    if (a.id === 'trd.info') x += '\n\nPuntos de la lista: ' + INFO.map(function (i) { return i.n.toLowerCase(); }).join(', ') + '.';
+    if (a.id === 'inv.estr') x += '\n\nFichas sin orden de preferencia: ' + ESTR.map(function (s) { return s.n.toLowerCase(); }).join(', ') + '.';
+    if (a.f && a.f.length) x += '\n\nFuente: ' + fuentesTxt(a.f) + '.';
+    return '## ' + a.n + '\n\n' + x;
+  }
+  async function chat(text, cb) {
+    var n = norm(text), m;
+    if ((m = /^abrir mi plan(?: › (.+))?$/.exec(n)) || /^(abre|abrir|ver|ensename|muestrame) (el sector )?mi plan$/.test(n)) {
+      var ap = m && m[1] ? apByName(m[1]) : null; if (ap) { P.quiere[ap.pl] = true; save(true); }
+      setTimeout(function () { open(ap ? ap.id : null); }, 250);
+      return reply('Te abro **Mi plan' + (ap ? ' › ' + ap.n : '') + '**. Lo que escribas allí es tuyo y se guarda solo en este navegador.', [], ['Observo: quieres abrir tu plan', 'Actúo: abro el sector «Mi plan»'], cb);
+    }
+    if ((m = /^sobre «(.+)» de mi plan:?\s*$/i.exec(text.trim()))) { var a2 = apByName(m[1]); if (a2) return reply(explain(a2), [qOpen(a2.id)], ['Observo: preguntas por un apartado de tu plan', 'Actúo: te explico el apartado', 'Evalúo: sin rellenarlo por ti'], cb); }
+    // Solo si la frase dice qué se añade («una línea», «un paso», «una regla»…) o dónde («a mi plan», «al plan»).
+    // «Apunta operación: +1R… seguí el plan» es para el diario de app.js y no entra aquí.
+    var objeto = /^(anade|agrega|apunta|anota|incluye|pon|mete|escribe)( me)? (una |otra |un |otro |esta |este |la |el )?(nueva |nuevo )?(linea|paso|regla|criterio|fila)\b/.test(n);
+    var destino = /\b(a|en|de) mi plan\b|\bal plan\b|\ben el plan\b/.test(n);
+    if (/^(anade|agrega|apunta|anota|incluye|pon|mete|escribe)\b/.test(n) && (objeto || destino)) {
+      var raw = text.replace(/^\s*\S+\s+/, ''), c = raw.indexOf(':'), cont = c >= 0 ? raw.slice(c + 1) : raw.replace(/^(una |otra |la |esta )?(linea|línea|nota|regla|fila|paso|criterio)( nueva)?( a mi plan| en mi plan| al plan)?( que diga| que ponga| diciendo)?\s*/i, '');
+      cont = txt(cont).replace(/^["«“']|["»”']$/g, '').trim();
+      if (!cont || cont.length < 3) return reply('¿Qué línea quieres añadir? Escríbemela así: «añade una línea: aportar el día 1 de cada mes». La guardo en tu plan cuando me confirmes.', [QA], null, cb);
+      var tg = target(norm(text)), a3 = APB[tg];
+      var ok = false; try { ok = await confirmar('¿Añado esta línea a tu plan?', '«' + cont.slice(0, 200) + '» → Mi plan › ' + a3.n + '. Es un dato tuyo, no de Orión. Se guarda solo en este navegador.'); } catch (e) { ok = false; }
+      if (!ok) return reply('No la he guardado. Si quieres, dime en qué apartado la pongo o escríbela tú en **Mi plan**.', [QA], ['Observo: quieres añadir una línea', 'Actúo: te pido confirmación', 'Evalúo: no confirmada, no guardo nada'], cb);
+      P.quiere[a3.pl] = true;
+      if (tg === 'inv.pasos') P.inv.pasos.push({ id: 'mio' + Date.now().toString(36), t: cont, hecho: false }); else lineas(tg).push({ t: cont, chat: Date.now() });
+      save(true);
+      return reply('Hecho: he añadido tu línea en **Mi plan › ' + a3.n + '**. Es tuya: puedes editarla o borrarla cuando quieras.', [qOpen(tg)], ['Observo: quieres añadir una línea a tu plan', 'Actúo: te pido confirmación y la guardo', 'Evalúo: el dato es tuyo, Orión no lo cambia'], cb);
+    }
+    if (/\b(plan perfecto|plan ideal|plan a medida)\b|\b(hazme|haz|rellena|rellename|completa|completame|escribe|escribeme|prepara|preparame|disena|disename)( tu)? (el|un|mi) plan\b|\bme (haces|rellenas|preparas|escribes) (el|un|mi) plan\b|\b(rellena|completa|haz)(melo|mela|lo|la) (tu|tu mismo|por mi)\b|\brellen[ae]melo\b|\bcompletamelo\b/.test(n)) {
+      return reply('## Tu plan lo escribes tú\n\nNo existe un plan perfecto que sirva a todo el mundo, y no voy a rellenarlo por ti: los importes, los porcentajes y las elecciones tienen que ser tuyos. Lo que sí hago en **Mi plan**:\n\n- Te **explico cada apartado** y qué significa.\n- Te **aviso de qué informarte** antes de empezar.\n- **Reviso** que esté completo y que sus partes encajen entre sí, con el botón «Revisar mi plan».', [QA, { l: 'Revisar mi plan', q: 'Revisa mi plan' }], ['Observo: me pides que haga tu plan', 'Actúo: te enseño el método', 'Evalúo: sin cifras ni elecciones por ti'], cb);
+    }
+    if (/\bcuanto (debo|deberia|tengo que|hay que|me conviene|puedo)? ?(ahorrar|aportar|apartar|guardar)\b|\bcuanto (ahorro|aporto|aparto|guardo)\b/.test(n)) {
+      return reply('## Esa cifra la decides tú\n\nNo te voy a decir cuánto ahorrar: depende de tu situación completa y no es mi papel. Te enseño **el método** para decidirlo:\n\n1. **Anota tus ingresos y tus gastos fijos** de un mes normal.\n2. **Revisa tus deudas** y el concepto de **colchón de emergencia** (Finanzas para todos habla de 3 a 6 meses de gastos básicos).\n3. **Si tienes un objetivo con cantidad y fecha**, divide la cantidad entre los meses que faltan: la calculadora de tu plan lo hace con tus números.\n4. **Escribe tu importe** en **Mi plan › Cuándo y cómo ahorrar** y revísalo cuando cambie tu situación.', [qOpen('inv.ahorro'), { l: '¿Qué es un colchón de emergencia?', q: '¿Qué es un colchón de emergencia?' }], ['Observo: preguntas cuánto ahorrar', 'Actúo: te enseño el método para decidirlo', 'Evalúo: sin darte una cifra'], cb);
+    }
+    if (/\b(que|cual|cuales) (es la |son las )?(estrategia|estrategias) (me conviene|me convienen|elijo|uso|deberia|debo|es mejor|son mejores|me recomiendas)\b|\b(la )?mejor estrategia\b|\bque estrategia (me va|me iria|encaja)/.test(n)) {
+      var tr2 = /(trading|operar|tradear)/.test(n);
+      return reply('## No elijo la estrategia por ti\n\nNo hay una estrategia mejor para todo el mundo y no conozco tu situación. ' + (tr2 ? 'En **Mi plan › Plan técnico** eliges tu enfoque entre los que Orión enseña con casos simulados, y puedes preguntarme por cada uno.' : 'En **Mi plan › Estrategias de inversión** tienes fichas para comparar, sin orden de preferencia: cómo funciona cada una, qué supone, el esfuerzo que exige y sus riesgos.') + '\n\n**Método:** compáralas con tu objetivo, tu plazo y el tiempo que puedes dedicar; marca la que quieres estudiar y escribe por qué. Después, «Revisar mi plan» te dirá si encaja con el resto de tu plan.', [qOpen(tr2 ? 'trd.tecnico' : 'inv.estr')], ['Observo: preguntas qué estrategia elegir', 'Actúo: te enseño cómo compararlas', 'Evalúo: sin elegir por ti'], cb);
+    }
+    if (/\bque (porcentaje|%|riesgo) (arriesgo|pongo|uso|me pongo|deberia arriesgar|debo arriesgar|arriesgar)\b|\b(porcentaje|riesgo) (debo|deberia|tengo que) (arriesgar|poner|usar)\b|\bque porcentaje de riesgo\b/.test(n)) {
+      return reply('## Ese porcentaje lo decides tú\n\nNo te voy a dar un porcentaje. Te enseño **cómo se decide**:\n\n1. Piensa en una **racha mala** de varias operaciones seguidas en contra: ¿cuánto podrías perder sin que afecte a tu vida ni a tus decisiones?\n2. Fija también tu **pérdida máxima diaria y semanal**, para que una racha mala tenga tope.\n3. Con tu riesgo por operación y la distancia a tu stop, el **tamaño de posición** sale solo: la calculadora de tu plan lo hace con tus datos.\n4. Escríbelo en **Mi plan › Gestión del riesgo**. Recuerda: con apalancamiento se puede perder todo lo que pongas.', [qOpen('trd.riesgo'), { l: '¿Qué es el tamaño de posición?', q: 'Explícame el tamaño de posición' }], ['Observo: preguntas cuánto arriesgar', 'Actúo: te enseño cómo se decide', 'Evalúo: sin darte un porcentaje'], cb);
+    }
+    if (/\b(revisa|revisame|comprueba|repasa)\b.*\bmi plan\b|\bcomo va mi plan\b|\besta completo mi plan\b/.test(n)) {
+      var R = review(), L = [];
+      if (R.cohe.length) L.push('**Revisa la coherencia (' + R.cohe.length + '):**\n' + R.cohe.slice(0, 4).map(function (x) { return '- ' + x.t; }).join('\n'));
+      if (R.falta.length) L.push('**Falta por completar (' + R.falta.length + '):**\n' + R.falta.slice(0, 5).map(function (x) { return '- ' + x.t; }).join('\n'));
+      if (R.saber.length) L.push('**Te falta informarte de (' + R.saber.length + '):**\n' + R.saber.slice(0, 4).map(function (x) { return '- ' + x.t; }).join('\n'));
+      if (!L.length) L.push('Tu plan está completo y sus partes encajan entre sí.');
+      return reply('## Revisión de tu plan\n\n' + L.join('\n\n') + '\n\nSolo reviso si está completo y si sus partes encajan. No juzgo si tu estrategia es buena ni predigo resultados.', [QA], ['Observo: quieres revisar tu plan', 'Actúo: compruebo apartados vacíos e incoherencias', 'Evalúo: sin opinar sobre tu inversión'], cb);
+    }
+    return null;
+  }
+  function wireAgent() {
+    var A = LV.orionAgent; if (!A || !A.run || A.__v3plan) return true;
+    if (!A.__v3core && wireAgent.n++ < 80) return false;   // espera a la última capa de v3; la capa educativa se pone siempre encima
+    A.__v3plan = 1; var inner = A.run;
+    A.run = async function (text, cb, opts) {
+      if (typeof text === 'string' && !(opts && opts.resume)) {
+        if (/gestion del riesgo/.test(norm(text))) seen('riesgo');
+        var r = null; try { r = await chat(text, cb); } catch (e) { r = null; }
+        if (r) { try { LV.orionMemory && LV.orionMemory.storeTurn && LV.orionMemory.storeTurn(text, r.t, {}).catch(function () {}); } catch (e) {} return r; }
+      }
+      return inner.apply(this, arguments);
+    };
+    return true;
+  }
+  wireAgent.n = 0;
+
+  // Cuando la capa educativa frena un «¿cuánto pongo?» o «¿dónde pongo el stop?», su respuesta
+  // (que no cambia) gana una línea final con el apartado de Mi plan donde la persona lo escribe.
+  // Se pone encima de LV.orionGuard.input después de orion-edu.js; no relaja ningún filtro.
+  function pista(t, tipo) {
+    var n = norm(t), id, s;
+    if (tipo === 'precio o stop') { id = 'trd.tecnico'; s = 'Si estás preparando tu plan de trading, tus condiciones de salida y tu stop los decides y los escribes tú en **Mi plan › Plan técnico**. Orión solo revisa que no falten.'; }
+    else if (/(repart|distribu|cartera|mezcla|proporcion)/.test(n)) { id = 'inv.cartera'; s = 'Si estás organizando tu plan, esa mezcla la decides y la escribes tú en **Mi plan › Mi cartera**, donde ves un gráfico con tus propios datos.'; }
+    else if (/(arriesg|operacion|trade|trading|stop|apalanc|posicion|cfd)/.test(n)) { id = 'trd.riesgo'; s = 'Si estás preparando tu plan de trading, tu riesgo por operación y tus pérdidas máximas los decides y los escribes tú en **Mi plan › Gestión del riesgo**, donde una calculadora hace las cuentas con tus datos.'; }
+    else { id = 'inv.ahorro'; s = 'Si estás organizando tu plan, esa cifra la decides y la escribes tú en **Mi plan › Cuándo y cómo ahorrar**: allí tienes el método y una calculadora que hace las cuentas con tus números.'; }
+    return { t: s, q: qOpen(id) };
+  }
+  function antesDelPie(reply, add) {
+    var s = String(reply || ''), i = s.lastIndexOf(PIE()), j = i > 0 ? s.lastIndexOf('\n', i) : -1;
+    if (j < 0) return s.replace(/\s+$/, '') + '\n\n' + add;
+    return s.slice(0, j).replace(/\s+$/, '') + '\n\n' + add + '\n\n' + s.slice(j).replace(/^\s+/, '');
+  }
+  function wireGuard() {
+    var g = LV.orionGuard; if (!g || typeof g.input !== 'function' || g.input.__v3mp || !LV.orionEdu) return;
+    var inner = g.input;
+    var w = function (t) {
+      var r = inner.apply(this, arguments);
+      try {
+        if (r && r.block && !r.__v3mp && typeof r.reply === 'string' && (r.edu === 'cuánto o reparto' || (r.edu === 'precio o stop' && /\bstop\b/.test(norm(t))))) {
+          r.__v3mp = 1; var x = pista(t, r.edu); r.reply = antesDelPie(r.reply, x.t); r.qr = (r.qr || []).slice(0, 3).concat([x.q]);
+        }
+      } catch (e) {}
+      return r;
+    };
+    w.__v3mp = 1; g.input = w;
+  }
+
+  function boot() {
+    (function w() { if (!wireAgent()) setTimeout(w, 500); })();
+    wireGuard(); setTimeout(wireGuard, 0);
+    planet();
+    try { new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    addEventListener('resize', soon);
+    setInterval(function () { wireGuard(); var v = document.getElementById('v-orion'); if (v && v.classList.contains('is-on')) planet(); else hideBack(); }, 1200);
+    addEventListener('storage', function (e) { if (e.key === KEY) { P = load(); if (isOpen()) render(); planet(); } });
+  }
+  LV.v3plan = { open: open, close: close, isOpen: isOpen, review: review, total: total, prog: prog, chat: chat, exportText: exportText, exportCSV: exportCSV,
+    state: function () { return JSON.parse(JSON.stringify(P)); }, reload: function () { P = load(); if (isOpen()) render(); planet(); },
+    _blocked: blocked, _textos: function () { var t = []; AP.forEach(function (a) { t.push(a.ex); }); PASOS.forEach(function (p) { t.push(p.d); }); METODOS.forEach(function (m) { t.push(m.c, m.pro, m.con); }); ESTR.forEach(function (s) { t.push(s.como, s.supone, s.esf, s.riesgo, s.hz); }); INFO.forEach(function (i) { t.push(i.d); }); DATOS.forEach(function (d) { t.push(d.t); }); return t; } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
+})();
+
+/* =====================================================================
+   ValidLance v3 · Orión · Chat en un renglón y opciones alrededor (LV.v3ring)
+   - Plegado, el chat de Orión es un solo renglón abajo para escribir.
+     Al enviar (o con el botón ˄) sube el panel con la conversación;
+     con ˅ vuelve a bajar.
+   - Las opciones de la galaxia (Mi plan, sectores y módulos) se reparten
+     a los dos lados de Orión, en móvil y en escritorio.
+   No toca app.js: añade la clase «v3one» a #v-orion y coloca los botones
+   con variables CSS (--rx, --ry) que v3.css aplica con !important.
+   ===================================================================== */
+(function () {
+  'use strict';
+  var LV = window.LV; if (!LV || LV.v3ring) return;
+
+  function view() { return document.getElementById('v-orion'); }
+  function testHecho() { try { return !!(LV.orion && LV.orion.profile && LV.orion.profile()); } catch (e) { return false; } }
+  // El chat de app.js tiene tres alturas (plegado «min», intermedio y alto «tall»). Aquí solo hay dos:
+  // un renglón (min) o la conversación arriba (tall). El intermedio se convierte en uno de los dos.
+  function G() { return LV.orionGalaxy || {}; }
+  function fold() { var v = view(); if (!v || v.classList.contains('min')) return; try { G().min(); } catch (e) {} }   // desde «tall», min() baja al intermedio y normalize() termina de plegar
+  function expand() { try { G().talk(); } catch (e) {} }
+  var nT = 0;
+  function normalize() {
+    clearTimeout(nT);
+    nT = setTimeout(function () {
+      var v = view(); if (!v || !v.classList.contains('is-on') || !v.classList.contains('docked') || !v.classList.contains('v3one')) return;
+      if (v.classList.contains('arriving') || v.classList.contains('pre')) return;
+      if (v.classList.contains('min') || v.classList.contains('tall')) return;
+      // intermedio: con el test hecho se pliega a un renglón; durante el test inicial la conversación sube entera
+      if (testHecho() || Date.now() - userFold < 1500) { try { G().min(); } catch (e) {} } else expand();
+    }, 80);
+  }
+  // Si la persona pulsa ˅, se pliega a un renglón aunque el test inicial esté a medias.
+  var userFold = 0;
+  document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('#op-panel [data-act="op-close"]'); if (b && e.isTrusted) userFold = Date.now(); }, true);
+
+  // Botón ˄ del renglón: abre la conversación (solo se ve con el chat plegado).
+  function upBtn() {
+    var f = document.getElementById('op-form'), inp = document.getElementById('op-in'); if (!f || !inp || f.querySelector('.v3one-up')) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'op-mic v3one-up';
+    b.setAttribute('aria-label', 'Abrir la conversación con Orión'); b.title = 'Ver la conversación';
+    b.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none"></path></svg>';
+    b.addEventListener('click', function () { expand(); setTimeout(function () { var m = document.querySelector('#op-panel .op-min'); if (m) try { m.focus({ preventScroll: true }); } catch (e) {} }, 120); });
+    f.insertBefore(b, inp);
+  }
+
+  function items(nav) {
+    return Array.prototype.filter.call(nav.querySelectorAll('#v3mp-pl, .v3-bar .v3-mod, .og-mod'), function (x) { return getComputedStyle(x).display !== 'none'; });
+  }
+  function setVar(el, k, v) { if (el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v); }
+
+  // Reparte las opciones: la primera mitad a la izquierda (de arriba abajo) y el resto a la derecha,
+  // en un arco alrededor del avatar. El orden de tabulación coincide con el de lectura.
+  function ring() {
+    var v = view(); if (!v || !v.classList.contains('is-on')) return;
+    if (!v.classList.contains('v3one')) v.classList.add('v3one');
+    upBtn();
+    if (v.classList.contains('og-nomods')) return;   // panel arriba: las opciones están ocultas
+    var nav = document.getElementById('og-mods'), av = document.getElementById('og-av'); if (!nav || !av) return;
+    var nr = nav.getBoundingClientRect(); if (!nr.width || !nr.height) return;
+    var sm = nr.width < 700; if (v.classList.contains('v3one-sm') !== sm) v.classList.toggle('v3one-sm', sm);
+    if (sm) {   // móvil: avatar y pastillas a la medida de la pantalla, para que no se toquen
+      var aw = nr.width < 380 ? 108 : 120, pw = Math.max(100, Math.min(124, Math.floor((nr.width - aw - 22) / 2)));
+      setVar(v, '--v3aw', aw + 'px'); setVar(v, '--v3pw', pw + 'px');
+    }
+    var it = items(nav); if (!it.length) return;
+    var nl = Math.ceil(it.length / 2), L = it.slice(0, nl), R = it.slice(nl), k = Math.max(L.length, R.length);
+    it.forEach(function (x, i) { var l = i < nl; x.classList.add('v3r'); x.classList.toggle('v3r-l', l); x.classList.toggle('v3r-r', !l); });
+    var ar = av.getBoundingClientRect(), cx = ar.left + ar.width / 2 - nr.left, cy = ar.top + ar.height / 2 - nr.top, rA = ar.width / 2;
+    // aviso «Orión enseña, no aconseja»: en móvil baja al pie de la galaxia, encima del renglón
+    var ap = document.querySelector('#v-orion .oe-aviso'), bot = nr.height - 8;
+    if (ap) {
+      if (sm) { setVar(v, '--v3avy', '0px'); var a0 = ap.getBoundingClientRect(), dy = Math.round((nr.bottom - 10 - a0.height) - a0.top); setVar(v, '--v3avy', Math.max(0, dy) + 'px'); }
+      else setVar(v, '--v3avy', '0px');
+      var a1 = ap.getBoundingClientRect(); if (a1.height && a1.top - nr.top > cy) bot = a1.top - nr.top - 10;
+    }
+    var hs = it.map(function (x) { return x.offsetHeight || 44; }), hMax = Math.max.apply(null, hs), top = 10;
+    var s = k > 1 ? Math.min(sm ? 108 : 76, (bot - top - hMax) / (k - 1)) : 0; s = Math.max(s, hMax + 4);
+    var span = (k - 1) * s, c0 = Math.min(Math.max(cy, top + span / 2 + hMax / 2), bot - span / 2 - hMax / 2);
+    var RX = sm ? rA + 10 : rA + 70, RY = span / 2 + (sm ? 140 : 170);
+    function place(list, left) {
+      list.forEach(function (x, j) {
+        var yc = c0 - span / 2 + j * s + (k - list.length) * s / 2, d = yc - cy, off = RX * Math.sqrt(Math.max(0.2, 1 - (d * d) / (RY * RY)));
+        if (sm) off = Math.max(off, Math.min(rA + 6, Math.abs(d) < rA + 30 ? rA + 6 : 40));
+        var w = x.offsetWidth, h = x.offsetHeight, xx = left ? cx - off - w : cx + off;
+        xx = Math.max(6, Math.min(nr.width - w - 6, xx));
+        setVar(x, '--rx', Math.round(xx) + 'px'); setVar(x, '--ry', Math.round(yc - h / 2) + 'px');
+      });
+    }
+    place(L, true); place(R, false);
+  }
+
+  var rq = 0; function soon() { if (rq) return; rq = requestAnimationFrame(function () { rq = 0; try { ring(); } catch (e) {} }); }
+  var wasOn = false, folded = false;
+  function tick() {
+    var v = view(), on = !!(v && v.classList.contains('is-on'));
+    if (on && !wasOn) {
+      folded = false;
+      // al entrar en la galaxia: el chat empieza en un renglón (salvo durante el test inicial, que va en el chat)
+      setTimeout(function () { var w = view(); if (!folded && w && w.classList.contains('is-on') && !w.classList.contains('min') && testHecho()) { folded = true; fold(); } soon(); }, 700);
+    }
+    wasOn = on; if (on) { normalize(); soon(); }
+  }
+  function boot() {
+    var v = view(); if (!v) return setTimeout(boot, 400);
+    v.classList.add('v3one');
+    try { new MutationObserver(function () { tick(); }).observe(v, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    try { var n = document.getElementById('og-mods'); if (n) new MutationObserver(soon).observe(n, { childList: true, subtree: true }); } catch (e) {}
+    addEventListener('resize', soon); if (window.visualViewport) visualViewport.addEventListener('resize', soon);
+    setInterval(tick, 1000); tick();
+  }
+  LV.v3ring = { ring: ring, fold: fold, expand: expand };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

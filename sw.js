@@ -1,6 +1,6 @@
-/* ValidLance · service worker: abre sin conexión y siempre busca primero la versión nueva. Versión: e81c734df0 */
-const V = 'vl-e81c734df0';
-const CORE = ['./', 'index.html', 'styles.css?v=e81c734df0', 'app.js?v=e81c734df0', 'orion-edu.js?v=e81c734df0', 'v3.js?v=e81c734df0', 'v3.css?v=e81c734df0', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'og.jpg'];
+/* ValidLance · service worker: abre sin conexión y siempre busca primero la versión nueva. Versión: c1e25b80a5 */
+const V = 'vl-c1e25b80a5';
+const CORE = ['./', 'index.html', 'styles.css?v=c1e25b80a5', 'app.js?v=c1e25b80a5', 'orion-edu.js?v=c1e25b80a5', 'v3.js?v=c1e25b80a5', 'v3.css?v=c1e25b80a5', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'og.jpg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => null)))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
