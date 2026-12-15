@@ -1,0 +1,19 @@
+# ValidLance API · servidor de cuentas y comunidad (Cloudflare Worker)
+# Aquí NO hay claves. La dirección final será:
+#   https://validlance-api.germandeivid18.workers.dev
+name = "validlance-api"
+main = "src/index.js"
+compatibility_date = "2025-11-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+# Solo la web publicada puede usar este servidor desde un navegador.
+ALLOWED_ORIGINS = "https://alvaro78900.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "validlance"
+# El ID de la base de datos D1 (no es secreto). Créala en Europa (jurisdicción EU).
+database_id = "PON-AQUI-EL-ID-DE-LA-BASE-DE-DATOS"
+migrations_dir = "migrations"

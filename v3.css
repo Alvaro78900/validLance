@@ -988,3 +988,61 @@ html.v3-uni-open,html.v3-uni-open body{overflow:hidden}
 /* ---------- Aviso educativo al final de las respuestas de Orión (LV.v3pie) ---------- */
 .v3-pie{font-style:italic;font-size:.86em;line-height:1.45;color:#a79ea4}
 .op-b .v3-pie{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1)}
+
+/* ===== Cuentas y perfil (LV.v3cuenta · Fase 1) ===== */
+.vlc .modal-c{width:min(580px,100%);gap:14px}
+.vlc-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.vlc-h p{margin-top:6px;line-height:1.5}
+.vlc-x{flex:none;width:44px!important;height:44px!important}
+.vlc .btn{min-height:44px}
+.vlc .link-cfg{min-height:44px;font-size:12.5px}
+.vlc-f{display:grid;gap:14px}
+.vlc .field{display:grid;gap:6px}
+.vlc .in{min-height:44px}
+.vlc select.in{padding-right:8px}
+.vlc-pw{display:flex;gap:8px;align-items:center}
+.vlc-pw .in{flex:1;min-width:0}
+.vlc-eye{flex:none;gap:6px;padding:0 12px}
+.vlc-ck{font-size:13px}
+.vlc-ck input{width:18px;height:18px;margin-top:1px;accent-color:var(--accent)}
+.vlc-ck a{color:var(--accent-ink)}
+.vlc-alt{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.vlc-code{font:600 clamp(16px,4.6vw,22px)/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.06em;text-align:center;padding:16px 10px;border-radius:12px;border:1px dashed var(--gold);background:var(--gold-soft);color:var(--gold-ink);word-break:break-all;-webkit-user-select:all;user-select:all}
+.vlc-code:focus-visible{outline:2px solid var(--accent-ring);outline-offset:2px}
+.vlc-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.04em;text-transform:uppercase}
+.vlc-note{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--accent-soft);color:var(--fg-2)!important;font-size:12.5px!important;line-height:1.5}
+.vlc-note .i{flex:none;margin-top:2px;color:var(--accent-ink)}
+.vlc-fs{border:0;padding:0;margin:0}
+.vlc-fs legend{margin-bottom:8px}
+.vlc-fs legend small{color:var(--muted);font-weight:500}
+.vlc-fs .chips{gap:8px}
+.vlc .cm-ck{min-height:40px}
+.vlc-grid{display:grid;gap:14px}
+@media(min-width:620px){.vlc-grid.two{grid-template-columns:1fr 1fr}.vlc-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.vlc-tabs{margin:0}
+.vlc-tabs button{min-height:44px}
+.vlc-panel{display:grid;gap:16px}
+.vlc-fine{display:flex;gap:6px;align-items:flex-start;margin:0}
+.vlc-fine .i{flex:none;margin-top:2px}
+.vlc-saved{font-size:12px;color:var(--muted)}
+.vlc-dl{display:grid;gap:8px;margin:0}
+.vlc-dl div{display:flex;justify-content:space-between;gap:12px;font-size:13px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.vlc-dl dt{color:var(--muted)}
+.vlc-dl dd{margin:0;color:var(--fg);text-align:right;word-break:break-all}
+.vlc-sec{display:grid;gap:8px}
+.vlc-sec h4{font-size:13px;font-weight:600;color:var(--fg-2)}
+.vlc-sec .help{margin:0}
+.vlc-zone{padding:12px;border:1px solid var(--risk-soft);border-radius:12px;background:var(--risk-soft)}
+.vlc-danger{background:var(--risk)!important;border-color:transparent!important;color:#1a0b06!important}
+.vlc-danger-g{border-color:var(--risk)!important;color:var(--risk)!important;background:transparent!important}
+.vlc-list{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:13px;color:var(--fg-2)}
+.vlc-list li{display:flex;gap:8px;align-items:flex-start;line-height:1.5}
+.vlc-list .i{flex:none;margin-top:2px}
+.vlc-inline{display:inline;min-height:0!important;padding:0;color:var(--accent-ink);text-decoration:underline;font-size:inherit}
+.vlc-hide{position:absolute!important;width:1px!important;height:1px!important;opacity:0;pointer-events:none;overflow:hidden}
+.vlc .in[aria-invalid="true"]{border-color:var(--risk)}
+.vlc-st:empty,.vlc .help.err:empty{display:none}
+.vlc-st{color:var(--fg-2)}
+.vlc[aria-busy="true"] .vlc-c{cursor:progress}
+@media(max-width:619px){.vlc .in{font-size:16px}.vlc .modal-c{padding:18px 16px}.vlc .row.sp{gap:10px}.vlc .row.sp>.btn.pri,.vlc .row.sp>.btn.vlc-danger{flex:1 1 auto}}
+@media(prefers-reduced-motion:reduce){.vlc *{transition:none!important;animation:none!important}}

@@ -4579,3 +4579,510 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
   LV.v3pie = { scan: scan };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* =====================================================================
+   ValidLance v3 · Cuentas y perfil de emprendedor (LV.v3cuenta) · Fase 1
+   - Opcional: la app sigue funcionando igual sin cuenta.
+   - Habla con el servidor «validlance-api» (Cloudflare Worker + D1), cuya
+     dirección está en <meta name="validlance-api">. Sin claves en la web.
+   - La contraseña no sale del dispositivo: se deriva una clave con PBKDF2
+     (600.000 vueltas, sal = email) y solo viaja esa clave.
+   - La sesión se guarda en «vlc_cuenta_v1»: fuera de las copias del
+     proyecto (que copian las claves «lv_»), para no compartirla sin querer.
+   - RGPD: consentimiento sin marcar, política de privacidad, descargar mis
+     datos y borrar la cuenta.
+   ===================================================================== */
+(function () {
+  'use strict';
+  var LV = window.LV = window.LV || {}; if (LV.v3cuenta) return;
+  var KEY = 'vlc_cuenta_v1', CONSENT_V = '2026-12', ITER = 600000;
+  var STAGES = [['idea', 'Idea'], ['validando', 'Validando la demanda'], ['mvp', 'Prototipo o MVP'], ['clientes', 'Primeros clientes'], ['crecimiento', 'En crecimiento']];
+  var AREAS = [['tecnologia', 'Tecnología'], ['producto', 'Producto y UX'], ['diseno', 'Diseño y marca'], ['marketing', 'Marketing y redes'], ['ventas', 'Ventas'], ['finanzas', 'Finanzas'], ['legal', 'Legal y trámites'], ['operaciones', 'Operaciones'], ['contenido', 'Contenido'], ['datos', 'Datos e IA']];
+  var NEEDS = AREAS.concat([['financiacion', 'Financiación']]);
+  var LOOKING = [['feedback', 'Feedback'], ['socio', 'Cofundador o socio'], ['mentor', 'Mentoría'], ['early', 'Primeros usuarios'], ['alianza', 'Alianzas']];
+  var MODELS = ['saas', 'trade', 'serv', 'shop', 'info', 'otro'];
+  var MODEL_FALLBACK = { saas: 'Software (SaaS)', trade: 'Comercio', serv: 'Servicios', shop: 'Tienda online', info: 'Infoproducto', otro: 'Otro' };
+  var MAX = { skills: 6, needs: 6, looking: 5 };
+  var COMMON = ['1234567890', '0123456789', '1111111111', 'contraseña', 'contrasena', 'contraseña1', 'password12', 'password123', 'qwertyuiop', 'abcdefghij', 'iloveyou12', 'validlance', 'validlance1'];
+
+  /* ---------- utilidades ---------- */
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function ico(id) { return '<svg class="i sm" aria-hidden="true"><use href="#i-' + id + '"></use></svg>'; }
+  function txt(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function normEmail(v) { return String(v || '').trim().toLowerCase(); }
+  function validEmail(e) { return e.length >= 6 && e.length <= 254 && /^[^\s@<>()",;:]{1,64}@[a-z0-9.-]{1,190}\.[a-z]{2,24}$/.test(e); }
+  function cleanCode(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function b64u(b) { var s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function fecha(ms) { try { return new Date(ms).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } }
+  function hoy() { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function toast(m, i) { try { LV.toast && LV.toast(m, i || 'check'); } catch (e) {} }
+  function download(name, text, type) {
+    var b = new Blob([text], { type: type || 'text/plain' }), u = URL.createObjectURL(b), a = document.createElement('a');
+    a.href = u; a.download = name; a.hidden = true; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1500);
+  }
+  function closeMenu() { var m = document.getElementById('menu-user'); if (m && !m.hidden) { m.hidden = true; var b = document.getElementById('btn-user'); b && b.setAttribute('aria-expanded', 'false'); } }
+
+  /* ---------- servidor ---------- */
+  function apiBase() {
+    try {
+      if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+        var d = localStorage.getItem('vlc_api_dev');
+        if (d && /^https?:\/\/(localhost|127\.0\.0\.1)(:[0-9]+)?$/.test(d)) return d;
+      }
+    } catch (e) {}
+    var m = document.querySelector('meta[name="validlance-api"]'), u = (m && m.content) || '';
+    return /^https:\/\/[a-z0-9.-]+$/i.test(u) ? u : '';
+  }
+  function mkErr(status, code, msg) { var e = new Error(msg); e.status = status; e.code = code; return e; }
+  function api(method, path, body, opt) {
+    opt = opt || {};
+    var base = apiBase();
+    if (!base) return Promise.reject(mkErr(0, 'no_api', 'Las cuentas aún no están activadas en esta versión de la app.'));
+    if (navigator.onLine === false) return Promise.reject(mkErr(0, 'offline', 'Sin conexión: conéctate a internet para usar tu cuenta. Tu proyecto sigue funcionando sin ella.'));
+    var ctrl = new AbortController(), t = setTimeout(function () { ctrl.abort(); }, opt.ms || 20000);
+    var h = {}; if (body !== undefined) h['Content-Type'] = 'application/json';
+    if (S && S.token && !opt.anon) h.Authorization = 'Bearer ' + S.token;
+    return fetch(base + path, { method: method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), mode: 'cors', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: ctrl.signal })
+      .then(function (r) {
+        return r.json().catch(function () { return null; }).then(function (j) {
+          if (!r.ok) {
+            if (r.status === 401 && j && j.error === 'no_session') { S = null; save(); }
+            throw mkErr(r.status, (j && j.error) || 'http', (j && j.detail) || ('El servidor respondió con un error (' + r.status + ').'));
+          }
+          return j || {};
+        });
+      }, function (e) {
+        throw mkErr(0, e && e.name === 'AbortError' ? 'timeout' : 'net', e && e.name === 'AbortError'
+          ? 'El servidor de cuentas tardó demasiado. Prueba de nuevo en un momento.'
+          : 'No se pudo conectar con el servidor de cuentas. Revisa tu conexión: tu proyecto sigue funcionando sin cuenta.');
+      })
+      .finally(function () { clearTimeout(t); });
+  }
+  // La contraseña se convierte en una clave en este dispositivo; solo viaja la clave.
+  function derive(email, pw) {
+    if (!(window.crypto && crypto.subtle)) return Promise.reject(mkErr(0, 'crypto', 'Tu navegador no permite cifrar la contraseña. Actualízalo para usar tu cuenta.'));
+    var enc = new TextEncoder();
+    return crypto.subtle.importKey('raw', enc.encode(String(pw).normalize('NFKC')), 'PBKDF2', false, ['deriveBits'])
+      .then(function (k) { return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('validlance/v1/' + normEmail(email)), iterations: ITER }, k, 256); })
+      .then(function (bits) { return b64u(new Uint8Array(bits)); });
+  }
+  function pwProblem(pw, email) {
+    if (pw.length < 10) return 'La contraseña necesita al menos 10 caracteres. Una frase corta que solo tú sepas es fácil de recordar y segura.';
+    if (pw.length > 200) return 'La contraseña es demasiado larga (máximo 200 caracteres).';
+    var low = pw.toLowerCase(), user = normEmail(email).split('@')[0];
+    if (COMMON.indexOf(low) >= 0 || /^(.)\1+$/.test(pw)) return 'Esa contraseña es demasiado común. Prueba con una frase que solo tú sepas.';
+    if (user.length >= 4 && low.indexOf(user) >= 0) return 'No uses tu email dentro de la contraseña.';
+    return '';
+  }
+
+  /* ---------- sesión guardada ---------- */
+  function load() {
+    try { var o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o.token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(o.token)) return o; } catch (e) {}
+    return null;
+  }
+  var S = load();
+  function save() {
+    try { if (S) localStorage.setItem(KEY, JSON.stringify(S)); else localStorage.removeItem(KEY); } catch (e) {}
+    paintMenu();
+  }
+
+  /* ---------- datos para el perfil ---------- */
+  function sectors() {
+    try { return ((typeof BasicAI !== 'undefined' && BasicAI.SECTORS) || []).map(function (s) { return [s.id, s.id === 'general' ? 'Otro sector' : s.label]; }); } catch (e) { return []; }
+  }
+  function modelName(k) { try { var m = LV.MP && LV.MP[k]; if (m && m.b) return m.b; } catch (e) {} return MODEL_FALLBACK[k] || k; }
+  function emptyProfile(p) { return !p || (!p.alias && !p.project && !p.pitch && !p.sector && !p.stage && !p.model && !(p.skills || []).length && !(p.needs || []).length && !(p.looking || []).length && !p.bio); }
+  function fromApp() {
+    var G = LV.state || {}, o = { skills: [], needs: [], looking: [] };
+    try { o.project = txt((G.idea && G.idea.name) || '', 80); } catch (e) {}
+    try { if (!o.project && LV.landReady && LV.landReady() && LV.gen) o.project = txt((LV.gen() || {}).name, 80); } catch (e) {}
+    try { o.pitch = txt(G.idea && G.idea.pitch, 240); } catch (e) {}
+    try { if ((LV.hasIdea && LV.hasIdea()) || (LV.landReady && LV.landReady())) { var s = LV.sector && LV.sector(); if (s && s.id) o.sector = s.id; } } catch (e) {}
+    try { o.stage = (LV.hasData && LV.hasData()) || (G.genera && G.genera.pub) ? 'validando' : ((o.project || o.pitch) ? 'idea' : ''); } catch (e) {}
+    try { var k = LV.model && LV.model.key && LV.model.key(); if (k === 'crea') k = 'info'; if (MODELS.indexOf(k) >= 0) o.model = k; } catch (e) {}
+    try {
+      var cp = G.com && G.com.prof;
+      if (cp) { o.alias = txt(cp.alias, 40); o.bio = txt(cp.bio, 200); o.looking = (cp.looking || []).filter(function (x) { return LOOKING.some(function (l) { return l[0] === x; }); }).slice(0, MAX.looking); }
+    } catch (e) {}
+    return o;
+  }
+
+  /* ---------- ventana ---------- */
+  var M = null, view = 'entrar', busy = false, back = null, flash = '', pendingCode = '', dirty = false, prefilled = false;
+  function modal() {
+    if (M) return M;
+    M = document.createElement('div');
+    M.className = 'modal vlc'; M.id = 'm-cuenta'; M.hidden = true;
+    M.setAttribute('role', 'dialog'); M.setAttribute('aria-modal', 'true'); M.setAttribute('aria-labelledby', 'vlc-t');
+    M.innerHTML = '<div class="modal-c vlc-c" id="vlc-c"></div>';
+    document.body.appendChild(M);
+    M.addEventListener('click', onClick);
+    M.addEventListener('submit', onSubmit);
+    M.addEventListener('change', onChange);
+    M.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('[data-f="perfil"]')) dirty = true; if (e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true') e.target.removeAttribute('aria-invalid'); });
+    document.addEventListener('keydown', function (e) { if (M && !M.hidden) onKey(e); }, true);
+    return M;
+  }
+  function $(id) { return document.getElementById(id); }
+  function val(id) { var el = $(id); return el ? el.value : ''; }
+  function setErr(msg, fieldId) {
+    var e = $('vlc-err'); if (e) e.textContent = msg || '';
+    var s = $('vlc-st'); if (s && msg) s.textContent = '';
+    if (fieldId) { var f = $(fieldId); if (f) { f.setAttribute('aria-invalid', 'true'); try { f.focus(); } catch (er) {} } }
+    return false;
+  }
+  function setSt(msg) { var s = $('vlc-st'); if (s) s.textContent = msg || ''; if (msg) { var e = $('vlc-err'); if (e) e.textContent = ''; } }
+
+  function head(title, sub) {
+    return '<div class="vlc-h"><div><h3 id="vlc-t">' + title + '</h3>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' +
+      '<button class="btn ico ghost vlc-x" type="button" data-vlc="close" aria-label="Cerrar">' + ico('x') + '</button></div>';
+  }
+  function msgs() {
+    return '<p class="help err" id="vlc-err" role="alert">' + esc(flash) + '</p><p class="help vlc-st" id="vlc-st" role="status" aria-live="polite"></p>';
+  }
+  function pwField(id, label, auto, hint) {
+    return '<div class="field"><label class="lbl" for="' + id + '">' + label + '</label><div class="vlc-pw">' +
+      '<input class="in" id="' + id + '" type="password" autocomplete="' + auto + '" maxlength="200" spellcheck="false" autocapitalize="off"' + (hint ? ' aria-describedby="' + id + '-h"' : '') + '>' +
+      '<button class="btn ghost vlc-eye" type="button" data-vlc="eye" data-for="' + id + '" aria-pressed="false">' + ico('eye') + '<span>Ver</span></button></div>' +
+      (hint ? '<p class="help" id="' + id + '-h">' + hint + '</p>' : '') + '</div>';
+  }
+  function emailField(auto) {
+    var em = (S && S.user && S.user.email) || '';
+    return '<div class="field"><label class="lbl" for="vlc-em">Email</label><input class="in" id="vlc-em" type="email" inputmode="email" autocomplete="' + (auto || 'username') + '" autocapitalize="off" spellcheck="false" maxlength="254" value="' + esc(em) + '"></div>';
+  }
+  function tabs(cur) {
+    return '<div class="tabs vlc-tabs" role="tablist" aria-label="Tu cuenta">' + [['perfil', 'Mi perfil', 'user'], ['cuenta', 'Cuenta y privacidad', 'shield']].map(function (t) {
+      var on = t[0] === cur;
+      return '<button type="button" role="tab" id="vlc-tab-' + t[0] + '" data-vlc="go" data-to="' + t[0] + '" aria-selected="' + on + '" aria-controls="vlc-panel" tabindex="' + (on ? 0 : -1) + '">' + ico(t[2]) + t[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function chips(name, items, sel, legend, max) {
+    return '<fieldset class="field vlc-fs"><legend class="lbl">' + legend + '</legend><div class="chips">' + items.map(function (it) {
+      return '<label class="cm-ck"><input type="checkbox" name="' + name + '" value="' + it[0] + '"' + (sel.indexOf(it[0]) >= 0 ? ' checked' : '') + ' data-max="' + max + '"><span>' + esc(it[1]) + '</span></label>';
+    }).join('') + '</div></fieldset>';
+  }
+  function select(id, label, items, cur, empty) {
+    return '<div class="field"><label class="lbl" for="' + id + '">' + label + '</label><select class="in" id="' + id + '"><option value="">' + esc(empty) + '</option>' +
+      items.map(function (it) { return '<option value="' + esc(it[0]) + '"' + (cur === it[0] ? ' selected' : '') + '>' + esc(it[1]) + '</option>'; }).join('') + '</select></div>';
+  }
+
+  var VIEWS = {
+    entrar: function () {
+      return head('Entra en tu cuenta', 'Tu cuenta te dará acceso a la comunidad de ValidLance. Es opcional: tu proyecto sigue guardado en este dispositivo.') +
+        '<form class="vlc-f" data-f="entrar" novalidate>' + emailField('username') + pwField('vlc-pw', 'Contraseña', 'current-password') + msgs() +
+        '<div class="row sp"><button type="button" class="link-cfg vlc-link" data-vlc="go" data-to="recuperar">¿Olvidaste tu contraseña?</button><button class="btn pri" type="submit">' + ico('key') + 'Entrar</button></div></form>' +
+        '<div class="vlc-alt"><span>¿Aún no tienes cuenta?</span><button type="button" class="btn" data-vlc="go" data-to="crear">Crear cuenta gratis</button></div>';
+    },
+    crear: function () {
+      return head('Crea tu cuenta', 'Gratis. Con ella podrás publicar tu proyecto y recibir feedback de otros emprendedores cuando abramos la comunidad.') +
+        '<form class="vlc-f" data-f="crear" novalidate>' + emailField('email') +
+        pwField('vlc-pw', 'Contraseña', 'new-password', 'Mínimo 10 caracteres. Mejor una frase que solo tú sepas. No sale de tu dispositivo: se envía cifrada.') +
+        '<label class="rag-consent vlc-ck"><input type="checkbox" id="vlc-adult"><span>Tengo <b>18 años o más</b>.</span></label>' +
+        '<label class="rag-consent vlc-ck"><input type="checkbox" id="vlc-ok"><span>He leído y acepto la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>. Mi cuenta se guarda en servidores de Cloudflare en Europa y puedo descargar mis datos o borrar la cuenta cuando quiera.</span></label>' +
+        msgs() + '<div class="row sp"><button type="button" class="btn ghost" data-vlc="go" data-to="entrar">Ya tengo cuenta</button><button class="btn pri" type="submit">' + ico('check') + 'Crear cuenta</button></div></form>';
+    },
+    codigo: function () {
+      return head('Guarda tu código de recuperación', 'Si olvidas tu contraseña, este código es la única forma de recuperar tu cuenta. <b>Solo se muestra ahora.</b>') +
+        '<div class="vlc-code" id="vlc-code" tabindex="0" aria-label="Código de recuperación: ' + esc(pendingCode.split('').join(' ')) + '">' + esc(pendingCode) + '</div>' +
+        '<div class="row"><button type="button" class="btn" data-vlc="copy">' + ico('copy') + 'Copiar</button><button type="button" class="btn" data-vlc="dl">' + ico('down') + 'Descargar en un archivo</button></div>' +
+        '<label class="rag-consent vlc-ck"><input type="checkbox" id="vlc-saved"><span>Lo he guardado en un lugar seguro (por ejemplo, en mi gestor de contraseñas o en el archivo descargado).</span></label>' +
+        msgs() + '<div class="row sp"><span></span><button type="button" class="btn pri" data-vlc="codeok">Continuar' + ico('right') + '</button></div>';
+    },
+    recuperar: function () {
+      return head('Recupera tu cuenta', 'Escribe el código de recuperación que guardaste al crear la cuenta y elige una contraseña nueva.') +
+        '<form class="vlc-f" data-f="recuperar" novalidate>' + emailField('username') +
+        '<div class="field"><label class="lbl" for="vlc-code-in">Código de recuperación</label><input class="in vlc-mono" id="vlc-code-in" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="XXXXX-XXXXX-XXXXX-XXXXX"></div>' +
+        pwField('vlc-pw', 'Contraseña nueva', 'new-password', 'Mínimo 10 caracteres. Se cerrará la sesión en tus otros dispositivos y recibirás un código nuevo.') +
+        msgs() + '<div class="row sp"><button type="button" class="btn ghost" data-vlc="go" data-to="entrar">Volver</button><button class="btn pri" type="submit">' + ico('key') + 'Cambiar contraseña</button></div></form>';
+    },
+    perfil: function () {
+      var p = (S && S.profile) || null;
+      prefilled = false;
+      if (emptyProfile(p)) { var a = fromApp(); if (!emptyProfile(a)) { p = a; prefilled = true; } else p = a; }
+      p = p || { skills: [], needs: [], looking: [] };
+      return head('Tu perfil de emprendedor', 'Así la comunidad sabrá en qué punto estás, qué sabes hacer y qué le falta a tu proyecto.') + tabs('perfil') +
+        '<div id="vlc-panel" role="tabpanel" aria-labelledby="vlc-tab-perfil" class="vlc-panel">' +
+        (prefilled ? '<p class="vlc-note">' + ico('bulb') + '<span>Lo hemos rellenado con lo que ya tienes en ValidLance. Revísalo y pulsa «Guardar perfil».</span></p>' : '') +
+        '<form class="vlc-f" data-f="perfil" novalidate><div class="vlc-grid two">' +
+        '<div class="field"><label class="lbl" for="vlc-alias">Alias público</label><input class="in" id="vlc-alias" maxlength="40" autocomplete="nickname" placeholder="Cómo quieres que te vean (no uses tu email)" value="' + esc(p.alias) + '"></div>' +
+        '<div class="field"><label class="lbl" for="vlc-proj">Nombre del proyecto</label><input class="in" id="vlc-proj" maxlength="80" autocomplete="off" value="' + esc(p.project) + '"></div></div>' +
+        '<div class="field"><label class="lbl" for="vlc-pitch">Tu proyecto en una frase</label><textarea class="in" id="vlc-pitch" rows="2" maxlength="240" placeholder="Qué haces, para quién y por qué es mejor">' + esc(p.pitch) + '</textarea></div>' +
+        '<div class="vlc-grid three">' + select('vlc-sector', 'Sector', sectors(), p.sector || '', 'Elige tu sector') +
+        select('vlc-stage', 'Etapa', STAGES, p.stage || '', 'Elige tu etapa') +
+        select('vlc-model', 'Modelo de negocio', MODELS.map(function (k) { return [k, modelName(k)]; }), p.model || '', 'Elige tu modelo') + '</div>' +
+        chips('skills', AREAS, p.skills || [], 'Qué sabes hacer tú <small>(hasta ' + MAX.skills + ')</small>', MAX.skills) +
+        chips('needs', NEEDS, p.needs || [], 'Qué le falta a tu proyecto <small>(hasta ' + MAX.needs + ')</small>', MAX.needs) +
+        chips('looking', LOOKING, p.looking || [], 'Qué buscas en la comunidad', MAX.looking) +
+        '<div class="field"><label class="lbl" for="vlc-bio">Presentación breve</label><textarea class="in" id="vlc-bio" rows="3" maxlength="200" placeholder="Qué construyes y qué experiencia aportas">' + esc(p.bio) + '</textarea></div>' +
+        '<p class="fine vlc-fine">' + ico('lock') + 'Por ahora tu perfil solo lo ves tú. Cuando abramos la comunidad, tú decidirás si es privado o visible.</p>' +
+        msgs() + '<div class="row sp"><span class="vlc-saved" id="vlc-when">' + (S && S.profile && S.profile.updated_at && !prefilled ? 'Guardado el ' + esc(fecha(S.profile.updated_at)) : '') + '</span><button class="btn pri" type="submit">' + ico('check') + 'Guardar perfil</button></div></form></div>';
+    },
+    cuenta: function () {
+      var u = (S && S.user) || {};
+      return head('Cuenta y privacidad') + tabs('cuenta') +
+        '<div id="vlc-panel" role="tabpanel" aria-labelledby="vlc-tab-cuenta" class="vlc-panel">' +
+        '<dl class="vlc-dl"><div><dt>Email</dt><dd>' + esc(u.email || '') + '</dd></div>' +
+        '<div><dt>Cuenta creada</dt><dd>' + esc(u.created_at ? fecha(u.created_at) : '—') + '</dd></div>' +
+        '<div><dt>Privacidad aceptada</dt><dd>' + esc(u.consent_at ? 'Versión ' + (u.consent_v || CONSENT_V) + ' · ' + fecha(u.consent_at) : '—') + '</dd></div></dl>' +
+        '<section class="vlc-sec" aria-labelledby="vlc-s1"><h4 id="vlc-s1">Tus datos</h4><p class="help">Descarga todo lo que el servidor guarda de ti, en un archivo que puedes abrir y conservar.</p>' +
+        '<div class="row"><button type="button" class="btn" data-vlc="export">' + ico('down') + 'Descargar mis datos</button><a class="btn ghost" href="privacidad.html" target="_blank" rel="noopener">' + ico('shield') + 'Política de privacidad</a></div></section>' +
+        '<section class="vlc-sec" aria-labelledby="vlc-s2"><h4 id="vlc-s2">Seguridad</h4><div class="row">' +
+        '<button type="button" class="btn" data-vlc="go" data-to="clave">' + ico('key') + 'Cambiar contraseña</button>' +
+        '<button type="button" class="btn" data-vlc="logout">' + ico('left') + 'Cerrar sesión</button>' +
+        '<button type="button" class="btn ghost" data-vlc="logoutall">Cerrar sesión en todos mis dispositivos</button></div></section>' +
+        '<section class="vlc-sec vlc-zone" aria-labelledby="vlc-s3"><h4 id="vlc-s3">Borrar la cuenta</h4><p class="help">Se borran para siempre tu cuenta, tu perfil y tus sesiones del servidor. Tu proyecto guardado en este dispositivo no se toca.</p>' +
+        '<div class="row"><button type="button" class="btn vlc-danger-g" data-vlc="go" data-to="borrar">' + ico('x') + 'Borrar mi cuenta</button></div></section>' +
+        msgs() + '</div>';
+    },
+    clave: function () {
+      return head('Cambiar contraseña', 'Se cerrará la sesión en tus otros dispositivos.') +
+        '<form class="vlc-f" data-f="clave" novalidate><input type="text" class="vlc-hide" autocomplete="username" value="' + esc((S && S.user && S.user.email) || '') + '" tabindex="-1" aria-hidden="true">' +
+        pwField('vlc-pw', 'Contraseña actual', 'current-password') + pwField('vlc-pw2', 'Contraseña nueva', 'new-password', 'Mínimo 10 caracteres.') +
+        msgs() + '<div class="row sp"><button type="button" class="btn ghost" data-vlc="go" data-to="cuenta">Volver</button><button class="btn pri" type="submit">' + ico('key') + 'Cambiar contraseña</button></div></form>';
+    },
+    borrar: function () {
+      return head('Borrar mi cuenta', 'Esta acción no se puede deshacer.') +
+        '<form class="vlc-f" data-f="borrar" novalidate><ul class="vlc-list"><li>' + ico('x') + '<span>Se borran del servidor tu cuenta, tu email, tu perfil y todas tus sesiones.</span></li>' +
+        '<li>' + ico('check') + '<span>Tu proyecto guardado en este dispositivo <b>no se toca</b>: puedes seguir usando ValidLance sin cuenta.</span></li>' +
+        '<li>' + ico('down') + '<span>Si quieres conservar una copia, <button type="button" class="link-cfg vlc-inline" data-vlc="export">descarga antes tus datos</button>.</span></li></ul>' +
+        '<input type="text" class="vlc-hide" autocomplete="username" value="' + esc((S && S.user && S.user.email) || '') + '" tabindex="-1" aria-hidden="true">' +
+        pwField('vlc-pw', 'Escribe tu contraseña para confirmar', 'current-password') +
+        '<label class="rag-consent vlc-ck"><input type="checkbox" id="vlc-sure"><span>Entiendo que mi cuenta se borrará para siempre.</span></label>' +
+        msgs() + '<div class="row sp"><button type="button" class="btn ghost" data-vlc="go" data-to="cuenta">Cancelar</button><button class="btn vlc-danger" type="submit">' + ico('x') + 'Borrar mi cuenta para siempre</button></div></form>';
+    }
+  };
+
+  function render() {
+    modal();
+    if (!S && /^(perfil|cuenta|clave|borrar)$/.test(view)) view = 'entrar';
+    $('vlc-c').innerHTML = VIEWS[view]();
+    $('vlc-c').setAttribute('data-view', view);
+    flash = '';
+    if (view === 'perfil') dirty = prefilled;
+  }
+  function focusFirst() {
+    setTimeout(function () {
+      if (!M || M.hidden) return;
+      var el = null;
+      if (view === 'codigo') el = $('vlc-code');
+      else if (view === 'entrar' || view === 'crear' || view === 'recuperar') { var em = $('vlc-em'); el = em && em.value ? $(view === 'recuperar' ? 'vlc-code-in' : 'vlc-pw') : em; }
+      else if (view === 'perfil' || view === 'cuenta') el = M.querySelector('.vlc-tabs [aria-selected="true"]');
+      else el = $('vlc-pw');
+      try { (el || $('vlc-c').querySelector('button')).focus({ preventScroll: true }); } catch (e) {}
+    }, 30);
+  }
+  function go(v) { view = v; render(); focusFirst(); }
+  function open(v) {
+    modal();
+    if (M.hidden) back = document.activeElement;
+    view = v || (S ? 'perfil' : 'entrar');
+    M.hidden = false; render(); focusFirst();
+    if (S) refreshMe();
+  }
+  function close() {
+    if (!M || M.hidden) return;
+    M.hidden = true; busy = false; pendingCode = ''; dirty = false;
+    var to = back && document.contains(back) && back.offsetParent !== null ? back : $('btn-user');
+    try { to && to.focus({ preventScroll: true }); } catch (e) {}
+    back = null;
+  }
+  function refreshMe() {
+    return api('GET', '/v1/me').then(function (j) {
+      if (!S) return;
+      S.user = j.user; S.profile = j.profile; save();
+      if (M && !M.hidden && !dirty && (view === 'perfil' || view === 'cuenta')) {
+        var foc = document.activeElement && document.activeElement.id; render();
+        if (foc && $(foc)) try { $(foc).focus({ preventScroll: true }); } catch (e) {}
+      }
+    }).catch(function (e) {
+      if (e.status === 401) { if (M && !M.hidden) { flash = 'Tu sesión ha caducado. Vuelve a entrar.'; view = 'entrar'; render(); focusFirst(); } }
+      else if (M && !M.hidden) setErr(e.message);
+    });
+  }
+
+  /* ---------- acciones ---------- */
+  function run(btn, status, p) {
+    if (busy) return;
+    busy = true; setErr(''); setSt(status);
+    var had = document.activeElement;
+    var bs = M.querySelectorAll('.vlc-c button, .vlc-c input, .vlc-c select, .vlc-c textarea');
+    for (var i = 0; i < bs.length; i++) if (!bs[i].disabled) { bs[i].disabled = true; bs[i].setAttribute('data-vlc-off', '1'); }
+    M.setAttribute('aria-busy', 'true');
+    var done = function () {
+      busy = false; M.removeAttribute('aria-busy');
+      var off = M.querySelectorAll('[data-vlc-off]'); for (var j = 0; j < off.length; j++) { off[j].disabled = false; off[j].removeAttribute('data-vlc-off'); }
+      // si el foco se perdió al desactivar los botones, vuelve a donde estaba
+      if (!M.hidden && (!document.activeElement || document.activeElement === document.body)) {
+        var to = had && M.contains(had) ? had : M.querySelector('.vlc-c button');
+        try { to && to.focus({ preventScroll: true }); } catch (er) {}
+      }
+    };
+    return Promise.resolve().then(p).then(function (r) { done(); return r; }, function (e) { done(); setSt(''); setErr((e && e.message) || 'No se pudo completar la acción.'); });
+  }
+  function startSession(j) { S = { token: j.token, user: j.user, profile: null, at: Date.now() }; save(); }
+
+  function onSubmit(e) {
+    var f = e.target; if (!f || !f.getAttribute || !f.getAttribute('data-f')) return;
+    e.preventDefault(); if (busy) return;
+    var kind = f.getAttribute('data-f');
+    if (kind === 'entrar') {
+      var em = normEmail(val('vlc-em')), pw = val('vlc-pw');
+      if (!validEmail(em)) return setErr('Escribe un email válido.', 'vlc-em');
+      if (!pw) return setErr('Escribe tu contraseña.', 'vlc-pw');
+      run(f, 'Protegiendo tu contraseña…', function () {
+        return derive(em, pw).then(function (k) { setSt('Comprobando…'); return api('POST', '/v1/auth/login', { email: em, key: k }, { anon: true }); })
+          .then(function (j) { startSession(j); toast('Has entrado en tu cuenta'); go('perfil'); refreshMe(); });
+      });
+    } else if (kind === 'crear') {
+      var em2 = normEmail(val('vlc-em')), pw2 = val('vlc-pw'), prob = pwProblem(pw2, em2);
+      if (!validEmail(em2)) return setErr('Escribe un email válido.', 'vlc-em');
+      if (prob) return setErr(prob, 'vlc-pw');
+      if (!$('vlc-adult').checked) return setErr('Para crear una cuenta tienes que tener 18 años o más.', 'vlc-adult');
+      if (!$('vlc-ok').checked) return setErr('Para crear la cuenta tienes que aceptar la política de privacidad.', 'vlc-ok');
+      run(f, 'Protegiendo tu contraseña…', function () {
+        return derive(em2, pw2).then(function (k) { setSt('Creando tu cuenta…'); return api('POST', '/v1/auth/register', { email: em2, key: k, adult: true, consent: true, consent_v: CONSENT_V }, { anon: true }); })
+          .then(function (j) { startSession(j); pendingCode = j.recovery || ''; toast('Cuenta creada'); go('codigo'); });
+      });
+    } else if (kind === 'recuperar') {
+      var em3 = normEmail(val('vlc-em')), code = cleanCode(val('vlc-code-in')), pw3 = val('vlc-pw'), prob3 = pwProblem(pw3, em3);
+      if (!validEmail(em3)) return setErr('Escribe un email válido.', 'vlc-em');
+      if (code.length !== 20) return setErr('El código tiene 20 letras y números (4 grupos de 5). Cópialo entero.', 'vlc-code-in');
+      if (prob3) return setErr(prob3, 'vlc-pw');
+      run(f, 'Protegiendo tu contraseña nueva…', function () {
+        return derive(em3, pw3).then(function (k) { setSt('Comprobando el código…'); return api('POST', '/v1/auth/recover', { email: em3, code: code, key: k }, { anon: true }); })
+          .then(function (j) { startSession(j); pendingCode = j.recovery || ''; toast('Contraseña cambiada'); go('codigo'); });
+      });
+    } else if (kind === 'perfil') {
+      var pick = function (n) { return [].slice.call(f.querySelectorAll('input[name="' + n + '"]:checked')).map(function (x) { return x.value; }); };
+      var body = { alias: txt(val('vlc-alias'), 40), project: txt(val('vlc-proj'), 80), pitch: txt(val('vlc-pitch'), 240), sector: val('vlc-sector'), stage: val('vlc-stage'), model: val('vlc-model'), skills: pick('skills'), needs: pick('needs'), looking: pick('looking'), bio: txt(val('vlc-bio'), 200) };
+      if (/@/.test(body.alias)) return setErr('No uses tu email como alias: es público.', 'vlc-alias');
+      run(f, 'Guardando…', function () {
+        return api('PUT', '/v1/me/profile', body).then(function (j) {
+          S.profile = j.profile; save(); dirty = false; prefilled = false;
+          var n = M.querySelector('.vlc-note'); if (n) n.remove();
+          var w = $('vlc-when'); if (w) w.textContent = 'Guardado el ' + fecha(j.profile.updated_at);
+          setSt('Perfil guardado.'); toast('Perfil guardado');
+        });
+      });
+    } else if (kind === 'clave') {
+      var cur = val('vlc-pw'), nw = val('vlc-pw2'), email = (S && S.user && S.user.email) || '', prob4 = pwProblem(nw, email);
+      if (!cur) return setErr('Escribe tu contraseña actual.', 'vlc-pw');
+      if (prob4) return setErr(prob4, 'vlc-pw2');
+      if (cur === nw) return setErr('La contraseña nueva tiene que ser distinta de la actual.', 'vlc-pw2');
+      run(f, 'Protegiendo tus contraseñas…', function () {
+        return Promise.all([derive(email, cur), derive(email, nw)]).then(function (ks) { setSt('Cambiando…'); return api('POST', '/v1/auth/password', { key: ks[0], new_key: ks[1] }); })
+          .then(function () { toast('Contraseña cambiada'); flash = ''; go('cuenta'); setSt('Contraseña cambiada. Se ha cerrado la sesión en tus otros dispositivos.'); });
+      });
+    } else if (kind === 'borrar') {
+      var pw5 = val('vlc-pw'), email5 = (S && S.user && S.user.email) || '';
+      if (!pw5) return setErr('Escribe tu contraseña para confirmar.', 'vlc-pw');
+      if (!$('vlc-sure').checked) return setErr('Marca la casilla para confirmar que quieres borrar la cuenta.', 'vlc-sure');
+      run(f, 'Comprobando tu contraseña…', function () {
+        return derive(email5, pw5).then(function (k) { setSt('Borrando tu cuenta…'); return api('DELETE', '/v1/me', { key: k }); })
+          .then(function () { S = null; save(); close(); toast('Tu cuenta se ha borrado. Tu proyecto sigue en este dispositivo.'); });
+      });
+    }
+  }
+
+  function onClick(e) {
+    if (e.target === M) { if (!busy && view !== 'codigo') close(); return; }
+    var b = e.target.closest && e.target.closest('[data-vlc]'); if (!b || !M.contains(b)) return;
+    var a = b.getAttribute('data-vlc');
+    if (a === 'close') { if (view === 'codigo' && !($('vlc-saved') || {}).checked) { setErr('Antes de cerrar, guarda el código y marca la casilla.', 'vlc-saved'); return; } if (!busy) close(); return; }
+    if (busy) return;
+    if (a === 'go') { var to = b.getAttribute('data-to'); if (to === 'perfil' || to === 'cuenta') { if (view === to) return; go(to); var tb = $('vlc-tab-' + to); if (tb) try { tb.focus({ preventScroll: true }); } catch (er) {} return; } go(to); return; }
+    if (a === 'eye') {
+      var inp = $(b.getAttribute('data-for')); if (!inp) return;
+      var show = inp.type === 'password'; inp.type = show ? 'text' : 'password';
+      b.setAttribute('aria-pressed', String(show)); b.querySelector('span').textContent = show ? 'Ocultar' : 'Ver';
+      return;
+    }
+    if (a === 'copy') {
+      var c = pendingCode, okf = function () { setSt('Código copiado. Pégalo en un lugar seguro.'); };
+      try { (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(c) : Promise.reject()).then(okf, function () { try { if (LV.copy) { LV.copy(c); okf(); } else setErr('No se pudo copiar: selecciona el código y cópialo a mano.'); } catch (er) { setErr('No se pudo copiar: selecciona el código y cópialo a mano.'); } }); } catch (er) {}
+      return;
+    }
+    if (a === 'dl') {
+      download('ValidLance_codigo_recuperacion.txt', 'ValidLance · código de recuperación\n\nCuenta: ' + ((S && S.user && S.user.email) || '') + '\nCódigo: ' + pendingCode + '\nCreado: ' + hoy() + '\n\nGuárdalo en un lugar seguro. Sirve para recuperar tu cuenta si olvidas la contraseña.\nCada vez que lo uses, recibirás uno nuevo y este dejará de valer.\n', 'text/plain');
+      setSt('Archivo descargado. Guárdalo en un lugar seguro.');
+      return;
+    }
+    if (a === 'codeok') {
+      if (!($('vlc-saved') || {}).checked) { setErr('Marca la casilla cuando hayas guardado el código.', 'vlc-saved'); return; }
+      pendingCode = ''; go('perfil'); refreshMe(); return;
+    }
+    if (a === 'export') {
+      run(b, 'Preparando tus datos…', function () {
+        return api('GET', '/v1/me/export').then(function (j) { download('ValidLance_mis_datos_' + hoy() + '.json', JSON.stringify(j, null, 2), 'application/json'); setSt('Datos descargados.'); });
+      });
+      return;
+    }
+    if (a === 'logout' || a === 'logoutall') {
+      run(b, 'Cerrando sesión…', function () {
+        return api('POST', a === 'logout' ? '/v1/auth/logout' : '/v1/auth/logout-all', {}).catch(function () {}).then(function () {
+          S = null; save(); close(); toast(a === 'logout' ? 'Sesión cerrada' : 'Sesión cerrada en todos tus dispositivos');
+        });
+      });
+    }
+  }
+
+  function onChange(e) {
+    var t = e.target; if (!t || t.type !== 'checkbox' || !t.name) return;
+    var max = Number(t.getAttribute('data-max') || 0);
+    if (max && t.checked) {
+      var n = M.querySelectorAll('input[name="' + t.name + '"]:checked').length;
+      if (n > max) { t.checked = false; setErr('Puedes elegir hasta ' + max + '. Quita alguna para añadir otra.'); return; }
+    }
+    setErr('');
+  }
+
+  function onKey(e) {
+    if (e.key === 'Escape') {
+      e.preventDefault(); e.stopPropagation();
+      if (busy) return;
+      if (view === 'codigo' && !($('vlc-saved') || {}).checked) { setErr('Antes de cerrar, guarda el código y marca la casilla.', 'vlc-saved'); return; }
+      close(); return;
+    }
+    var tab = e.target.closest && e.target.closest('.vlc-tabs [role="tab"]');
+    if (tab && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      e.preventDefault(); var to = tab.getAttribute('data-to') === 'perfil' ? 'cuenta' : 'perfil';
+      if (!busy) { go(to); var tb = $('vlc-tab-' + to); if (tb) try { tb.focus({ preventScroll: true }); } catch (er) {} }
+      return;
+    }
+    if (e.key === 'Tab') {
+      var f = [].slice.call(M.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]):not(.vlc-hide),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(function (x) { return x.offsetParent !== null; });
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  }
+
+  /* ---------- menú de usuario ---------- */
+  function paintMenu() {
+    var me = document.getElementById('menu-me'); if (!me) return;
+    var b = document.getElementById('menu-vlc');
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.id = 'menu-vlc';
+      b.setAttribute('role', 'menuitem'); b.setAttribute('data-act', 'vlc-open');
+      me.parentNode.insertBefore(b, me);
+    }
+    var sub = S ? txt((S.profile && S.profile.alias) || 'Sesión iniciada', 24) : '';
+    b.innerHTML = ico('user') + '<span>' + (S ? 'Mi cuenta' : 'Entrar o crear cuenta') + '</span>' + (sub ? '<small class="menu-s">' + esc(sub) + '</small>' : '');
+  }
+  if (LV.ACT) LV.ACT['vlc-open'] = function () { closeMenu(); open(); };
+
+  function boot() { paintMenu(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+
+  LV.v3cuenta = {
+    open: open, close: close, isOpen: function () { return !!(M && !M.hidden); },
+    signedIn: function () { return !!S; },
+    user: function () { return S && S.user ? JSON.parse(JSON.stringify(S.user)) : null; },
+    profile: function () { return S && S.profile ? JSON.parse(JSON.stringify(S.profile)) : null; },
+    api: api, base: apiBase, refresh: refreshMe,
+    _defs: { STAGES: STAGES, AREAS: AREAS, NEEDS: NEEDS, LOOKING: LOOKING, MODELS: MODELS, CONSENT_V: CONSENT_V, ITER: ITER, KEY: KEY },
+    _state: function () { return { view: view, busy: busy, dirty: dirty, prefilled: prefilled, signedIn: !!S }; }
+  };
+})();

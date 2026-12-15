@@ -1,6 +1,6 @@
-/* ValidLance · service worker: abre sin conexión y siempre busca primero la versión nueva. Versión: 5734e7a197 */
-const V = 'vl-5734e7a197';
-const CORE = ['./', 'index.html', 'styles.css?v=5734e7a197', 'app.js?v=5734e7a197', 'orion-edu.js?v=5734e7a197', 'v3.js?v=5734e7a197', 'v3.css?v=5734e7a197', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'og.jpg'];
+/* ValidLance · service worker: abre sin conexión y siempre busca primero la versión nueva. Versión: 664a38dd3d */
+const V = 'vl-664a38dd3d';
+const CORE = ['./', 'index.html', 'styles.css?v=664a38dd3d', 'app.js?v=664a38dd3d', 'orion-edu.js?v=664a38dd3d', 'v3.js?v=664a38dd3d', 'v3.css?v=664a38dd3d', 'privacidad.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'og.jpg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => null)))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
@@ -8,7 +8,9 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(r.url); if (u.origin !== location.origin) return; // el servidor de IA y las webs externas no pasan por aquí
   if (/\/datos\//.test(u.pathname)) { e.respondWith(fetch(r).catch(() => caches.match(r))); return; } // datos de mercado del día: siempre los nuevos
   if (r.mode === 'navigate') { // la página: primero la red (versión nueva); sin conexión, la guardada
-    e.respondWith(fetch(r).then((res) => { const cp = res.clone(); caches.open(V).then((c) => c.put('index.html', cp)); return res; }).catch(() => caches.match('index.html').then((m) => m || caches.match('./'))));
+    const app = /\/(index\.html)?$/.test(u.pathname); // la app; otras páginas (privacidad.html) se guardan con su propio nombre
+    e.respondWith(fetch(r).then((res) => { if (res.ok) { const cp = res.clone(); caches.open(V).then((c) => c.put(app ? 'index.html' : r, cp)); } return res; })
+      .catch(() => (app ? caches.match('index.html').then((m) => m || caches.match('./')) : caches.match(r, { ignoreSearch: true }).then((m) => m || caches.match('index.html')))));
     return;
   }
   e.respondWith(caches.match(r).then((m) => m || fetch(r).then((res) => { if (res.ok) { const cp = res.clone(); caches.open(V).then((c) => c.put(r, cp)); } return res; })));

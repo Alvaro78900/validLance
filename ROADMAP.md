@@ -25,12 +25,14 @@ Cómo se trabaja:
 
 ## Fase 1 · Cuentas y perfil
 
-- [ ] Registro e inicio de sesión
-- [ ] Perfil de emprendedor: habilidades, qué le falta al proyecto, etapa y sector
-- [ ] RGPD: consentimiento claro al registrarse
-- [ ] RGPD: política de privacidad
-- [ ] RGPD: opción de borrar la cuenta y todos sus datos
-- [ ] Lo que ya funciona sin cuenta sigue funcionando sin cuenta
+- [x] Registro e inicio de sesión (servidor `worker/` con Cloudflare D1; contraseña cifrada en el dispositivo; código de recuperación)
+- [x] Perfil de emprendedor: habilidades, qué le falta al proyecto, etapa y sector (se rellena con lo que ya hay en la app)
+- [x] RGPD: consentimiento claro al registrarse (sin marcar, 18+, versión guardada)
+- [x] RGPD: política de privacidad (`privacidad.html`)
+- [x] RGPD: opción de borrar la cuenta y todos sus datos, y de descargarlos
+- [x] Lo que ya funciona sin cuenta sigue funcionando sin cuenta
+- [ ] Activar el servidor en Cloudflare (Álvaro, una vez: ver `worker/README.md`)
+- [ ] Poner el nombre y el email del responsable en `privacidad.html`
 
 ## Fase 2 · Feedback de la comunidad (prioridad)
 

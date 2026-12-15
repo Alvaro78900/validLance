@@ -1,0 +1,13 @@
+{
+  "name": "validlance-api",
+  "private": true,
+  "description": "Servidor de cuentas y comunidad de ValidLance (Cloudflare Worker + D1)",
+  "scripts": {
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler d1 migrations apply validlance --remote && npx wrangler deploy",
+    "test": "node test/api.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  }
+}
