@@ -20,7 +20,7 @@ Cómo se trabaja:
 - [x] Leer el repositorio y explicar cómo está organizado
 - [x] Comprobar si el modo «IA de ValidLance» (Worker propio) está subido en `app.js`, `index.html` y `sw.js` → **no lo está** (ver «Pendientes»)
 - [x] Proponer 2 opciones de cuentas y base de datos compartida (Supabase o Cloudflare D1 + Durable Objects)
-- [ ] Elección de Álvaro: ______
+- [x] Elección de Álvaro: **B · Cloudflare D1 + Durable Objects** (ninguna clave en la web, no se pausa, todo en su cuenta de Cloudflare)
 - [x] Crear este `ROADMAP.md`
 
 ## Fase 1 · Cuentas y perfil
