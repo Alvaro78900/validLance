@@ -3364,7 +3364,10 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
   };
 })();
 
-/* ValidLance v3 · Orión · Sector «Mi plan» (LV.v3plan)
+/* ValidLance v3 · Orión · Inversión y Trading, con tu plan dentro (LV.v3plan)
+   Alrededor de Orión hay dos planetas, Inversión y Trading. Cada uno abre sus subapartados en tarjetas,
+   en tres pasos: Entiende (sectores para aprender), Monta tu plan (apartados que escribe la persona)
+   y Sigue y revisa.
    Un espacio de trabajo dentro de la galaxia de Orión donde la persona organiza ella misma su plan
    de inversión y, si lo elige, su plan de trading. Orión explica cada apartado, avisa de qué debe
    informarse y revisa que el plan esté completo y sea coherente; nunca rellena importes, porcentajes
@@ -3551,6 +3554,52 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
   ];
   var APB = {}; AP.forEach(function (a) { APB[a.id] = a; });
 
+  /* ---------------- Inversión y Trading: los dos apartados de la galaxia ----------------
+     Alrededor de Orión solo hay dos planetas. Cada uno reúne sus subapartados en tres pasos
+     (Entiende · Monta tu plan · Sigue y revisa). Una tarjeta es un apartado del plan ({ap})
+     o un sector para aprender ({go}): las guías de la app o la de Orión Pro. */
+  var ICON = {
+    inv: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    trd: '<path d="M7 3v4M7 17v4M17 3v6M17 15v6"/><rect x="5" y="7" width="4" height="10" rx="1"/><rect x="15" y="9" width="4" height="6" rx="1"/>',
+    capas: '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+    balanza: '<path d="M12 4v16M6 20h12M5 8h14"/><path d="M7 8l-3 6h6l-3-6zM17 8l-3 6h6l-3-6z"/>',
+    perfiles: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.5 5 2.7 5 5.8"/>',
+    mercado: '<path d="M4 19V5M4 19h16"/><path d="M7.5 15.5l3.5-4 3 2.5 4.5-6"/>',
+    noticias: '<rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 9h3v8a2 2 0 0 1-2 2H5M7 9h6M7 12.5h6M7 16h4"/>',
+    estilos: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
+    riesgo: '<path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>',
+    psico: '<path d="M3 12h4l2-5 4 10 2-5h6"/>'
+  };
+  function ico(k, cls) { return '<svg class="v3hub-svg' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICON[k] || '') + '</svg>'; }
+  // Sectores para aprender. «tipos» y «cmp» son la guía de Orión Pro; el resto, la Mesa de Orión de la app.
+  var INF = {
+    tipos: { n: 'Productos de inversión', d: 'Qué es cada uno, su riesgo, costes e impuestos', ic: 'capas' },
+    cmp: { n: 'Comparar productos', d: 'Dos productos cara a cara', ic: 'balanza' },
+    plan: { n: 'Planes de ejemplo', d: 'Cómo se organizan perfiles ficticios', ic: 'perfiles' },
+    trading: { n: 'Estilos de trading', d: 'Qué exige cada estilo antes de elegir', ic: 'estilos' },
+    riesgo: { n: 'Cómo se gestiona el riesgo', d: 'Stop, tamaño de posición y pérdidas máximas, con ejemplos', ic: 'riesgo' },
+    psico: { n: 'Sesgos y práctica', d: 'Psicotrading en simulado', ic: 'psico' },
+    mercado: { n: 'Mercados', d: 'Lecciones con datos, su fecha y su fuente', ic: 'mercado' },
+    noticias: { n: 'Noticias', d: 'Qué mueve hoy el mercado y por qué', ic: 'noticias' }
+  };
+  var HUB = {
+    inv: { n: 'Inversión', c: '232,199,101', sub: 'Aprende, compara y monta tu plan de inversión', g: [
+      { n: 'Entiende', d: 'antes de decidir nada', it: [{ go: 'tipos' }, { go: 'cmp' }, { go: 'plan' }, { ap: 'inv.pasos', d: 'Lo que se suele hacer antes de invertir' }] },
+      { n: 'Monta tu plan', d: 'lo escribes tú; Orión explica y revisa', it: [{ ap: 'inv.objetivo', d: 'Para qué es el dinero, cuánto y para cuándo' }, { ap: 'inv.ahorro', d: 'Métodos y una calculadora con tus números' }, { ap: 'inv.estr', d: '8 fichas para comparar, sin ranking' }, { ap: 'inv.cartera', d: 'En qué inviertes y en qué proporción, con gráfico' }] },
+      { n: 'Sigue y revisa', d: 'el mercado y tu plan', it: [{ go: 'mercado' }, { go: 'noticias' }, { ap: 'inv.saber', d: 'Lo que aún no has abierto' }, { ap: 'inv.revision', d: 'Cuándo revisarás tu plan y qué te haría cambiarlo' }] }
+    ] },
+    trd: { n: 'Trading', c: '120,240,220', sub: 'Conoce los riesgos y monta tu plan de trading', g: [
+      { n: 'Entiende', d: 'antes de operar', it: [{ ap: 'trd.info', d: 'Apalancamiento, órdenes, costes y datos de pérdidas' }, { go: 'trading' }, { go: 'riesgo' }, { go: 'psico' }] },
+      { n: 'Monta tu plan', d: 'lo escribes tú; Orión explica y revisa', it: [{ ap: 'trd.psico', d: 'Tus reglas para cuando aprieten las emociones' }, { ap: 'trd.tecnico', d: 'Mercado, marco temporal, entrada y salida' }, { ap: 'trd.riesgo', d: 'Tus límites de pérdida y una calculadora' }, { ap: 'trd.diario', d: 'Tu diario y tus estadísticas, con tus datos' }] },
+      { n: 'Sigue y revisa', d: 'el mercado y tu plan', it: [{ go: 'mercado' }, { go: 'noticias' }, { ap: 'trd.revision', d: 'Qué revisas cada semana y cuándo parar' }] }
+    ] }
+  };
+  // «Aprende más» dentro de cada apartado del plan: el sector que lo explica.
+  var REL = { 'inv.objetivo': ['plan'], 'inv.pasos': ['tipos'], 'inv.ahorro': ['plan'], 'inv.estr': ['tipos', 'cmp'], 'inv.cartera': ['tipos', 'cmp'], 'inv.revision': ['noticias'],
+    'trd.info': ['trading', 'riesgo'], 'trd.psico': ['psico'], 'trd.tecnico': ['trading', 'mercado'], 'trd.riesgo': ['riesgo'], 'trd.diario': ['psico'], 'trd.revision': ['psico'] };
+  function ruta(a) { return (a.pl === 'inv' ? 'Inversión' : 'Trading') + ' › ' + a.n; }
+  function temas(pl) { var n = 0; HUB[pl].g.forEach(function (g) { n += g.it.length; }); return n; }
+
   /* ---------------- Estado ---------------- */
   function blank() {
     return { v: 1, creado: 0, act: 0, quiere: { inv: false, trd: false }, vistos: {}, lineas: {}, ultimo: '',
@@ -3609,6 +3658,7 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
   function prog(id) { var c = checks(id), d = c.filter(Boolean).length; return { d: d, n: c.length, p: c.length ? d / c.length : 0 }; }
   function activos() { return AP.filter(function (a) { return P.quiere[a.pl]; }); }
   function total() { var a = activos(); if (!a.length) return 0; var s = 0; a.forEach(function (x) { s += prog(x.id).p; }); return Math.round(s / a.length * 100); }
+  function totalPl(pl) { if (!P.quiere[pl]) return 0; var a = AP.filter(function (x) { return x.pl === pl; }), s = 0; a.forEach(function (x) { s += prog(x.id).p; }); return Math.round(s / a.length * 100); }
 
   /* ---------------- Cálculos con los datos de la persona ---------------- */
   function rOf(d) {
@@ -3702,7 +3752,7 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
   function review() {
     var falta = [], cohe = [], saber = [], o = P.inv, t = P.trd;
     function F1(ap, s) { falta.push({ ap: ap, t: s }); } function C1(ap, s, f) { cohe.push({ ap: ap, t: s, f: f || [] }); }
-    if (!P.quiere.inv && !P.quiere.trd) { F1('', 'Elige qué quieres organizar: un plan de inversión, uno de trading o los dos.'); return { falta: falta, cohe: cohe, saber: saber }; }
+    if (!P.quiere.inv && !P.quiere.trd) { F1('', 'Aún no has empezado tu plan: entra en Inversión o en Trading y abre un apartado de «Monta tu plan».'); return { falta: falta, cohe: cohe, saber: saber }; }
     if (P.quiere.inv) {
       if (!o.objetivo.tipo) F1('inv.objetivo', 'Objetivo y plazo: elige o escribe tu objetivo.');
       else if (!txt(o.objetivo.texto)) F1('inv.objetivo', 'Objetivo y plazo: describe tu objetivo con tus palabras.');
@@ -3779,7 +3829,7 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
       if (!menor() && !txt(v.aReal)) F1('trd.revision', 'Revisión y mejora: faltan tus criterios para pasar de la práctica al dinero real.');
       if (!txt(v.parar)) F1('trd.revision', 'Revisión y mejora: faltan tus criterios para parar.');
     }
-    SECT.forEach(function (s) { if (!P.vistos[s.id]) saber.push({ sec: s.id, t: 'Sector «' + s.n + '»: aún no lo has abierto. ' + s.why }); });
+    SECT.forEach(function (s) { if (!P.vistos[s.id]) saber.push({ sec: s.id, t: '«' + (INF[s.id] ? INF[s.id].n : s.n) + '»: aún no lo has abierto. ' + s.why }); });
     if (!testHecho()) saber.push({ sec: 'test', t: 'Test de conocimiento: aún no lo has hecho. Te dice qué conceptos repasar.' });
     return { falta: falta, cohe: cohe, saber: saber };
   }
@@ -3794,7 +3844,7 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
   }
 
   /* ---------------- Interfaz ---------------- */
-  var root = null, view = 'mapa', cur = '', lastFocus = null, rev = null;
+  var root = null, view = 'mapa', cur = '', hub = 'inv', lastFocus = null, rev = null;
   function status(m) { var s = root && root.querySelector('.v3mp-saved'); if (s) { s.textContent = ''; setTimeout(function () { s.textContent = m; }, 30); } }
   function ensureRoot() {
     if (root && root.isConnected) return root;
@@ -3806,42 +3856,62 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     return root;
   }
   function hd() {
-    var a = APB[cur], t = total();
-    var back = view !== 'mapa' ? '<button type="button" class="v3mp-ib" data-mp="mapa" aria-label="Volver a las constelaciones de Mi plan">‹</button>' : '<span class="v3mp-orb" aria-hidden="true"></span>';
-    var tt = view === 'ap' && a ? a.n : view === 'rev' ? 'Revisión de tu plan' : 'Mi plan';
-    var sub = view === 'ap' && a ? (a.pl === 'inv' ? 'Plan de inversión' : 'Plan de trading') + ' · constelación ' + a.cn : 'Orión te ayuda a organizarlo · las decisiones son tuyas';
+    var a = APB[cur], H = HUB[hub], t = totalPl(hub);
+    var back = view !== 'mapa' ? '<button type="button" class="v3mp-ib" data-mp="mapa" aria-label="Volver a ' + H.n + '">‹</button>' : '<span class="v3hub-hio" aria-hidden="true">' + ico(hub) + '</span>';
+    var tt = view === 'ap' && a ? a.n : view === 'rev' ? 'Revisión de tu plan' : H.n;
+    var sub = view === 'ap' && a ? H.n + ' · ' + (a.id === 'trd.info' || a.id === 'inv.pasos' ? 'Entiende' : a.id === 'inv.saber' || /revision$/.test(a.id) ? 'Sigue y revisa' : 'Monta tu plan') : view === 'rev' ? H.n + ' · Orión revisa, tú decides' : H.sub;
     return back + '<div class="v3mp-tt"><small>' + esc(sub) + '</small><h2 id="v3mp-t">' + esc(tt) + '</h2></div>' +
-      (activos().length ? '<span class="v3mp-pct" style="--p:' + t + '" role="img" aria-label="Plan completado al ' + t + ' %"><b>' + t + '</b><small>%</small></span>' : '') +
-      '<button type="button" class="v3mp-ib v3mp-x" data-mp="close" aria-label="Cerrar Mi plan">×</button>';
+      (P.quiere[hub] ? '<span class="v3mp-pct" style="--p:' + t + '" role="img" aria-label="Tu plan de ' + (hub === 'inv' ? 'inversión' : 'trading') + ' completado al ' + t + ' %"><b>' + t + '</b><small>%</small></span>' : '') +
+      '<button type="button" class="v3mp-ib v3mp-x" data-mp="close" aria-label="Cerrar ' + H.n + '">×</button>';
   }
   function render(focusSel) {
     if (!root) return;
     var bd = root.querySelector('.v3mp-bd'), keep = bd.scrollTop;
     root.querySelector('.v3mp-hd').innerHTML = hd();
     root.querySelector('.v3mp-pie').textContent = PIE() + ' Tus datos se quedan en este navegador.';
-    bd.innerHTML = view === 'ap' ? vAp(APB[cur]) : view === 'rev' ? vRev() : vMapa();
+    root.setAttribute('data-hub', hub);
+    bd.innerHTML = view === 'ap' ? vAp(APB[cur]) : view === 'rev' ? vRev() : vHub(hub);
     if (focusSel === 'top') { bd.scrollTop = 0; var h = root.querySelector('#v3mp-t'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
     else { bd.scrollTop = keep; if (focusSel) { var f = root.querySelector(focusSel); if (f) f.focus({ preventScroll: false }); } }
   }
-  function vMapa() {
-    var h = '<p class="v3mp-intro">' + md('Aquí organizas **tú** tu plan. Orión te explica cada apartado, te avisa de qué informarte y revisa que esté completo. **No rellena cifras ni elige por ti.**') + '</p>';
-    h += '<div class="v3mp-want" role="group" aria-label="Qué quieres organizar"><span>¿Qué quieres organizar?</span>' +
-      '<button type="button" class="v3mp-tg" data-mp="want" data-id="inv" aria-pressed="' + !!P.quiere.inv + '">Un plan de inversión</button>' +
-      '<button type="button" class="v3mp-tg" data-mp="want" data-id="trd" aria-pressed="' + !!P.quiere.trd + '">Un plan de trading</button></div>';
-    if (P.quiere.trd && menor()) h += '<p class="v3mp-warn">' + md('Has indicado que eres menor de edad: tu plan de trading es **para practicar en simulado**. En España, por lo general, para operar con dinero real hace falta ser mayor de edad.') + '</p>';
-    ['inv', 'trd'].forEach(function (pl) {
-      if (!P.quiere[pl]) return;
-      h += '<section class="v3mp-gal v3mp-' + pl + '" aria-label="' + (pl === 'inv' ? 'Plan de inversión' : 'Plan de trading') + '"><h3>' + (pl === 'inv' ? 'Plan de inversión' : 'Plan de trading') + '</h3><div class="v3mp-grid">';
-      AP.filter(function (a) { return a.pl === pl; }).forEach(function (a, i) {
-        var pr = prog(a.id);
-        h += '<button type="button" class="v3mp-cn' + (pr.p >= 1 ? ' full' : '') + '" data-mp="ap" data-id="' + a.id + '" style="--d:' + i + '" aria-label="' + esc(a.n + ': ' + pr.d + ' de ' + pr.n + ' completado') + '">' + constel(a, pr) +
-          '<b>' + esc(a.n) + '</b><small>' + pr.d + ' de ' + pr.n + ' · ' + esc(a.cn) + '</small><i class="v3mp-bar" aria-hidden="true"><i style="width:' + Math.round(pr.p * 100) + '%"></i></i></button>';
-      });
+  // Pantalla de Inversión o de Trading: «sigue por aquí» y los subapartados en tres pasos.
+  function nextAp(pl) {
+    var ids = []; HUB[pl].g.forEach(function (g) { g.it.forEach(function (x) { if (x.ap && x.ap !== 'inv.saber') ids.push(x.ap); }); });
+    var order = pl === 'inv' ? ['inv.objetivo', 'inv.pasos', 'inv.ahorro', 'inv.estr', 'inv.cartera', 'inv.revision'] : ids;
+    for (var i = 0; i < order.length; i++) if (prog(order[i]).p < 1) return order[i];
+    return null;
+  }
+  function tile(x, i) {
+    if (x.ap) {
+      var a = APB[x.ap], pr = prog(a.id), st = P.quiere[a.pl] ? pr.d + ' de ' + pr.n : 'Sin empezar';
+      return '<button type="button" class="v3hub-t' + (P.quiere[a.pl] && pr.p >= 1 ? ' full' : '') + '" data-mp="ap" data-id="' + a.id + '" style="--d:' + i + '" aria-label="' + esc(a.n + '. ' + x.d + '. Tu plan: ' + st) + '">' +
+        '<span class="v3hub-v">' + constel(a, P.quiere[a.pl] ? pr : { p: 0 }) + '</span><b>' + esc(a.n) + '</b><small>' + esc(x.d) + '</small>' +
+        '<span class="v3hub-st"><em class="v3hub-tag plan">Tu plan</em><span>' + esc(st) + '</span></span><i class="v3mp-bar" aria-hidden="true"><i style="width:' + (P.quiere[a.pl] ? Math.round(pr.p * 100) : 0) + '%"></i></i></button>';
+    }
+    var f = INF[x.go], v = !!P.vistos[x.go];
+    return '<button type="button" class="v3hub-t info" data-mp="info" data-id="' + x.go + '" style="--d:' + i + '" aria-label="' + esc(f.n + '. ' + f.d + '. Para aprender' + (v ? ', ya lo has abierto' : '')) + '">' +
+      '<span class="v3hub-v"><i class="v3hub-io">' + ico(f.ic) + '</i></span><b>' + esc(f.n) + '</b><small>' + esc(f.d) + '</small>' +
+      '<span class="v3hub-st"><em class="v3hub-tag info">Aprender</em><span>' + (v ? 'Visto' : 'Sin abrir') + '</span></span></button>';
+  }
+  function vHub(pl) {
+    var H = HUB[pl], on = !!P.quiere[pl], nx = nextAp(pl), i = 0;
+    var h = '<div class="v3hub v3hub-' + pl + (pl === 'trd' ? ' v3mp-trd' : '') + '">';
+    h += '<p class="v3mp-intro">' + md(pl === 'inv' ? 'Todo lo que necesitas para invertir, en un sitio. **Entiende** los productos, **monta tu plan** con tus datos y **sigue** el mercado. Orión explica y revisa; **no rellena cifras ni elige por ti.**' : 'Todo lo que necesitas para el trading, en un sitio. **Entiende** los riesgos, **monta tu plan** con tus reglas y **revísalo** con tus datos. Orión explica y revisa; **no rellena cifras ni elige por ti.**') + '</p>';
+    if (pl === 'trd' && menor()) h += '<p class="v3mp-warn">' + md('Has indicado que eres menor de edad: tu plan de trading es **para practicar en simulado**. En España, por lo general, para operar con dinero real hace falta ser mayor de edad.') + '</p>';
+    if (nx) {
+      var a = APB[nx], pr = prog(nx);
+      h += '<div class="v3hub-next"><span class="v3hub-nv">' + constel(a, on ? pr : { p: 0 }) + '</span><div><small>' + (on ? 'Sigue por aquí' : 'Empieza por aquí') + '</small><b>' + esc(a.n) + '</b><span>' + (on ? pr.d + ' de ' + pr.n + ' completado' : 'El primer paso de tu plan') + '</span></div>' +
+        '<button type="button" class="v3mp-btn pri" data-mp="ap" data-id="' + nx + '">' + (on ? 'Continuar' : 'Empezar') + '</button></div>';
+    } else h += '<div class="v3hub-next ok"><div><small>Tu plan</small><b>Has completado todos los apartados</b><span>Revísalo y fija cuándo volverás a mirarlo.</span></div><button type="button" class="v3mp-btn pri" data-mp="revisar">Revisar</button></div>';
+    H.g.forEach(function (g, gi) {
+      h += '<section class="v3hub-g" aria-label="' + esc((gi + 1) + '. ' + g.n) + '"><h3><i aria-hidden="true">' + (gi + 1) + '</i>' + esc(g.n) + '<small>' + esc(g.d) + '</small></h3><div class="v3hub-grid">';
+      g.it.forEach(function (x) { h += tile(x, i++); });
       h += '</div></section>';
     });
-    if (activos().length) h += '<div class="v3mp-acts"><button type="button" class="v3mp-btn pri" data-mp="revisar">Revisar mi plan</button><button type="button" class="v3mp-btn" data-mp="copiar">Copiar plan</button><button type="button" class="v3mp-btn" data-mp="txt">Descargar texto</button><button type="button" class="v3mp-btn" data-mp="csv">Descargar CSV</button></div>';
-    else h += '<p class="v3mp-mut">Elige arriba qué quieres organizar y aparecerán sus constelaciones.</p>';
-    return h;
+    if (on) h += '<div class="v3mp-acts"><button type="button" class="v3mp-btn pri" data-mp="revisar">Revisar mi plan de ' + (pl === 'inv' ? 'inversión' : 'trading') + '</button><button type="button" class="v3mp-btn" data-mp="copiar">Copiar plan</button><button type="button" class="v3mp-btn" data-mp="txt">Descargar texto</button><button type="button" class="v3mp-btn" data-mp="csv">Descargar CSV</button></div>';
+    var o = pl === 'inv' ? 'trd' : 'inv';
+    h += '<button type="button" class="v3hub-sw" data-mp="hub" data-id="' + o + '" style="--hc:' + HUB[o].c + '"><i class="v3hub-io">' + ico(o) + '</i><span><small>Ir al otro apartado</small><b>' + HUB[o].n + '</b></span><em aria-hidden="true">›</em></button>';
+    return h + '</div>';
   }
   function field(path, label, opt) {
     opt = opt || {}; var v = getP(P, path); v = v == null ? '' : v; var id = 'v3mp-' + path.replace(/\./g, '-');
@@ -3858,12 +3928,13 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
       '<button type="button" class="v3mp-btn gh" data-mp="aline" data-id="' + id + '">+ Añadir una línea</button></div>';
   }
   function vAp(a) {
-    if (!a) return vMapa();
-    var pr = prog(a.id), h = '<div class="v3mp-aph">' + constel(a, pr) + '<div><p class="v3mp-prog"><b>' + pr.d + ' de ' + pr.n + '</b> completado</p><i class="v3mp-bar" aria-hidden="true"><i style="width:' + Math.round(pr.p * 100) + '%"></i></i></div></div>';
+    if (!a) return vHub(hub);
+    var pr = prog(a.id), h = '<div class="v3mp-aph' + (a.pl === 'trd' ? ' trd' : '') + '">' + constel(a, pr) + '<div><p class="v3mp-prog"><b>' + pr.d + ' de ' + pr.n + '</b> completado</p><i class="v3mp-bar" aria-hidden="true"><i style="width:' + Math.round(pr.p * 100) + '%"></i></i></div></div>';
     h += '<div class="v3mp-orion"><small>Orión te explica</small><p>' + md(a.ex) + '</p>' + fuentes(a.f) + '</div>';
+    if (REL[a.id]) h += '<div class="v3hub-rel"><span>Aprende más</span>' + REL[a.id].map(function (k) { var f = INF[k]; return '<button type="button" class="v3hub-chip" data-mp="info" data-id="' + k + '">' + ico(f.ic) + esc(f.n) + '<em aria-hidden="true">›</em></button>'; }).join('') + '</div>';
     h += AREN[a.id]();
     if (a.id !== 'inv.pasos' && a.id !== 'inv.saber') h += misLineas(a.id);
-    h += '<div class="v3mp-foot">' + askBtn(a) + '<button type="button" class="v3mp-btn gh" data-mp="mapa">‹ Volver a Mi plan</button></div>';
+    h += '<div class="v3mp-foot">' + askBtn(a) + '<button type="button" class="v3mp-btn gh" data-mp="mapa">‹ Volver a ' + HUB[a.pl].n + '</button></div>';
     return h;
   }
   var AREN = {
@@ -4010,17 +4081,19 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     }
   };
   function vRev() {
-    rev = review(); var h = '<p class="v3mp-intro">' + md('Orión solo revisa **si tu plan está completo** y **si sus partes encajan entre sí**. No juzga si tu estrategia es buena, no predice resultados y no te dice qué cambiar en tu inversión.') + '</p>';
+    rev = review(); var pre = hub + '.', mine = function (x) { return !x.ap || x.ap.indexOf(pre) === 0; };
+    rev = { falta: rev.falta.filter(mine), cohe: rev.cohe.filter(mine), saber: rev.saber };
+    var h = '<p class="v3mp-intro">' + md('Orión solo revisa **si tu plan está completo** y **si sus partes encajan entre sí**. No juzga si tu estrategia es buena, no predice resultados y no te dice qué cambiar en tu inversión.') + '</p>';
     function list(arr, cls, title) {
       if (!arr.length) return '';
       return '<section class="v3mp-rv ' + cls + '"><h3>' + title + ' <span>' + arr.length + '</span></h3><ul>' + arr.map(function (x) {
-        var go = x.ap ? '<button type="button" class="v3mp-lnk" data-mp="ap" data-id="' + x.ap + '">Ir a «' + esc(APB[x.ap].n) + '»</button>' : x.sec ? '<button type="button" class="v3mp-lnk" data-mp="go" data-id="' + x.sec + '">' + (x.sec === 'test' ? 'Hacer el test' : 'Ir al sector') + '</button>' : '';
+        var go = x.ap ? '<button type="button" class="v3mp-lnk" data-mp="ap" data-id="' + x.ap + '">Ir a «' + esc(APB[x.ap].n) + '»</button>' : x.sec ? '<button type="button" class="v3mp-lnk" data-mp="go" data-id="' + x.sec + '">' + (x.sec === 'test' ? 'Hacer el test' : 'Abrir «' + esc(INF[x.sec] ? INF[x.sec].n : x.sec) + '»') + '</button>' : '';
         return '<li><p>' + md(x.t) + '</p>' + (x.f && x.f.length ? fuentes(x.f) : '') + go + '</li>';
       }).join('') + '</ul></section>';
     }
     var body = list(rev.cohe, 'cohe', 'Revisa la coherencia') + list(rev.falta, 'falta', 'Falta por completar') + list(rev.saber, 'saber', 'Te falta informarte de');
     if (!body) body = '<p class="v3mp-okbig">' + md('Tu plan está completo y sus partes encajan entre sí. Recuerda revisarlo en la fecha que fijaste.') + '</p>';
-    return h + body + '<div class="v3mp-foot"><button type="button" class="v3mp-btn gh" data-mp="mapa">‹ Volver a Mi plan</button></div>';
+    return h + body + '<div class="v3mp-foot"><button type="button" class="v3mp-btn gh" data-mp="mapa">‹ Volver a ' + HUB[hub].n + '</button></div>';
   }
 
   /* ---------------- Exportar ---------------- */
@@ -4088,7 +4161,7 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     put('[data-out="ahorro"]', outAhorro()); put('[data-out="cartera"]', outCartera()); put('[data-out="riesgo"]', outRiesgo()); put('[data-out="diario"]', outDiario());
     P.trd.diario.forEach(function (d, i) { var x = root.querySelector('[data-out="r-' + i + '"]'); if (x) { var r = rOf(d); x.textContent = isFinite(r) ? fmt(r, 2) : '—'; } });
     if (view === 'ap' && APB[cur]) { var pr = prog(cur), pp = root.querySelector('.v3mp-prog b'), bar = root.querySelector('.v3mp-aph .v3mp-bar i'); if (pp) pp.textContent = pr.d + ' de ' + pr.n; if (bar) bar.style.width = Math.round(pr.p * 100) + '%'; var sv = root.querySelector('.v3mp-aph svg'); if (sv) sv.outerHTML = constel(APB[cur], pr); }
-    var pc = root.querySelector('.v3mp-pct'); if (pc) { var t = total(); pc.style.setProperty('--p', t); pc.querySelector('b').textContent = t; pc.setAttribute('aria-label', 'Plan completado al ' + t + ' %'); }
+    var pc = root.querySelector('.v3mp-pct'); if (pc) { var t = totalPl(hub); pc.style.setProperty('--p', t); pc.querySelector('b').textContent = t; pc.setAttribute('aria-label', 'Tu plan de ' + (hub === 'inv' ? 'inversión' : 'trading') + ' completado al ' + t + ' %'); }
   }
   function newRow(path) {
     if (path === 'inv.ahorro.filas') { var F2 = P.inv.ahorro.filas, last = F2.length ? F2[F2.length - 1].mes : '', m = /^(\d{4})-(\d{2})$/.exec(last), d = new Date(), y = d.getFullYear(), mo = d.getMonth() + 1; if (m) { y = +m[1]; mo = +m[2] + 1; if (mo > 12) { mo = 1; y++; } } return { mes: y + '-' + ('0' + mo).slice(-2), dia: '', importe: '', donde: '', hecho: false }; }
@@ -4103,7 +4176,8 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     if (a === 'close') return close();
     if (a === 'mapa') { view = 'mapa'; render('top'); return; }
     if (a === 'ap') { openAp(id); return; }
-    if (a === 'want') { P.quiere[id] = !P.quiere[id]; save(true); render('[data-mp="want"][data-id="' + id + '"]'); return; }
+    if (a === 'hub') { if (HUB[id]) { hub = id; view = 'mapa'; render('top'); } return; }
+    if (a === 'info') return goInfo(id);
     if (a === 'set') { var k = b.getAttribute('data-k'), v = b.getAttribute('data-v'); setP(P, k, getP(P, k) === v && /objetivo\./.test(k) ? '' : v); save(); render('[data-k="' + k + '"][data-v="' + v + '"]'); return; }
     if (a === 'up' || a === 'down') { var L = P.inv.pasos, j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= L.length) return; var x = L[i]; L[i] = L[j]; L[j] = x; save(); render('[data-mp="' + a + '"][data-i="' + j + '"]'); status('Paso movido a la posición ' + (j + 1)); return; }
     if (a === 'apaso') { P.inv.pasos.push({ id: 'mio' + Date.now().toString(36), t: '', hecho: false }); save(); render('[data-k="inv.pasos.' + (P.inv.pasos.length - 1) + '.t"]'); return; }
@@ -4126,28 +4200,35 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     if (e.key === 'Tab') { var f = focusables(); if (!f.length) return; var first = f[0], last = f[f.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
   }
   function vvFit() { if (!root) return; var vv = window.visualViewport; if (!vv) return; root.style.height = Math.round(vv.height) + 'px'; root.style.top = Math.round(vv.offsetTop) + 'px'; }
-  function open(apId) {
+  // open(apartado) abre ese apartado; open(null, 'inv' | 'trd') abre Inversión o Trading.
+  function open(apId, pl) {
     lastFocus = document.activeElement; ensureRoot(); hideBack();
     view = apId && APB[apId] ? 'ap' : 'mapa'; cur = apId && APB[apId] ? apId : cur;
-    if (view === 'ap') { P.ultimo = cur; }
+    if (view === 'ap') { hub = APB[cur].pl; P.ultimo = cur; if (!P.quiere[hub]) { P.quiere[hub] = true; save(true); } }
+    else hub = HUB[pl] ? pl : APB[P.ultimo] ? APB[P.ultimo].pl : hub;
     root.classList.add('on'); document.documentElement.classList.add('v3mp-open'); render('top');   // visible antes de enfocar el título
     vvFit(); if (window.visualViewport && !open.__vv) { open.__vv = 1; visualViewport.addEventListener('resize', vvFit); visualViewport.addEventListener('scroll', vvFit); }
-    try { LV.orionGalaxy && LV.orionGalaxy.talk && LV.orionGalaxy.talk(); } catch (e) {}
+    // La galaxia se queda como está: al cerrar se vuelven a ver los planetas Inversión y Trading.
   }
-  function openAp(id) { if (!APB[id]) return; if (!root || !root.classList.contains('on')) return open(id); view = 'ap'; cur = id; P.ultimo = id; save(); render('top'); }
+  function openAp(id) { if (!APB[id]) return; if (!root || !root.classList.contains('on')) return open(id); view = 'ap'; cur = id; hub = APB[id].pl; P.ultimo = id; P.quiere[hub] = true; save(); render('top'); }
   function close() {
     if (!root || !root.classList.contains('on')) return; root.classList.remove('on'); document.documentElement.classList.remove('v3mp-open');
-    var to = lastFocus && lastFocus.isConnected && !root.contains(lastFocus) ? lastFocus : document.getElementById('v3mp-pl'); try { to && to.focus({ preventScroll: true }); } catch (e) {}
+    var to = lastFocus && lastFocus.isConnected && !root.contains(lastFocus) ? lastFocus : document.getElementById('v3hub-' + hub); try { to && to.focus({ preventScroll: true }); } catch (e) {}
   }
   function isOpen() { return !!(root && root.classList.contains('on')); }
 
   /* ---------------- Ir a un sector, preguntar a Orión y volver ---------------- */
   var SECT_TAB = { plan: 'plan', trading: 'ts', mercado: 'mkt', noticias: 'news', psico: 'ps' };
   function goSector(id) {
-    close();
-    if (id === 'test') return send('Repetir el test');
+    if (id === 'test') { close(); return send('Repetir el test'); }
+    return goInfo(id);
+  }
+  // Abre un sector para aprender y deja un botón para volver al mismo sitio (Inversión o Trading, o el apartado).
+  function goInfo(id) {
+    var apId = view === 'ap' && APB[cur] ? cur : null, pl = hub;
+    close(); seen(id); showBack(apId, pl);
+    if (id === 'tipos' || id === 'cmp') { try { LV.orionPro && LV.orionPro.open && LV.orionPro.open(id === 'cmp' ? 'cmp' : 'tipos', null); } catch (e) {} return; }
     var btn = Array.prototype.find.call(document.querySelectorAll('#og-mods .og-mod'), function (x) { return sectOf(x) === id; });
-    showBack(cur);
     if (btn) btn.click(); else if (id === 'riesgo') send('¿Cómo funciona la gestión del riesgo?');
   }
   function send(q) { return toChat(q, true, null); }
@@ -4157,15 +4238,16 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     if (!go()) { try { LV.orionGalaxy && LV.orionGalaxy.talk && LV.orionGalaxy.talk(); } catch (e) {} setTimeout(go, 500); }
   }
   var backEl = null, backT = 0;
-  function showBack(apId) {
-    var a = APB[apId]; if (!backEl) { backEl = document.createElement('button'); backEl.type = 'button'; backEl.className = 'v3mp-back'; backEl.addEventListener('click', function () { var id = backEl.getAttribute('data-id'); hideBack(); open(id || null); }); }
-    backEl.setAttribute('data-id', a ? a.id : ''); backEl.textContent = '‹ Volver a Mi plan' + (a ? ' · ' + a.n : '');
+  function showBack(apId, plArg) {
+    var a = APB[apId], pl = a ? a.pl : HUB[plArg] ? plArg : hub;
+    if (!backEl) { backEl = document.createElement('button'); backEl.type = 'button'; backEl.className = 'v3mp-back'; backEl.addEventListener('click', function () { var id = backEl.getAttribute('data-id'), h = backEl.getAttribute('data-hub'); hideBack(); open(id || null, h); }); }
+    backEl.setAttribute('data-id', a ? a.id : ''); backEl.setAttribute('data-hub', pl); backEl.textContent = '‹ Volver a ' + HUB[pl].n + (a ? ' · ' + a.n : '');
     var v = document.getElementById('v-orion'); (v || document.body).appendChild(backEl); backEl.hidden = false;
     clearTimeout(backT); backT = setTimeout(hideBack, 180000);
   }
   function hideBack() { if (backEl) backEl.hidden = true; }
 
-  /* ---------------- Planeta «Mi plan» en la galaxia y sectores vistos ---------------- */
+  /* ---------------- Planetas Inversión y Trading en la galaxia, y sectores vistos ---------------- */
   function sectOf(b) { var t = norm(b.textContent); return /tipos de inversion/.test(t) ? 'plan' : /estilos/.test(t) ? 'trading' : /gestion del riesgo/.test(t) ? 'riesgo' : /^mercados|mercados/.test(t) ? 'mercado' : /noticias/.test(t) ? 'noticias' : /psico/.test(t) ? 'psico' : null; }
   function seen(id) { if (!id || P.vistos[id]) return; P.vistos[id] = Date.now(); save(); }
   document.addEventListener('click', function (e) {
@@ -4173,48 +4255,23 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     if (m.classList.contains('og-mod')) seen(sectOf(m));
     else { var tab = m.getAttribute('data-tab') || m.getAttribute('data-t'); for (var k in SECT_TAB) if (SECT_TAB[k] === tab) seen(k); }
   }, true);
-  var plEl = null;
+  // Dos planetas alrededor de Orión: Inversión y Trading. LV.v3ring los coloca a cada lado del avatar.
+  var hubEl = {};
   function planet() {
     var nav = document.getElementById('og-mods'); if (!nav) return;
-    if (!plEl) {
-      plEl = document.createElement('button'); plEl.type = 'button'; plEl.id = 'v3mp-pl'; plEl.className = 'v3mp-pl';
-      plEl.innerHTML = '<i class="v3mp-plo" aria-hidden="true"><i></i></i><span><b>Mi plan</b><small></small></span>';
-      plEl.addEventListener('click', function () { open(null); });
-    }
-    var t = total(), on = activos().length, pv = String(on ? t : 0); if (plEl.__p !== pv) { plEl.__p = pv; plEl.style.setProperty('--p', pv); }
-    var sm = plEl.querySelector('small'), lbl = on ? t + ' % completado' : 'Organízalo tú'; if (sm.textContent !== lbl) sm.textContent = lbl;
-    plEl.setAttribute('aria-label', 'Mi plan: ' + lbl);
-    dockChip(lbl);
-    var mods = nav.querySelectorAll('.og-mod'), orbit = mods.length && mods[0].style.left !== '';
-    if (plEl.parentNode !== nav) nav.appendChild(plEl);
-    if (!orbit) {
-      if (nav.firstChild !== plEl) nav.insertBefore(plEl, nav.firstChild);
-      plEl.classList.remove('orb'); plEl.style.left = plEl.style.top = '';
-      return;
-    }
-    plEl.classList.add('orb');
-    var av = document.getElementById('og-av'); if (!av) return; var ar = av.getBoundingClientRect(), cxp = ar.left + ar.width / 2;
-    var left = Array.prototype.map.call(mods, function (m) { return m.getBoundingClientRect(); }).filter(function (r) { return r.width && r.left + r.width / 2 < cxp; }).sort(function (a, b) { return a.top - b.top; });
-    if (left.length < 2) return;
-    var g0 = left[0], g1 = left[1], par = (plEl.offsetParent || nav).getBoundingClientRect(), w = plEl.offsetWidth, h = plEl.offsetHeight;
-    var right = g0.right + 2.8 * (g0.right - g1.right), top = g0.top - Math.max(36, 0.81 * (g1.top - g0.top));
-    var x = Math.round(right - w - par.left), y = Math.round(top - par.top);
-    if (plEl.style.left !== x + 'px') plEl.style.left = x + 'px'; if (plEl.style.top !== y + 'px') plEl.style.top = y + 'px';
-  }
-  // Con el chat abierto en pantallas anchas, la barra de módulos de Orión va en la cabecera del chat:
-  // ahí también hay un acceso a «Mi plan» (en móvil ya está el planeta, así que se oculta por CSS).
-  var chipEl = null;
-  function dockChip(lbl) {
-    var bar = document.querySelector('#v-orion .v3-bar'); if (!bar) return;
-    if (!chipEl) {
-      chipEl = document.createElement('button'); chipEl.type = 'button'; chipEl.className = 'v3-mod v3mp-mod'; chipEl.style.setProperty('--mc', '120,240,220');
-      chipEl.innerHTML = '<i aria-hidden="true"></i><span><b>Mi plan</b><small></small></span>';
-      chipEl.addEventListener('click', function () { open(null); });
-    }
-    if (bar.firstChild !== chipEl) bar.insertBefore(chipEl, bar.firstChild);
-    if (!bar.classList.contains('v3mp-in')) bar.classList.add('v3mp-in');
-    var sm = chipEl.querySelector('small'); if (sm.textContent !== lbl) sm.textContent = lbl;
-    chipEl.setAttribute('aria-label', 'Mi plan: ' + lbl);
+    ['inv', 'trd'].forEach(function (pl) {
+      var H = HUB[pl], el = hubEl[pl];
+      if (!el) {
+        el = hubEl[pl] = document.createElement('button'); el.type = 'button'; el.id = 'v3hub-' + pl; el.className = 'v3hub-p v3hub-p-' + pl; el.style.setProperty('--mc', H.c);
+        el.innerHTML = '<i class="v3hub-o" aria-hidden="true"><i>' + ico(pl) + '</i></i><span><b>' + H.n + '</b><small></small></span>';
+        el.addEventListener('click', function () { open(null, pl); });
+      }
+      var on = !!P.quiere[pl], t = totalPl(pl), pv = String(on ? t : 0), lbl = on ? t + ' % de tu plan' : temas(pl) + ' temas';
+      if (el.__p !== pv) { el.__p = pv; el.style.setProperty('--p', pv); }
+      var sm = el.querySelector('small'); if (sm.textContent !== lbl) sm.textContent = lbl;
+      var al = H.n + ': ' + H.sub.toLowerCase() + '. ' + lbl; if (el.getAttribute('aria-label') !== al) el.setAttribute('aria-label', al);
+      if (el.parentNode !== nav) nav.appendChild(el);
+    });
   }
   var pT = 0; function soon() { clearTimeout(pT); pT = setTimeout(planet, 120); }
 
@@ -4242,14 +4299,14 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     return Promise.resolve(window.confirm(title + '\n\n' + detail));
   }
   function reply(text, qr, steps, cb) {
-    var tr = (steps || ['Observo: hablas de tu plan', 'Actúo: uso el sector «Mi plan»', 'Evalúo: sin cifras ni elecciones por ti']).map(function (s) { return { t: s, s: 'ok' }; });
+    var tr = (steps || ['Observo: hablas de tu plan', 'Actúo: uso tu plan de Inversión o de Trading', 'Evalúo: sin cifras ni elecciones por ti']).map(function (s) { return { t: s, s: 'ok' }; });
     try { cb && cb.step && cb.step(tr); } catch (e) {}
     return { t: text, qr: qr || [], who: 'trade', id: 'v3-plan', via: 'Orión · Mi plan', tr: tr, run: 'v3mp' + Date.now().toString(36) };
   }
-  var QA = { l: 'Abrir Mi plan', q: 'Abrir Mi plan' };
-  function qOpen(ap) { return { l: 'Abrir «' + APB[ap].n + '»', q: 'Abrir Mi plan › ' + APB[ap].n }; }
+  var QA = { l: 'Abrir mi plan', q: 'Abrir mi plan' };
+  function qOpen(ap) { return { l: 'Abrir «' + APB[ap].n + '»', q: 'Abrir ' + ruta(APB[ap]) }; }
   function explain(a) {
-    var x = a.ex + '\n\nEscríbelo en **Mi plan › ' + a.n + '**: los datos y las elecciones son tuyos.';
+    var x = a.ex + '\n\nEscríbelo en **' + ruta(a) + '**: los datos y las elecciones son tuyos.';
     if (a.id === 'trd.info') x += '\n\nPuntos de la lista: ' + INFO.map(function (i) { return i.n.toLowerCase(); }).join(', ') + '.';
     if (a.id === 'inv.estr') x += '\n\nFichas sin orden de preferencia: ' + ESTR.map(function (s) { return s.n.toLowerCase(); }).join(', ') + '.';
     if (a.f && a.f.length) x += '\n\nFuente: ' + fuentesTxt(a.f) + '.';
@@ -4257,10 +4314,11 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
   }
   async function chat(text, cb) {
     var n = norm(text), m;
-    if ((m = /^abrir mi plan(?: › (.+))?$/.exec(n)) || /^(abre|abrir|ver|ensename|muestrame) (el sector )?mi plan$/.test(n)) {
-      var ap = m && m[1] ? apByName(m[1]) : null; if (ap) { P.quiere[ap.pl] = true; save(true); }
-      setTimeout(function () { open(ap ? ap.id : null); }, 250);
-      return reply('Te abro **Mi plan' + (ap ? ' › ' + ap.n : '') + '**. Lo que escribas allí es tuyo y se guarda solo en este navegador.', [], ['Observo: quieres abrir tu plan', 'Actúo: abro el sector «Mi plan»'], cb);
+    if ((m = /^abrir (mi plan|inversion|trading)(?: › (.+))?$/.exec(n)) || (m = /^(?:abre|abrir|ver|ensename|muestrame) (?:el sector |el apartado |mi plan de )?(mi plan|inversion|trading)$/.exec(n))) {
+      var ap = m[2] ? apByName(m[2]) : null, hp = m[1] === 'inversion' ? 'inv' : m[1] === 'trading' ? 'trd' : null; if (ap) { P.quiere[ap.pl] = true; save(true); }
+      setTimeout(function () { open(ap ? ap.id : null, hp); }, 250);
+      var dest = ap ? ruta(ap) : hp ? HUB[hp].n : APB[P.ultimo] ? HUB[APB[P.ultimo].pl].n : 'Inversión';
+      return reply('Te abro **' + dest + '**. Lo que escribas allí es tuyo y se guarda solo en este navegador.', [], ['Observo: quieres abrir tu plan', 'Actúo: abro ' + dest.replace(/ › .*/, '')], cb);
     }
     if ((m = /^sobre «(.+)» de mi plan:?\s*$/i.exec(text.trim()))) { var a2 = apByName(m[1]); if (a2) return reply(explain(a2), [qOpen(a2.id)], ['Observo: preguntas por un apartado de tu plan', 'Actúo: te explico el apartado', 'Evalúo: sin rellenarlo por ti'], cb); }
     // Solo si la frase dice qué se añade («una línea», «un paso», «una regla»…) o dónde («a mi plan», «al plan»).
@@ -4272,25 +4330,25 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
       cont = txt(cont).replace(/^["«“']|["»”']$/g, '').trim();
       if (!cont || cont.length < 3) return reply('¿Qué línea quieres añadir? Escríbemela así: «añade una línea: aportar el día 1 de cada mes». La guardo en tu plan cuando me confirmes.', [QA], null, cb);
       var tg = target(norm(text)), a3 = APB[tg];
-      var ok = false; try { ok = await confirmar('¿Añado esta línea a tu plan?', '«' + cont.slice(0, 200) + '» → Mi plan › ' + a3.n + '. Es un dato tuyo, no de Orión. Se guarda solo en este navegador.'); } catch (e) { ok = false; }
-      if (!ok) return reply('No la he guardado. Si quieres, dime en qué apartado la pongo o escríbela tú en **Mi plan**.', [QA], ['Observo: quieres añadir una línea', 'Actúo: te pido confirmación', 'Evalúo: no confirmada, no guardo nada'], cb);
+      var ok = false; try { ok = await confirmar('¿Añado esta línea a tu plan?', '«' + cont.slice(0, 200) + '» → ' + ruta(a3) + '. Es un dato tuyo, no de Orión. Se guarda solo en este navegador.'); } catch (e) { ok = false; }
+      if (!ok) return reply('No la he guardado. Si quieres, dime en qué apartado la pongo o escríbela tú en **Inversión** o en **Trading**.', [QA], ['Observo: quieres añadir una línea', 'Actúo: te pido confirmación', 'Evalúo: no confirmada, no guardo nada'], cb);
       P.quiere[a3.pl] = true;
       if (tg === 'inv.pasos') P.inv.pasos.push({ id: 'mio' + Date.now().toString(36), t: cont, hecho: false }); else lineas(tg).push({ t: cont, chat: Date.now() });
       save(true);
-      return reply('Hecho: he añadido tu línea en **Mi plan › ' + a3.n + '**. Es tuya: puedes editarla o borrarla cuando quieras.', [qOpen(tg)], ['Observo: quieres añadir una línea a tu plan', 'Actúo: te pido confirmación y la guardo', 'Evalúo: el dato es tuyo, Orión no lo cambia'], cb);
+      return reply('Hecho: he añadido tu línea en **' + ruta(a3) + '**. Es tuya: puedes editarla o borrarla cuando quieras.', [qOpen(tg)], ['Observo: quieres añadir una línea a tu plan', 'Actúo: te pido confirmación y la guardo', 'Evalúo: el dato es tuyo, Orión no lo cambia'], cb);
     }
     if (/\b(plan perfecto|plan ideal|plan a medida)\b|\b(hazme|haz|rellena|rellename|completa|completame|escribe|escribeme|prepara|preparame|disena|disename)( tu)? (el|un|mi) plan\b|\bme (haces|rellenas|preparas|escribes) (el|un|mi) plan\b|\b(rellena|completa|haz)(melo|mela|lo|la) (tu|tu mismo|por mi)\b|\brellen[ae]melo\b|\bcompletamelo\b/.test(n)) {
-      return reply('## Tu plan lo escribes tú\n\nNo existe un plan perfecto que sirva a todo el mundo, y no voy a rellenarlo por ti: los importes, los porcentajes y las elecciones tienen que ser tuyos. Lo que sí hago en **Mi plan**:\n\n- Te **explico cada apartado** y qué significa.\n- Te **aviso de qué informarte** antes de empezar.\n- **Reviso** que esté completo y que sus partes encajen entre sí, con el botón «Revisar mi plan».', [QA, { l: 'Revisar mi plan', q: 'Revisa mi plan' }], ['Observo: me pides que haga tu plan', 'Actúo: te enseño el método', 'Evalúo: sin cifras ni elecciones por ti'], cb);
+      return reply('## Tu plan lo escribes tú\n\nNo existe un plan perfecto que sirva a todo el mundo, y no voy a rellenarlo por ti: los importes, los porcentajes y las elecciones tienen que ser tuyos. Lo que sí hago en **Inversión** y en **Trading**, en «Monta tu plan»:\n\n- Te **explico cada apartado** y qué significa.\n- Te **aviso de qué informarte** antes de empezar.\n- **Reviso** que esté completo y que sus partes encajen entre sí, con el botón «Revisar mi plan».', [QA, { l: 'Revisar mi plan', q: 'Revisa mi plan' }], ['Observo: me pides que haga tu plan', 'Actúo: te enseño el método', 'Evalúo: sin cifras ni elecciones por ti'], cb);
     }
     if (/\bcuanto (debo|deberia|tengo que|hay que|me conviene|puedo)? ?(ahorrar|aportar|apartar|guardar)\b|\bcuanto (ahorro|aporto|aparto|guardo)\b/.test(n)) {
-      return reply('## Esa cifra la decides tú\n\nNo te voy a decir cuánto ahorrar: depende de tu situación completa y no es mi papel. Te enseño **el método** para decidirlo:\n\n1. **Anota tus ingresos y tus gastos fijos** de un mes normal.\n2. **Revisa tus deudas** y el concepto de **colchón de emergencia** (Finanzas para todos habla de 3 a 6 meses de gastos básicos).\n3. **Si tienes un objetivo con cantidad y fecha**, divide la cantidad entre los meses que faltan: la calculadora de tu plan lo hace con tus números.\n4. **Escribe tu importe** en **Mi plan › Cuándo y cómo ahorrar** y revísalo cuando cambie tu situación.', [qOpen('inv.ahorro'), { l: '¿Qué es un colchón de emergencia?', q: '¿Qué es un colchón de emergencia?' }], ['Observo: preguntas cuánto ahorrar', 'Actúo: te enseño el método para decidirlo', 'Evalúo: sin darte una cifra'], cb);
+      return reply('## Esa cifra la decides tú\n\nNo te voy a decir cuánto ahorrar: depende de tu situación completa y no es mi papel. Te enseño **el método** para decidirlo:\n\n1. **Anota tus ingresos y tus gastos fijos** de un mes normal.\n2. **Revisa tus deudas** y el concepto de **colchón de emergencia** (Finanzas para todos habla de 3 a 6 meses de gastos básicos).\n3. **Si tienes un objetivo con cantidad y fecha**, divide la cantidad entre los meses que faltan: la calculadora de tu plan lo hace con tus números.\n4. **Escribe tu importe** en **Inversión › Cuándo y cómo ahorrar** y revísalo cuando cambie tu situación.', [qOpen('inv.ahorro'), { l: '¿Qué es un colchón de emergencia?', q: '¿Qué es un colchón de emergencia?' }], ['Observo: preguntas cuánto ahorrar', 'Actúo: te enseño el método para decidirlo', 'Evalúo: sin darte una cifra'], cb);
     }
     if (/\b(que|cual|cuales) (es la |son las )?(estrategia|estrategias) (me conviene|me convienen|elijo|uso|deberia|debo|es mejor|son mejores|me recomiendas)\b|\b(la )?mejor estrategia\b|\bque estrategia (me va|me iria|encaja)/.test(n)) {
       var tr2 = /(trading|operar|tradear)/.test(n);
-      return reply('## No elijo la estrategia por ti\n\nNo hay una estrategia mejor para todo el mundo y no conozco tu situación. ' + (tr2 ? 'En **Mi plan › Plan técnico** eliges tu enfoque entre los que Orión enseña con casos simulados, y puedes preguntarme por cada uno.' : 'En **Mi plan › Estrategias de inversión** tienes fichas para comparar, sin orden de preferencia: cómo funciona cada una, qué supone, el esfuerzo que exige y sus riesgos.') + '\n\n**Método:** compáralas con tu objetivo, tu plazo y el tiempo que puedes dedicar; marca la que quieres estudiar y escribe por qué. Después, «Revisar mi plan» te dirá si encaja con el resto de tu plan.', [qOpen(tr2 ? 'trd.tecnico' : 'inv.estr')], ['Observo: preguntas qué estrategia elegir', 'Actúo: te enseño cómo compararlas', 'Evalúo: sin elegir por ti'], cb);
+      return reply('## No elijo la estrategia por ti\n\nNo hay una estrategia mejor para todo el mundo y no conozco tu situación. ' + (tr2 ? 'En **Trading › Plan técnico** eliges tu enfoque entre los que Orión enseña con casos simulados, y puedes preguntarme por cada uno.' : 'En **Inversión › Estrategias de inversión** tienes fichas para comparar, sin orden de preferencia: cómo funciona cada una, qué supone, el esfuerzo que exige y sus riesgos.') + '\n\n**Método:** compáralas con tu objetivo, tu plazo y el tiempo que puedes dedicar; marca la que quieres estudiar y escribe por qué. Después, «Revisar mi plan» te dirá si encaja con el resto de tu plan.', [qOpen(tr2 ? 'trd.tecnico' : 'inv.estr')], ['Observo: preguntas qué estrategia elegir', 'Actúo: te enseño cómo compararlas', 'Evalúo: sin elegir por ti'], cb);
     }
     if (/\bque (porcentaje|%|riesgo) (arriesgo|pongo|uso|me pongo|deberia arriesgar|debo arriesgar|arriesgar)\b|\b(porcentaje|riesgo) (debo|deberia|tengo que) (arriesgar|poner|usar)\b|\bque porcentaje de riesgo\b/.test(n)) {
-      return reply('## Ese porcentaje lo decides tú\n\nNo te voy a dar un porcentaje. Te enseño **cómo se decide**:\n\n1. Piensa en una **racha mala** de varias operaciones seguidas en contra: ¿cuánto podrías perder sin que afecte a tu vida ni a tus decisiones?\n2. Fija también tu **pérdida máxima diaria y semanal**, para que una racha mala tenga tope.\n3. Con tu riesgo por operación y la distancia a tu stop, el **tamaño de posición** sale solo: la calculadora de tu plan lo hace con tus datos.\n4. Escríbelo en **Mi plan › Gestión del riesgo**. Recuerda: con apalancamiento se puede perder todo lo que pongas.', [qOpen('trd.riesgo'), { l: '¿Qué es el tamaño de posición?', q: 'Explícame el tamaño de posición' }], ['Observo: preguntas cuánto arriesgar', 'Actúo: te enseño cómo se decide', 'Evalúo: sin darte un porcentaje'], cb);
+      return reply('## Ese porcentaje lo decides tú\n\nNo te voy a dar un porcentaje. Te enseño **cómo se decide**:\n\n1. Piensa en una **racha mala** de varias operaciones seguidas en contra: ¿cuánto podrías perder sin que afecte a tu vida ni a tus decisiones?\n2. Fija también tu **pérdida máxima diaria y semanal**, para que una racha mala tenga tope.\n3. Con tu riesgo por operación y la distancia a tu stop, el **tamaño de posición** sale solo: la calculadora de tu plan lo hace con tus datos.\n4. Escríbelo en **Trading › Gestión del riesgo**. Recuerda: con apalancamiento se puede perder todo lo que pongas.', [qOpen('trd.riesgo'), { l: '¿Qué es el tamaño de posición?', q: 'Explícame el tamaño de posición' }], ['Observo: preguntas cuánto arriesgar', 'Actúo: te enseño cómo se decide', 'Evalúo: sin darte un porcentaje'], cb);
     }
     if (/\b(revisa|revisame|comprueba|repasa)\b.*\bmi plan\b|\bcomo va mi plan\b|\besta completo mi plan\b/.test(n)) {
       var R = review(), L = [];
@@ -4319,14 +4377,14 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
   wireAgent.n = 0;
 
   // Cuando la capa educativa frena un «¿cuánto pongo?» o «¿dónde pongo el stop?», su respuesta
-  // (que no cambia) gana una línea final con el apartado de Mi plan donde la persona lo escribe.
+  // (que no cambia) gana una línea final con el apartado del plan donde la persona lo escribe.
   // Se pone encima de LV.orionGuard.input después de orion-edu.js; no relaja ningún filtro.
   function pista(t, tipo) {
     var n = norm(t), id, s;
-    if (tipo === 'precio o stop') { id = 'trd.tecnico'; s = 'Si estás preparando tu plan de trading, tus condiciones de salida y tu stop los decides y los escribes tú en **Mi plan › Plan técnico**. Orión solo revisa que no falten.'; }
-    else if (/(repart|distribu|cartera|mezcla|proporcion)/.test(n)) { id = 'inv.cartera'; s = 'Si estás organizando tu plan, esa mezcla la decides y la escribes tú en **Mi plan › Mi cartera**, donde ves un gráfico con tus propios datos.'; }
-    else if (/(arriesg|operacion|trade|trading|stop|apalanc|posicion|cfd)/.test(n)) { id = 'trd.riesgo'; s = 'Si estás preparando tu plan de trading, tu riesgo por operación y tus pérdidas máximas los decides y los escribes tú en **Mi plan › Gestión del riesgo**, donde una calculadora hace las cuentas con tus datos.'; }
-    else { id = 'inv.ahorro'; s = 'Si estás organizando tu plan, esa cifra la decides y la escribes tú en **Mi plan › Cuándo y cómo ahorrar**: allí tienes el método y una calculadora que hace las cuentas con tus números.'; }
+    if (tipo === 'precio o stop') { id = 'trd.tecnico'; s = 'Si estás preparando tu plan de trading, tus condiciones de salida y tu stop los decides y los escribes tú en **Trading › Plan técnico**. Orión solo revisa que no falten.'; }
+    else if (/(repart|distribu|cartera|mezcla|proporcion)/.test(n)) { id = 'inv.cartera'; s = 'Si estás organizando tu plan, esa mezcla la decides y la escribes tú en **Inversión › Mi cartera**, donde ves un gráfico con tus propios datos.'; }
+    else if (/(arriesg|operacion|trade|trading|stop|apalanc|posicion|cfd)/.test(n)) { id = 'trd.riesgo'; s = 'Si estás preparando tu plan de trading, tu riesgo por operación y tus pérdidas máximas los decides y los escribes tú en **Trading › Gestión del riesgo**, donde una calculadora hace las cuentas con tus datos.'; }
+    else { id = 'inv.ahorro'; s = 'Si estás organizando tu plan, esa cifra la decides y la escribes tú en **Inversión › Cuándo y cómo ahorrar**: allí tienes el método y una calculadora que hace las cuentas con tus números.'; }
     return { t: s, q: qOpen(id) };
   }
   function antesDelPie(reply, add) {
@@ -4358,9 +4416,9 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     setInterval(function () { wireGuard(); var v = document.getElementById('v-orion'); if (v && v.classList.contains('is-on')) planet(); else hideBack(); }, 1200);
     addEventListener('storage', function (e) { if (e.key === KEY) { P = load(); if (isOpen()) render(); planet(); } });
   }
-  LV.v3plan = { open: open, close: close, isOpen: isOpen, review: review, total: total, prog: prog, chat: chat, exportText: exportText, exportCSV: exportCSV,
+  LV.v3plan = { open: open, openHub: function (pl) { open(null, pl); }, close: close, isOpen: isOpen, hub: function () { return hub; }, review: review, total: total, prog: prog, chat: chat, exportText: exportText, exportCSV: exportCSV,
     state: function () { return JSON.parse(JSON.stringify(P)); }, reload: function () { P = load(); if (isOpen()) render(); planet(); },
-    _blocked: blocked, _textos: function () { var t = []; AP.forEach(function (a) { t.push(a.ex); }); PASOS.forEach(function (p) { t.push(p.d); }); METODOS.forEach(function (m) { t.push(m.c, m.pro, m.con); }); ESTR.forEach(function (s) { t.push(s.como, s.supone, s.esf, s.riesgo, s.hz); }); INFO.forEach(function (i) { t.push(i.d); }); DATOS.forEach(function (d) { t.push(d.t); }); return t; } };
+    _blocked: blocked, _textos: function () { var t = []; AP.forEach(function (a) { t.push(a.ex); }); Object.keys(INF).forEach(function (k) { t.push(INF[k].n + ': ' + INF[k].d + '.'); }); Object.keys(HUB).forEach(function (k) { t.push(HUB[k].sub + '.'); HUB[k].g.forEach(function (g) { g.it.forEach(function (x) { if (x.d) t.push(APB[x.ap].n + ': ' + x.d + '.'); }); }); }); PASOS.forEach(function (p) { t.push(p.d); }); METODOS.forEach(function (m) { t.push(m.c, m.pro, m.con); }); ESTR.forEach(function (s) { t.push(s.como, s.supone, s.esf, s.riesgo, s.hz); }); INFO.forEach(function (i) { t.push(i.d); }); DATOS.forEach(function (d) { t.push(d.t); }); return t; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
 })();
 
@@ -4369,7 +4427,7 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
    - Plegado, el chat de Orión es un solo renglón abajo para escribir.
      Al enviar (o con el botón ˄) sube el panel con la conversación;
      con ˅ vuelve a bajar.
-   - Las opciones de la galaxia (Mi plan, sectores y módulos) se reparten
+   - Las opciones de la galaxia (los planetas Inversión y Trading) se reparten
      a los dos lados de Orión, en móvil y en escritorio.
    No toca app.js: añade la clase «v3one» a #v-orion y coloca los botones
    con variables CSS (--rx, --ry) que v3.css aplica con !important.
@@ -4411,7 +4469,7 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
   }
 
   function items(nav) {
-    return Array.prototype.filter.call(nav.querySelectorAll('#v3mp-pl, .v3-bar .v3-mod, .og-mod'), function (x) { return getComputedStyle(x).display !== 'none'; });
+    return Array.prototype.filter.call(nav.querySelectorAll('.v3hub-p'), function (x) { return getComputedStyle(x).display !== 'none'; });
   }
   function setVar(el, k, v) { if (el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v); }
 
