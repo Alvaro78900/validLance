@@ -1,4 +1,5 @@
 /* ValidLance API · Fase 1: cuentas y perfil de emprendedor.
+ *                  Fase 2: comunidad con feedback por créditos (ver comunidad.js).
  *
  * - Sin claves en el código. La base de datos llega como binding (env.DB).
  * - La contraseña NO viaja: el navegador envía una clave derivada (PBKDF2,
@@ -7,8 +8,10 @@
  * - Solo acepta navegadores que vengan de ALLOWED_ORIGINS.
  * - RGPD: exportar todos tus datos y borrar la cuenta entera.
  */
+import { comunidad } from './comunidad.js';
+import { planOut } from './planes.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const CONSENT_V = '2026-12';           // versión de la política de privacidad
 const MIN = 60000, HOUR = 3600000, DAY = 86400000;
 const SESSION_MS = 30 * DAY;
@@ -105,11 +108,12 @@ function corsFor(req, env) {
   return { ok, origin, headers };
 }
 
-async function readBody(req) {
+async function readBody(req, max) {
+  max = max || MAX_BODY;
   const len = Number(req.headers.get('Content-Length') || 0);
-  if (len > MAX_BODY) fail(413, 'too_big', 'Los datos enviados son demasiado grandes.');
+  if (len > max) fail(413, 'too_big', 'Los datos enviados son demasiado grandes.');
   const t = await req.text();
-  if (t.length > MAX_BODY) fail(413, 'too_big', 'Los datos enviados son demasiado grandes.');
+  if (t.length > max) fail(413, 'too_big', 'Los datos enviados son demasiado grandes.');
   let b; try { b = JSON.parse(t || '{}'); } catch (e) { fail(400, 'bad_json', 'No se entendieron los datos enviados.'); }
   if (!b || typeof b !== 'object' || Array.isArray(b)) fail(400, 'bad_json', 'No se entendieron los datos enviados.');
   return b;
@@ -147,14 +151,14 @@ async function auth(req, env, ctx) {
   if (!m) fail(401, 'no_session', 'Tu sesión ha caducado. Vuelve a entrar.');
   const th = hex(await sha256('vl-ses|', m[1]));
   const row = await env.DB.prepare(
-    'SELECT s.user_id, s.expires_at, s.last_seen, u.email, u.created_at, u.consent_v, u.consent_at, u.pw_salt, u.pw_hash FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?'
+    'SELECT s.user_id, s.expires_at, s.last_seen, u.email, u.created_at, u.consent_v, u.consent_at, u.pw_salt, u.pw_hash, u.plan, u.plan_until FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?'
   ).bind(th).first();
   const now = Date.now();
   if (!row || row.expires_at < now) fail(401, 'no_session', 'Tu sesión ha caducado. Vuelve a entrar.');
   if (now - row.last_seen > DAY) {
     ctx.waitUntil(env.DB.prepare('UPDATE sessions SET last_seen = ?, expires_at = ? WHERE token_hash = ?').bind(now, now + SESSION_MS, th).run().catch(() => null));
   }
-  return { th, id: row.user_id, email: row.email, created_at: row.created_at, consent_v: row.consent_v, consent_at: row.consent_at, pw_salt: row.pw_salt, pw_hash: row.pw_hash };
+  return { th, id: row.user_id, email: row.email, created_at: row.created_at, consent_v: row.consent_v, consent_at: row.consent_at, pw_salt: row.pw_salt, pw_hash: row.pw_hash, plan: row.plan, plan_until: row.plan_until };
 }
 const publicUser = (u) => ({ id: u.id, email: u.email, created_at: u.created_at, consent_v: u.consent_v, consent_at: u.consent_at });
 
@@ -293,7 +297,7 @@ async function logout(req, env, ctx, all) {
 
 async function me(req, env, ctx) {
   const u = await auth(req, env, ctx);
-  return { data: { user: publicUser(u), profile: profileOut(await getProfile(env, u.id)) } };
+  return { data: { user: publicUser(u), profile: profileOut(await getProfile(env, u.id)), plan: planOut(u) } };
 }
 
 async function saveProfile(req, env, ctx) {
@@ -314,8 +318,10 @@ async function exportData(req, env, ctx) {
       servicio: 'ValidLance', exportado: new Date().toISOString(),
       nota: 'Estos son todos los datos que el servidor de ValidLance guarda de tu cuenta. Tu contraseña no está guardada: solo una huella cifrada que no permite recuperarla.',
       cuenta: publicUser(u),
+      plan: planOut(u),
       perfil: profileOut(await getProfile(env, u.id)),
       sesiones_abiertas: (ses.results || []).map((s) => ({ creada: s.created_at, ultimo_uso: s.last_seen, caduca: s.expires_at })),
+      comunidad: await COM.exportData(env, u.id),
     },
   };
 }
@@ -324,15 +330,17 @@ async function deleteAccount(req, env, ctx) {
   const u = await auth(req, env, ctx);
   const b = await readBody(req);
   await needPassword(env, req, u, b.key);
-  await env.DB.batch([
+  await env.DB.batch(COM.deleteStatements(env, u.id, Date.now()).concat([
     env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(u.id),
     env.DB.prepare('DELETE FROM profiles WHERE user_id = ?').bind(u.id),
     env.DB.prepare('DELETE FROM users WHERE id = ?').bind(u.id),
-  ]);
+  ]));
   return { data: { ok: true, borrada: true } };
 }
 
-const ROUTES = {
+const COM = comunidad({ auth, readBody, fail, tooMany, txt, pick, list, parseList, hex, rand, bucket, overLimit, note, SLUG_RE, STAGES, MODELS, DAY, HOUR });
+
+const ROUTES = Object.assign({
   'POST /v1/auth/register': register,
   'POST /v1/auth/login': login,
   'POST /v1/auth/recover': recover,
@@ -343,7 +351,19 @@ const ROUTES = {
   'PUT /v1/me/profile': saveProfile,
   'GET /v1/me/export': exportData,
   'DELETE /v1/me': deleteAccount,
-};
+}, COM.routes);
+const PARAM_ROUTES = COM.paramRoutes;   // [método, expresión, función(req, env, ctx, id)]
+
+function findRoute(method, path) {
+  const h = ROUTES[method + ' ' + path];
+  if (h) return { h };
+  for (const [m, re, fn] of PARAM_ROUTES) {
+    const r = re.exec(path);
+    if (r && m === method) return { h: (req, env, ctx) => fn(req, env, ctx, r[1]) };
+  }
+  const known = Object.keys(ROUTES).some((k) => k.split(' ')[1] === path) || PARAM_ROUTES.some((x) => x[1].test(path));
+  return { known };
+}
 
 export default {
   async fetch(req, env, ctx) {
@@ -370,9 +390,9 @@ export default {
     // Desde un navegador, solo la web de ValidLance.
     if (!cors.ok) return respond({ error: 'origin', detail: 'Este servidor solo atiende a la web de ValidLance.' }, 403, cors.headers);
 
-    const handler = ROUTES[req.method + ' ' + path];
+    const route = findRoute(req.method, path), handler = route.h;
     if (!handler) {
-      const known = Object.keys(ROUTES).some((k) => k.split(' ')[1] === path);
+      const known = route.known;
       return respond({ error: known ? 'method' : 'not_found', detail: 'Esta dirección no existe.' }, known ? 405 : 404, cors.headers);
     }
     if (!env.DB) return respond({ error: 'no_db', detail: 'El servidor no tiene la base de datos conectada.' }, 503, cors.headers);

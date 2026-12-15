@@ -36,10 +36,20 @@ Cómo se trabaja:
 
 ## Fase 2 · Feedback de la comunidad (prioridad)
 
-- [ ] Publicar tu landing y tu encuesta para que la comunidad las pruebe y responda
-- [ ] Créditos: das feedback para recibir feedback
-- [ ] Panel con el feedback recibido
-- [ ] Funciona con pocos usuarios y de forma asíncrona (sin tener que coincidir en el tiempo)
+Decisión de Álvaro: la Comunidad es **gratis con cuenta, con límites**. Más
+adelante habrá Pro (unos 5 €/mes) y Ultra; pagar nunca da feedback sin darlo.
+De momento no hay pagos: solo la estructura de planes y límites.
+
+- [x] Publicar tu landing y tu encuesta para que la comunidad las pruebe y responda (la landing se limpia en el servidor; la encuesta nunca pide email)
+- [x] Créditos: das feedback para recibir feedback (empiezas con 3; opinar +1, hasta 5 al día; útil +1; recibir −1; con 0, tu proyecto en pausa)
+- [x] Panel con el feedback recibido: resumen, resultados de la encuesta, «opiniones nuevas» en el menú, «Me ha sido útil» y denunciar
+- [x] Funciona con pocos usuarios y de forma asíncrona: el muro pone primero lo que tiene menos opiniones y lo de tu sector
+- [x] Moderación: 3 denuncias de personas distintas ocultan un proyecto
+- [x] Planes preparados (Gratis, Pro, Ultra) con sus límites en el servidor; solo Gratis disponible
+- [x] RGPD: la política de privacidad, la descarga de datos y el borrado de cuenta incluyen la Comunidad
+- [ ] Activar en Cloudflare junto con la Fase 1 (`npm run deploy` crea también las tablas nuevas)
+- [ ] Cuando haya pagos: cambiar la ventana de Premium (9 €) por Pro y Ultra
+- [ ] Las pestañas «Emprendedores» y «Contactos» quedan para la Fase 4 (ahora dicen «muy pronto»)
 
 ## Fase 3 · Sello «Proyecto validado»
 

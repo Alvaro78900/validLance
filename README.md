@@ -13,7 +13,9 @@ ValidLance_App/
 └── README.md
 ```
 
-**Cuentas (opcionales, desde la Fase 1):** la app sigue funcionando entera sin cuenta. Quien quiera puede crear una desde el icono de usuario. Sirve para el perfil de emprendedor y, más adelante, para la comunidad. Las cuentas viven en un servidor pequeño de Cloudflare, en la carpeta `worker/` (guía en `worker/README.md`), con base de datos en la UE y sin ninguna clave en la web. Política de privacidad: `privacidad.html`. Hoja de ruta: `ROADMAP.md`.
+**Cuentas (opcionales, desde la Fase 1):** la app sigue funcionando entera sin cuenta. Quien quiera puede crear una desde el icono de usuario. Sirve para el perfil de emprendedor y para la Comunidad. Las cuentas viven en un servidor pequeño de Cloudflare, en la carpeta `worker/` (guía en `worker/README.md`), con base de datos en la UE y sin ninguna clave en la web. Política de privacidad: `privacidad.html`. Hoja de ruta: `ROADMAP.md`.
+
+**Comunidad con feedback por créditos (Fase 2):** la Comunidad es **gratis con cuenta**. Publicas tu proyecto con su landing y su encuesta (sin la pregunta de email), otras personas la prueban, responden la encuesta y dan su opinión (sí / quizás / no, notas del 1 al 5 y un comentario). Funciona con créditos: empiezas con 3, opinar suma 1 (hasta 5 al día), que marquen tu opinión como útil suma 1 y cada opinión que recibes cuesta 1; con 0 créditos tu proyecto queda en pausa. En «Mi proyecto» ves el resumen, los resultados de tu encuesta y el aviso de opiniones nuevas. Con 3 denuncias de personas distintas un proyecto se oculta solo. Los planes Pro y Ultra están preparados pero **todavía no se puede pagar**; pagar nunca dará opiniones sin darlas. El código está en `LV.v3comunidad` (`v3.js`) y en `worker/src/comunidad.js`.
 
 **Actualizar la versión publicada en GitHub Pages (repositorio `validLance`):** en el repositorio pulsa *Add file → Upload files*, arrastra todos los archivos de esta carpeta menos el README (sustituyen a los anteriores) y pulsa *Commit changes*. Cada versión lleva su huella en el nombre (`app.js?v=…`), así que ningún móvil mezcla la versión vieja con la nueva.
 
@@ -124,6 +126,8 @@ Astro puede responder a lo que escribes en el chat con **tu proyecto real** y la
 - Ficheros que lo implementan (ya incluidos en `app.js` / `styles.css`): `rag.js`, `rag.css` y los cambios de `agent.js`.
 
 ## Planes Freemium / Premium y Comunidad & Validación
+
+> **Desde la Fase 2** la Comunidad ya no es de Premium: es gratis con cuenta y funciona con el servidor de `worker/` (ver arriba). Lo que sigue describe el plan Premium anterior, que se cambiará por Pro y Ultra cuando haya pagos.
 
 - **Gratuito (0 €):** todo el flujo de validación (Compite, Genera, Valida, Lanza, panel Go / No-Go) y Astro. No se bloquea nunca.
 - **Premium (9 €/mes o 79 €/año, con IVA; editable):** red de 5 agentes especializados (Lyra · SaaS, Vega · e-commerce, Sirio · servicios, Orión · trading y finanzas, Andrómeda · formación) y la vista **Comunidad & Validación** (muro de proyectos con tu landing, feedback de tu sector, buscador con filtros y contactos con la visibilidad que elijas).

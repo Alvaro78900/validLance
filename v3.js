@@ -1973,6 +1973,7 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
   function chips(list) { var q = document.getElementById('cp-qr'); if (!q) return; q.innerHTML = ''; (list || []).forEach(function (c) { var b = document.createElement('button'); b.type = 'button'; b.className = 'cp-chip'; b.textContent = c.l; b.setAttribute('data-v3q', c.q); q.appendChild(b); }); }
   async function reply(md, qr) { busy = true; try { LV.astro && LV.astro.think && LV.astro.think(true); } catch (e) {} await wait(REDUCED ? 60 : 520); try { LV.agent.say(md); } catch (e) {} try { LV.v3d && LV.v3d.speak('astro', 1); } catch (e) {} try { LV.astro && LV.astro.think && LV.astro.think(false); } catch (e) {} busy = false; if (qr) setTimeout(function () { chips(qr); }, 80); }
   function solve(text) {   // devuelve {t, qr} o null si este cerebro no aporta nada
+    if (LV.v3astroExtra) { try { var ex = LV.v3astroExtra(text); if (ex) return ex; } catch (er) {} }   // p. ej. la comunidad (Fase 2)
     var t = norm(text), c = calc(text);
     if (c) { if (c.ask) return { t: c.ask, qr: null }; if (c.id) last = BYID[c.id] || last; return { t: c.t, qr: last ? QR.slice(0, 1) : null }; }
     var m = match(text); if (m && m.sc >= 4.6) { last = m.it; return { t: render(m.it), qr: QR }; }
@@ -4681,10 +4682,12 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     try { var o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o.token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(o.token)) return o; } catch (e) {}
     return null;
   }
-  var S = load();
+  var S = load(), lastTok = S && S.token;
   function save() {
     try { if (S) localStorage.setItem(KEY, JSON.stringify(S)); else localStorage.removeItem(KEY); } catch (e) {}
     paintMenu();
+    var tok = (S && S.token) || null;    // la comunidad escucha este aviso para conectarse o desconectarse
+    if (tok !== lastTok) { lastTok = tok; try { document.dispatchEvent(new CustomEvent('vlc:sesion', { detail: { signedIn: !!S } })); } catch (e) {} }
   }
 
   /* ---------- datos para el perfil ---------- */
@@ -4775,7 +4778,7 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
         '<div class="vlc-alt"><span>¿Aún no tienes cuenta?</span><button type="button" class="btn" data-vlc="go" data-to="crear">Crear cuenta gratis</button></div>';
     },
     crear: function () {
-      return head('Crea tu cuenta', 'Gratis. Con ella podrás publicar tu proyecto y recibir feedback de otros emprendedores cuando abramos la comunidad.') +
+      return head('Crea tu cuenta', 'Gratis. Con ella entras en la Comunidad: publicas tu landing y tu encuesta y recibes opiniones de otros emprendedores.') +
         '<form class="vlc-f" data-f="crear" novalidate>' + emailField('email') +
         pwField('vlc-pw', 'Contraseña', 'new-password', 'Mínimo 10 caracteres. Mejor una frase que solo tú sepas. No sale de tu dispositivo: se envía cifrada.') +
         '<label class="rag-consent vlc-ck"><input type="checkbox" id="vlc-adult"><span>Tengo <b>18 años o más</b>.</span></label>' +
@@ -4815,7 +4818,7 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
         chips('needs', NEEDS, p.needs || [], 'Qué le falta a tu proyecto <small>(hasta ' + MAX.needs + ')</small>', MAX.needs) +
         chips('looking', LOOKING, p.looking || [], 'Qué buscas en la comunidad', MAX.looking) +
         '<div class="field"><label class="lbl" for="vlc-bio">Presentación breve</label><textarea class="in" id="vlc-bio" rows="3" maxlength="200" placeholder="Qué construyes y qué experiencia aportas">' + esc(p.bio) + '</textarea></div>' +
-        '<p class="fine vlc-fine">' + ico('lock') + 'Por ahora tu perfil solo lo ves tú. Cuando abramos la comunidad, tú decidirás si es privado o visible.</p>' +
+        '<p class="fine vlc-fine">' + ico('lock') + 'En la Comunidad se ven tu alias y tu sector junto a tu proyecto publicado y a las opiniones que das. El resto del perfil solo lo ves tú por ahora.</p>' +
         msgs() + '<div class="row sp"><span class="vlc-saved" id="vlc-when">' + (S && S.profile && S.profile.updated_at && !prefilled ? 'Guardado el ' + esc(fecha(S.profile.updated_at)) : '') + '</span><button class="btn pri" type="submit">' + ico('check') + 'Guardar perfil</button></div></form></div>';
     },
     cuenta: function () {
@@ -4825,13 +4828,15 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
         '<dl class="vlc-dl"><div><dt>Email</dt><dd>' + esc(u.email || '') + '</dd></div>' +
         '<div><dt>Cuenta creada</dt><dd>' + esc(u.created_at ? fecha(u.created_at) : '—') + '</dd></div>' +
         '<div><dt>Privacidad aceptada</dt><dd>' + esc(u.consent_at ? 'Versión ' + (u.consent_v || CONSENT_V) + ' · ' + fecha(u.consent_at) : '—') + '</dd></div></dl>' +
+        '<section class="vlc-sec" aria-labelledby="vlc-s0"><h4 id="vlc-s0">Tu plan</h4><p class="help"><b>' + esc((S && S.plan && S.plan.name) || 'Gratis') + '</b> · La Comunidad es gratis con cuenta. Los planes Pro y Ultra llegarán más adelante.</p>' +
+        '<div class="row"><button type="button" class="btn" data-vlc="plans">' + ico('star') + 'Ver los planes</button></div></section>' +
         '<section class="vlc-sec" aria-labelledby="vlc-s1"><h4 id="vlc-s1">Tus datos</h4><p class="help">Descarga todo lo que el servidor guarda de ti, en un archivo que puedes abrir y conservar.</p>' +
         '<div class="row"><button type="button" class="btn" data-vlc="export">' + ico('down') + 'Descargar mis datos</button><a class="btn ghost" href="privacidad.html" target="_blank" rel="noopener">' + ico('shield') + 'Política de privacidad</a></div></section>' +
         '<section class="vlc-sec" aria-labelledby="vlc-s2"><h4 id="vlc-s2">Seguridad</h4><div class="row">' +
         '<button type="button" class="btn" data-vlc="go" data-to="clave">' + ico('key') + 'Cambiar contraseña</button>' +
         '<button type="button" class="btn" data-vlc="logout">' + ico('left') + 'Cerrar sesión</button>' +
         '<button type="button" class="btn ghost" data-vlc="logoutall">Cerrar sesión en todos mis dispositivos</button></div></section>' +
-        '<section class="vlc-sec vlc-zone" aria-labelledby="vlc-s3"><h4 id="vlc-s3">Borrar la cuenta</h4><p class="help">Se borran para siempre tu cuenta, tu perfil y tus sesiones del servidor. Tu proyecto guardado en este dispositivo no se toca.</p>' +
+        '<section class="vlc-sec vlc-zone" aria-labelledby="vlc-s3"><h4 id="vlc-s3">Borrar la cuenta</h4><p class="help">Se borran para siempre del servidor tu cuenta, tu perfil, tus sesiones y todo lo de la Comunidad: tu publicación, tus opiniones y tus créditos. Tu proyecto guardado en este dispositivo no se toca.</p>' +
         '<div class="row"><button type="button" class="btn vlc-danger-g" data-vlc="go" data-to="borrar">' + ico('x') + 'Borrar mi cuenta</button></div></section>' +
         msgs() + '</div>';
     },
@@ -4844,6 +4849,7 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     borrar: function () {
       return head('Borrar mi cuenta', 'Esta acción no se puede deshacer.') +
         '<form class="vlc-f" data-f="borrar" novalidate><ul class="vlc-list"><li>' + ico('x') + '<span>Se borran del servidor tu cuenta, tu email, tu perfil y todas tus sesiones.</span></li>' +
+        '<li>' + ico('x') + '<span>También tu proyecto publicado en la Comunidad, las opiniones que diste y recibiste, y tus créditos.</span></li>' +
         '<li>' + ico('check') + '<span>Tu proyecto guardado en este dispositivo <b>no se toca</b>: puedes seguir usando ValidLance sin cuenta.</span></li>' +
         '<li>' + ico('down') + '<span>Si quieres conservar una copia, <button type="button" class="link-cfg vlc-inline" data-vlc="export">descarga antes tus datos</button>.</span></li></ul>' +
         '<input type="text" class="vlc-hide" autocomplete="username" value="' + esc((S && S.user && S.user.email) || '') + '" tabindex="-1" aria-hidden="true">' +
@@ -4890,7 +4896,7 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
   function refreshMe() {
     return api('GET', '/v1/me').then(function (j) {
       if (!S) return;
-      S.user = j.user; S.profile = j.profile; save();
+      S.user = j.user; S.profile = j.profile; S.plan = j.plan || null; save();
       if (M && !M.hidden && !dirty && (view === 'perfil' || view === 'cuenta')) {
         var foc = document.activeElement && document.activeElement.id; render();
         if (foc && $(foc)) try { $(foc).focus({ preventScroll: true }); } catch (e) {}
@@ -5008,6 +5014,7 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
       setSt('Archivo descargado. Guárdalo en un lugar seguro.');
       return;
     }
+    if (a === 'plans') { close(); setTimeout(function () { try { LV.v3comunidad && LV.v3comunidad.plans(); } catch (er) {} }, 30); return; }
     if (a === 'codeok') {
       if (!($('vlc-saved') || {}).checked) { setErr('Marca la casilla cuando hayas guardado el código.', 'vlc-saved'); return; }
       pendingCode = ''; go('perfil'); refreshMe(); return;
@@ -5080,9 +5087,645 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     open: open, close: close, isOpen: function () { return !!(M && !M.hidden); },
     signedIn: function () { return !!S; },
     user: function () { return S && S.user ? JSON.parse(JSON.stringify(S.user)) : null; },
+    plan: function () { return S && S.plan ? JSON.parse(JSON.stringify(S.plan)) : null; },
     profile: function () { return S && S.profile ? JSON.parse(JSON.stringify(S.profile)) : null; },
     api: api, base: apiBase, refresh: refreshMe,
     _defs: { STAGES: STAGES, AREAS: AREAS, NEEDS: NEEDS, LOOKING: LOOKING, MODELS: MODELS, CONSENT_V: CONSENT_V, ITER: ITER, KEY: KEY },
     _state: function () { return { view: view, busy: busy, dirty: dirty, prefilled: prefilled, signedIn: !!S }; }
+  };
+})();
+
+/* =====================================================================
+   ValidLance v3 · Comunidad con feedback por créditos (LV.v3comunidad) · Fase 2
+   - La Comunidad es gratis con cuenta (ya no depende de Premium).
+   - Reutiliza la pantalla de Comunidad de app.js (LV.community.setProvider)
+     y le añade: la encuesta dentro de cada opinión, los créditos, el panel
+     con los resultados, opiniones útiles, denuncias y aviso de opiniones
+     nuevas. Las pestañas Emprendedores y Contactos llegan con el match.
+   - Habla con «validlance-api» (/v1/community/*) con la sesión de LV.v3cuenta.
+   - Planes preparados (Gratis, Pro, Ultra) sin pagos: el servidor manda.
+   ===================================================================== */
+(function () {
+  'use strict';
+  var LV = window.LV = window.LV || {}; if (LV.v3comunidad) return;
+  if (!LV.community || !LV.RENDER || !LV.RENDER.comunidad || !LV.v3cuenta || !LV.ACT) return;
+  var A = LV.v3cuenta;
+  var RULES = { welcome: 3, give: 1, helpful: 1, receive: 1, earn_day: 5, min_text: 40 };   // hasta que responda el servidor
+  var PLANS = [
+    { id: 'free', name: 'Gratis', price_eur_month: 0, available: true, limits: { projects: 1, fb_month: 10, metrics: 'basic', seal: false, chats: 3, matches_day: 3, agents: false, match_priority: false } },
+    { id: 'pro', name: 'Pro', price_eur_month: 5, available: false, limits: { projects: 3, fb_month: 40, metrics: 'full', seal: true, chats: null, matches_day: 10, agents: false, match_priority: false } },
+    { id: 'ultra', name: 'Ultra', price_eur_month: null, available: false, limits: { projects: 3, fb_month: 40, metrics: 'full', seal: true, chats: null, matches_day: 20, agents: true, match_priority: true } }
+  ];
+  var VERD = { yes: 'Sí, lo usaría', maybe: 'Quizás', no: 'No lo usaría' };
+  var C = { me: null, at: 0, seq: 0, loading: null, posts: {}, detail: {}, fb: null, cur: null, answers: null, plans: null, newIds: {}, fbAuto: 0 };
+
+  /* ---------- utilidades ---------- */
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function ico(id, cls) { return '<svg class="i ' + (cls || 'sm') + '" aria-hidden="true"><use href="#i-' + id + '"></use></svg>'; }
+  function txt(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function toast(m, i) { try { LV.toast && LV.toast(m, i || 'check'); } catch (e) {} }
+  function $(id) { return document.getElementById(id); }
+  function num(n) { return Number(n || 0).toLocaleString('es-ES'); }
+  function pct(a, b) { return b ? Math.round(a / b * 100) : 0; }
+  function rules() { return (C.me && C.me.rules) || RULES; }
+  function plural(n, a, b) { return n === 1 ? a : b; }
+  function inView() { return !!(LV.state && LV.state.view === 'comunidad'); }
+  function rerender() { if (inView()) try { LV.RENDER.comunidad(); } catch (e) {} }
+  function signed() { return !!(A.signedIn() && A.base()); }
+  function enc(id) { return encodeURIComponent(String(id)); }
+
+  /* ---------- datos del servidor ---------- */
+  function refreshMe(force) {
+    if (!signed()) { C.me = null; paintBadge(); return Promise.resolve(null); }
+    if (!force && C.loading) return C.loading;
+    if (!force && C.me && Date.now() - C.at < 20000) return Promise.resolve(C.me);
+    var seq = ++C.seq;
+    C.loading = A.api('GET', '/v1/community/me').then(function (j) {
+      if (seq !== C.seq) return C.me;            // llegó tarde: ya hay una respuesta más nueva
+      C.me = j; C.at = Date.now(); paintBadge(); syncPub(); syncFb(); decorate(); return j;
+    }).catch(function () { return null; }).then(function (x) { if (seq === C.seq) C.loading = null; return x; });
+    return C.loading;
+  }
+  // Lo que la app cree que está publicado debe coincidir con lo que dice el servidor (otra cuenta, otro dispositivo…).
+  function syncPub() {
+    var G = LV.state, me = C.me; if (!G || !G.com || !me) return;
+    var srv = me.posts && me.posts[0], cur = G.com.pub;
+    if (srv && (!cur || cur.id !== srv.id)) {
+      A.api('GET', '/v1/community/posts/' + enc(srv.id)).then(function (d) {
+        if (!LV.state.com) return;
+        LV.state.com.pub = { id: d.id, at: d.at, name: d.name, pitch: d.pitch, sector: d.sector, stage: d.stage, model: d.model, ask: d.ask || [], metrics: d.metrics || null, landingUrl: d.landingUrl || '' };
+        LV.save(); rerender();
+      }).catch(function () {});
+    } else if (!srv && cur) { G.com.pub = null; LV.save(); rerender(); }
+  }
+  // Si llegan opiniones con «Mi proyecto» abierto, la app no las vuelve a pedir: se recargan aquí (como mucho cada 5 s).
+  function syncFb() {
+    var me = C.me, srv = me && me.posts && me.posts[0], cur = LV.state && LV.state.com && LV.state.com.pub;
+    if (!srv || !cur || cur.id !== srv.id || !inView() || LV.state.com.tab !== 'mio') return;
+    if (!C.fb || C.fb.id !== srv.id || Math.min(srv.n, 200) === C.fb.items.length || Date.now() - C.fbAuto < 5000) return;
+    C.fbAuto = Date.now();
+    try { LV.ACT['com-retry']({ dataset: { k: 'fb' } }); } catch (e) {}
+  }
+  function detail(id) {
+    if (C.detail[id] && Date.now() - C.detail[id].at < 60000) return Promise.resolve(C.detail[id].d);
+    return A.api('GET', '/v1/community/posts/' + enc(id)).then(function (d) { C.detail[id] = { d: d, at: Date.now() }; return d; });
+  }
+  // La encuesta de tu landing, sin la pregunta de email (en la comunidad nunca se piden emails).
+  function questions() {
+    try {
+      if (!(LV.landReady && LV.landReady())) return [];
+      return (LV.gen().questions || []).filter(function (q) { return q && q.type !== 'email'; }).slice(0, 12).map(function (q) {
+        var o = { id: q.id, type: q.type, text: q.text, required: !!q.required };
+        if (q.m) o.m = q.m;
+        if (q.options) o.options = q.options.slice(0, 8);
+        if (q.type === 'scale') { o.min = q.min; o.max = q.max; o.lowLabel = q.lowLabel || ''; o.highLabel = q.highLabel || ''; }
+        return o;
+      });
+    } catch (e) { return []; }
+  }
+
+  /* ---------- proveedor para la pantalla de Comunidad de app.js ---------- */
+  var provider = {
+    list: function () {
+      return A.api('GET', '/v1/community/posts').then(function (j) {
+        var items = (j && j.items) || []; C.posts = {};
+        items.forEach(function (p) { C.posts[p.id] = p; });
+        return items;
+      });
+    },
+    publish: function (p) {
+      var body = {}; for (var k in p) if (Object.prototype.hasOwnProperty.call(p, k)) body[k] = p[k];
+      body.questions = questions();
+      return A.api('POST', '/v1/community/posts', body, { ms: 60000 }).then(function (j) { C.detail = {}; refreshMe(true); return j; });
+    },
+    unpublish: function (id) { return A.api('DELETE', '/v1/community/posts/' + enc(id)).then(function (j) { refreshMe(true); return j; }); },
+    landing: function (id) { return A.api('GET', '/v1/community/posts/' + enc(id) + '/landing').then(function (j) { return (j && j.html) || ''; }); },
+    feedback: {
+      list: function (id) {
+        return A.api('GET', '/v1/community/posts/' + enc(id) + '/feedback').then(function (j) {
+          var items = (j && j.items) || [], now = Date.now();
+          // El servidor marca «nueva» solo en la primera carga: se recuerda 30 min para que no se borre si la lista se recarga.
+          items.forEach(function (f) { if (f.new && !C.newIds[f.id]) C.newIds[f.id] = now; if (C.newIds[f.id] && now - C.newIds[f.id] < 1800000) f.new = true; });
+          C.fb = { id: id, items: items, survey: (j && j.survey) || [] };
+          setTimeout(function () { refreshMe(true); }, 0);   // ya no son «nuevas»
+          return C.fb.items;
+        });
+      },
+      add: function (id, d) {
+        var body = { verdict: d.verdict, ratings: d.ratings || {}, text: d.text, answers: C.answers || {} };
+        return A.api('POST', '/v1/community/posts/' + enc(id) + '/feedback', body).then(function (j) {
+          C.answers = null; C.cur = null;
+          if (C.posts[id]) C.posts[id].done = true;
+          setTimeout(function () {
+            toast(j.earned ? '¡Gracias! Has ganado ' + j.earned + ' crédito: ahora tienes ' + j.credits + '.' : '¡Gracias! Hoy ya has ganado el máximo de créditos; tu opinión cuenta igual.', 'star');
+          }, 80);
+          refreshMe(true);
+          return j;
+        });
+      }
+    },
+    report: function (kind, id, reason) {
+      if (kind !== 'post' && kind !== 'feedback') return Promise.reject(new Error('Esto se podrá denunciar cuando llegue la sección de Emprendedores.'));
+      return A.api('POST', '/v1/community/reports', { kind: kind, id: id, reason: reason }).then(function (j) {
+        setTimeout(function () { try { LV.ACT['com-retry']({ dataset: { k: kind === 'feedback' ? 'fb' : 'posts' } }); } catch (e) {} }, 60);
+        return j;
+      });
+    }
+  };
+  var active = false;
+  function ensureProvider() {
+    var want = signed();
+    if (want && !active) { active = true; LV.community.setProvider(provider); }
+    else if (!want && active) { active = false; C.posts = {}; C.fb = null; LV.community.setProvider(null); }
+  }
+
+  /* ---------- pantalla: sin cuenta ---------- */
+  function lockHtml() {
+    var f = [['board', 'Publica tu landing y tu encuesta', 'Otros emprendedores la prueban, responden tu encuesta y te dicen qué cambiarían.'],
+      ['star', 'Opina y gana créditos', 'Cada opinión que das suma 1 crédito; cada una que recibes cuesta 1. Así todos reciben.'],
+      ['msg', 'Tu panel de feedback', 'Resumen de opiniones, resultados de tu encuesta y aviso de las nuevas.'],
+      ['clock', 'A tu ritmo', 'No hace falta coincidir en el tiempo: las opiniones te esperan.']];
+    if (!A.base()) {
+      return '<section class="cm-lock vcm-lock" aria-labelledby="vcm-lt"><div class="cm-lock-h"><h2 id="vcm-lt">Comunidad de ValidLance</h2><p>La comunidad aún no está activada en esta versión de la app. Tu proyecto sigue funcionando igual en este dispositivo.</p></div></section>';
+    }
+    return '<section class="cm-lock vcm-lock" aria-labelledby="vcm-lt"><div class="cm-lock-h"><span class="chip ok">' + ico('check') + 'Gratis con cuenta</span>' +
+      '<h2 id="vcm-lt">Comunidad de ValidLance</h2><p>Enseña tu proyecto, consigue opiniones reales de otros emprendedores y devuelve el favor. Solo necesitas una cuenta gratuita.</p>' +
+      '<div class="row"><button class="btn pri" type="button" data-act="vcm-crear">' + ico('user') + 'Crear cuenta gratis</button><button class="btn ghost" type="button" data-act="vcm-entrar">Ya tengo cuenta</button></div></div>' +
+      '<ul class="cm-lock-f">' + f.map(function (x) { return '<li><span class="hub-pro-ic">' + ico(x[0], '') + '</span><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span></li>'; }).join('') + '</ul>' +
+      '<p class="fine">Tu proyecto sigue guardado en este dispositivo. La cuenta sirve para la comunidad y puedes borrarla cuando quieras.</p></section>';
+  }
+  LV.ACT['vcm-crear'] = function () { A.open('crear'); };
+  LV.ACT['vcm-entrar'] = function () { A.open('entrar'); };
+
+  /* ---------- pantalla: con cuenta (se monta sobre la de app.js) ---------- */
+  var origRender = LV.RENDER.comunidad;
+  LV.RENDER.comunidad = function () {
+    var root = $('v-comunidad'); if (!root) return;
+    ensureProvider();
+    var sub = $('hd-sub');                         // el subtítulo de app.js aún dice «Incluido en el plan Premium»
+    if (sub && inView()) sub.textContent = signed() ? 'Muro, opiniones y créditos de emprendedores' : 'Gratis con tu cuenta de ValidLance';
+    if (!signed()) { root.innerHTML = lockHtml(); return; }
+    var P = LV.premium, had = P && P.has;
+    if (P) P.has = function () { return true; };      // la comunidad ya no pide Premium
+    try { origRender.apply(this, arguments); } finally { if (P) P.has = had; }
+    decorate();
+    refreshMe();
+  };
+  if (LV.premium && LV.premium.gate) {
+    var og = LV.premium.gate;
+    LV.premium.gate = function (k) { if (k === 'community') return true; return og.apply(this, arguments); };
+  }
+  LV.ACT['com-open'] = function () { closeMenu(); LV.go('comunidad'); };
+  function closeMenu() { var m = $('menu-user'); if (m && !m.hidden) { m.hidden = true; var b = $('btn-user'); b && b.setAttribute('aria-expanded', 'false'); } }
+
+  function planName() { return (C.me && C.me.plan && C.me.plan.name) || ((A.plan && A.plan()) || {}).name || 'Gratis'; }
+  function headHtml() {
+    var me = C.me;
+    if (!me) return '<div class="vcm-hd"><span class="chip ok">' + ico('check') + 'Comunidad gratis</span><span class="help">Cargando tus créditos…</span></div>';
+    var r = rules();
+    return '<div class="vcm-hd"><button type="button" class="chip ok vcm-plan" data-act="vcm-plans" aria-label="Plan ' + esc(planName()) + '. Ver los planes">' + ico('check') + 'Plan ' + esc(planName()) + '</button>' +
+      '<span class="chip gold" id="vcm-cr">' + ico('star') + num(me.credits) + ' ' + plural(me.credits, 'crédito', 'créditos') + '</span>' +
+      (me.unread ? '<button type="button" class="chip acc" data-act="com-tab" data-t="mio">' + ico('msg') + me.unread + ' ' + plural(me.unread, 'opinión nueva', 'opiniones nuevas') + '</button>' : '') +
+      '<details class="vcm-how"><summary>' + ico('info') + 'Cómo funcionan los créditos</summary><ul>' +
+      '<li>Empiezas con <b>' + r.welcome + '</b> créditos.</li>' +
+      '<li>Das una opinión completa (encuesta y comentario de ' + r.min_text + ' caracteres o más): <b>+' + r.give + '</b>. Cuentan hasta ' + r.earn_day + ' opiniones al día.</li>' +
+      '<li>El autor marca tu opinión como útil: <b>+' + r.helpful + '</b> más.</li>' +
+      '<li>Cada opinión que recibe tu proyecto: <b>−' + r.receive + '</b>. Con 0 créditos tu proyecto queda en pausa hasta que vuelvas a opinar.</li>' +
+      '<li>Pagar nunca da opiniones sin darlas: los planes solo cambian los topes.</li></ul></details></div>';
+  }
+  function paintHead() {
+    var hd = document.querySelector('#v-comunidad .cm-hd'); if (!hd) return;
+    var key = C.me ? [planName(), C.me.credits, C.me.unread, rules().min_text].join('|') : 'cargando';
+    if (hd.getAttribute('data-vcm') === key) return;
+    var open = !!hd.querySelector('details[open]');
+    hd.setAttribute('data-vcm', key); hd.innerHTML = headHtml();
+    if (open) { var d = hd.querySelector('details'); if (d) d.open = true; }
+  }
+
+  function soonHtml(tab) {
+    return '<div class="card vcm-soon" role="note"><div class="card-h"><h3>' + ico(tab === 'gente' ? 'people' : 'link') + (tab === 'gente' ? 'Emprendedores' : 'Contactos') + ': muy pronto</h3></div>' +
+      '<p>Aquí te propondremos socios, mentores y primeros clientes según <b>lo que le falta a tu proyecto</b>, su etapa, su sector y sus datos de validación. Llegará en la próxima fase de la comunidad, con chat después de cada match.</p>' +
+      '<p class="help">Mientras tanto, completa tu perfil (qué sabes hacer y qué te falta): lo usaremos para proponerte a las personas adecuadas.</p>' +
+      '<div class="row"><button class="btn pri sm" type="button" data-act="vlc-open">' + ico('user') + 'Completar mi perfil</button><button class="btn sm" type="button" data-act="com-tab" data-t="muro">Ir al muro</button></div></div>';
+  }
+
+  var PAUSE = {
+    credits: 'Tu proyecto está en pausa: te has quedado sin créditos. Opina sobre otro proyecto y volverá al muro.',
+    month: 'Tu proyecto está en pausa: ya ha recibido las opiniones de este mes de tu plan. Vuelve a estar activo el día 1.',
+    reported: 'Tu proyecto está oculto porque varias personas lo han denunciado. Lo revisará quien modera la comunidad.'
+  };
+  function myStatus() { var p = C.me && C.me.posts && C.me.posts[0]; return p ? p.status || '' : ''; }
+
+  var deco = false;
+  function decorate() {
+    if (deco || !inView() || !signed()) return;
+    var root = $('v-comunidad'), panel = $('cm-panel'); if (!root || !panel) return;
+    deco = true;
+    try {
+      paintHead();
+      var tab = (LV.state.com && LV.state.com.tab) || 'muro';
+      if (tab === 'gente' || tab === 'contactos') { if (!panel.querySelector('.vcm-soon')) panel.innerHTML = soonHtml(tab); }
+      else if (tab === 'muro') decorateWall(panel);
+      else if (tab === 'mio') decorateMine(panel);
+    } finally { deco = false; }
+  }
+
+  function decorateWall(panel) {
+    var list = $('cm-list');
+    if (list && !panel.querySelector('.vcm-tip')) {
+      var tip = document.createElement('p'); tip.className = 'vcm-tip';
+      tip.innerHTML = ico('star') + '<span>Prueba la landing, responde su encuesta y da tu opinión: <b>ganas 1 crédito</b>. Cada opinión que recibe tu proyecto cuesta 1.</span>';
+      list.parentNode.insertBefore(tip, list);
+    }
+    var capped = C.me && C.me.usage && C.me.usage.earned_today >= rules().earn_day;
+    [].forEach.call(panel.querySelectorAll('article.cm-p'), function (card) {
+      if (card.getAttribute('data-vcm')) return;
+      card.setAttribute('data-vcm', '1');
+      var b = card.querySelector('[data-act="com-fb"]'), id = b ? b.getAttribute('data-id') : '', p = id ? C.posts[id] : null;
+      if (b && p && p.done) {
+        var s = document.createElement('span'); s.className = 'chip ok vcm-done'; s.innerHTML = ico('check') + 'Ya opinaste';
+        b.parentNode.replaceChild(s, b);
+      } else if (b) {
+        b.innerHTML = ico('msg') + (capped ? 'Dar mi opinión' : 'Opinar <span class="vcm-plus">+1 crédito</span>');
+      }
+      if (p && p.questions) {
+        var ch = card.querySelector('.chips');
+        if (ch) ch.insertAdjacentHTML('beforeend', '<span class="chip">' + ico('form') + 'Encuesta de ' + p.questions + ' ' + plural(p.questions, 'pregunta', 'preguntas') + '</span>');
+      }
+      if (card.classList.contains('own')) {
+        var st = myStatus();
+        if (st && PAUSE[st]) card.insertAdjacentHTML('beforeend', '<p class="vcm-pause" role="note">' + ico('alert') + '<span>' + PAUSE[st] + '</span></p>');
+      }
+    });
+  }
+
+  function decorateMine(panel) {
+    var sub = panel.querySelector('#cm-pu-t') && panel.querySelector('#cm-pu-t').parentNode.querySelector('.sub');
+    if (sub && !sub.getAttribute('data-vcm')) {
+      sub.setAttribute('data-vcm', '1');
+      var n = questions().length;
+      sub.textContent = 'Lo verán los miembros de la comunidad. Se publican tu landing y tu encuesta' + (n ? ' (' + n + ' ' + plural(n, 'pregunta', 'preguntas') + ', sin la de email)' : '') + '.';
+    }
+    var pub = LV.state.com && LV.state.com.pub;
+    var fbSec = panel.querySelector('section[aria-labelledby="cm-fb-t"]');
+    if (pub && fbSec && C.me) {
+      var key = [C.me.credits, C.me.usage && C.me.usage.fb_month, C.me.usage && C.me.usage.earned_today, myStatus(), planName()].join('|'), old = panel.querySelector('.vcm-st');
+      if (!old || old.getAttribute('data-key') !== key) {
+        if (old) old.remove();
+        fbSec.insertAdjacentHTML('beforebegin', statusHtml().replace('<section class="card vcm-st"', '<section class="card vcm-st" data-key="' + esc(key) + '"'));
+      }
+    }
+    if (pub && fbSec && C.fb && C.fb.id === pub.id && !fbSec.getAttribute('data-vcm')) {
+      fbSec.setAttribute('data-vcm', '1');
+      decorateFeedback(fbSec);
+    }
+  }
+  function statusHtml() {
+    var me = C.me, r = rules(), L = me.limits || {}, u = me.usage || {}, st = myStatus();
+    return '<section class="card vcm-st" aria-labelledby="vcm-st-t"><div class="card-h"><h3 id="vcm-st-t">' + ico('star') + 'Tus créditos</h3><span class="sub">Plan ' + esc(planName()) + '</span></div>' +
+      '<dl class="cm-m"><div><dt>Créditos</dt><dd>' + num(me.credits) + '</dd></div>' +
+      '<div><dt>Opiniones recibidas este mes</dt><dd>' + num(u.fb_month) + (L.fb_month != null ? ' de ' + L.fb_month : '') + '</dd></div>' +
+      '<div><dt>Créditos ganados hoy</dt><dd>' + num(u.earned_today) + ' de ' + r.earn_day + '</dd></div></dl>' +
+      (st && PAUSE[st] ? '<p class="vcm-pause" role="note">' + ico('alert') + '<span>' + PAUSE[st] + '</span></p>' : '') +
+      '<p class="help">Opinar suma ' + r.give + ' crédito (hasta ' + r.earn_day + ' al día) y ' + r.helpful + ' más si el autor la marca como útil. Cada opinión que recibes cuesta ' + r.receive + '.</p>' +
+      '<div class="row"><button class="btn sm pri" type="button" data-act="com-tab" data-t="muro">' + ico('msg') + 'Opinar sobre otros proyectos</button><button class="btn sm ghost" type="button" data-act="vcm-plans">Ver los planes</button></div></section>';
+  }
+
+  /* ---------- panel de opiniones recibidas ---------- */
+  function decorateFeedback(sec) {
+    var items = C.fb.items || [], survey = C.fb.survey || [];
+    [].forEach.call(sec.querySelectorAll('ul.cm-fb > li'), function (li, i) {
+      var f = items[i]; if (!f) return;
+      var hd = li.querySelector('header');
+      if (f.new && hd) hd.insertAdjacentHTML('afterbegin', '<span class="chip acc vcm-new">Nueva</span>');
+      var ans = answersHtml(f, survey);
+      li.insertAdjacentHTML('beforeend', (ans ? '<details class="vcm-ans"><summary>Ver sus respuestas a tu encuesta</summary>' + ans + '</details>' : '') +
+        '<div class="row vcm-fa">' + (f.helpful ? '<span class="chip ok">' + ico('check') + 'Marcada como útil</span>'
+          : '<button class="btn sm" type="button" data-act="vcm-util" data-id="' + esc(f.id) + '">' + ico('star') + 'Me ha sido útil</button>') +
+        '<button class="btn sm ghost" type="button" data-act="com-rep" data-k="feedback" data-id="' + esc(f.id) + '" aria-label="Denunciar esta opinión">' + ico('alert') + '</button></div>');
+    });
+    var sum = sec.querySelector('.cm-sum');
+    if (sum && items.length) sum.insertAdjacentHTML('afterend', surveyResultsHtml(items, survey) + extrasHtml(items));
+  }
+  function answersHtml(f, survey) {
+    var a = f.answers || {}, rows = survey.filter(function (q) { return a[q.id] != null; }).map(function (q) {
+      var v = a[q.id];
+      v = Array.isArray(v) ? v.join(', ') : q.type === 'scale' ? v + ' de ' + q.max : v;
+      return '<li><span>' + esc(q.text) + '</span><b>' + esc(v) + '</b></li>';
+    });
+    return rows.length ? '<ul class="vcm-al">' + rows.join('') + '</ul>' : '';
+  }
+  function surveyResultsHtml(items, survey) {
+    if (!survey.length) return '';
+    var blocks = survey.map(function (q, qi) {
+      var vals = items.map(function (f) { return (f.answers || {})[q.id]; }).filter(function (v) { return v != null && v !== '' && !(Array.isArray(v) && !v.length); });
+      var head = '<p class="vcm-q">' + (qi + 1) + '. ' + esc(q.text) + ' <small>' + vals.length + ' ' + plural(vals.length, 'respuesta', 'respuestas') + '</small></p>';
+      if (!vals.length) return '<div class="vcm-r">' + head + '<p class="help">Sin respuestas todavía.</p></div>';
+      if (q.type === 'choice' || q.type === 'multi') {
+        var cnt = {}, other = 0;
+        (q.options || []).forEach(function (o) { cnt[o] = 0; });
+        vals.forEach(function (v) { (Array.isArray(v) ? v : [v]).forEach(function (x) { if (cnt[x] != null) cnt[x]++; else other++; }); });
+        var rows = (q.options || []).map(function (o) { return [o, cnt[o]]; });
+        if (other) rows.push(['Respuestas a una versión anterior', other]);
+        return '<div class="vcm-r">' + head + '<ul class="vcm-bars">' + rows.map(function (r) {
+          var p = pct(r[1], vals.length);
+          return '<li><span class="vcm-bl">' + esc(r[0]) + '</span><span class="vcm-bt" aria-hidden="true"><i style="width:' + p + '%"></i></span><span class="vcm-bv">' + r[1] + ' · ' + p + ' %</span></li>';
+        }).join('') + '</ul>' + (q.type === 'multi' ? '<p class="help">Se podían elegir varias.</p>' : '') + '</div>';
+      }
+      if (q.type === 'scale') {
+        var ns = vals.map(Number).filter(function (n) { return isFinite(n); }), avg = ns.reduce(function (a, b) { return a + b; }, 0) / (ns.length || 1);
+        var span = (q.max - q.min) || 1, third = span / 3, lo = 0, mid = 0, hi = 0;
+        ns.forEach(function (n) { if (n < q.min + third) lo++; else if (n < q.min + 2 * third) mid++; else hi++; });
+        var g = [['Bajo (' + q.min + ' a ' + Math.ceil(q.min + third - 1) + ')', lo], ['Medio', mid], ['Alto (' + Math.ceil(q.min + 2 * third) + ' a ' + q.max + ')', hi]];
+        return '<div class="vcm-r">' + head + '<p class="vcm-avg"><b>' + avg.toFixed(1).replace('.', ',') + '</b> de media sobre ' + q.max + (q.lowLabel || q.highLabel ? ' <small>(' + esc(q.lowLabel || q.min) + ' → ' + esc(q.highLabel || q.max) + ')</small>' : '') + '</p>' +
+          '<ul class="vcm-bars">' + g.map(function (r) { var p = pct(r[1], ns.length); return '<li><span class="vcm-bl">' + r[0] + '</span><span class="vcm-bt" aria-hidden="true"><i style="width:' + p + '%"></i></span><span class="vcm-bv">' + r[1] + ' · ' + p + ' %</span></li>'; }).join('') + '</ul></div>';
+      }
+      return '<div class="vcm-r">' + head + '<details><summary>Ver las ' + vals.length + ' ' + plural(vals.length, 'respuesta', 'respuestas') + '</summary><ul class="vcm-tx">' + vals.slice(0, 50).map(function (v) { return '<li>' + esc(v) + '</li>'; }).join('') + '</ul></details></div>';
+    });
+    return '<section class="vcm-sv" aria-labelledby="vcm-sv-t"><h4 id="vcm-sv-t">' + ico('form') + 'Resultados de tu encuesta</h4>' + blocks.join('') +
+      '<p class="fine">Son respuestas de otros emprendedores que se ponen en la piel de tu cliente, no de clientes reales: úsalas para mejorar tu landing. La demanda real se mide en Valida.</p></section>';
+  }
+  function extrasHtml(items) {
+    var full = C.me && C.me.limits && C.me.limits.metrics === 'full';
+    if (!full) return '<p class="vcm-lockline">' + ico('lock') + '<span>Desglose por sector y descarga de las respuestas en CSV: plan Pro (próximamente).</span></p>';
+    var same = items.filter(function (f) { return f.sameSector; }), other = items.filter(function (f) { return !f.sameSector; });
+    var yes = function (a) { return pct(a.filter(function (f) { return f.verdict === 'yes'; }).length, a.length); };
+    return '<section class="vcm-sv" aria-labelledby="vcm-pro-t"><h4 id="vcm-pro-t">' + ico('target') + 'Desglose por sector</h4><dl class="cm-m">' +
+      '<div><dt>De tu sector</dt><dd>' + same.length + (same.length ? ' · ' + yes(same) + ' % lo usaría' : '') + '</dd></div>' +
+      '<div><dt>De otros sectores</dt><dd>' + other.length + (other.length ? ' · ' + yes(other) + ' % lo usaría' : '') + '</dd></div></dl>' +
+      '<div class="row"><button class="btn sm" type="button" data-act="vcm-csv">' + ico('down') + 'Descargar respuestas (CSV)</button></div></section>';
+  }
+  LV.ACT['vcm-util'] = function (el) {
+    var id = el.getAttribute('data-id'); el.disabled = true;
+    A.api('POST', '/v1/community/feedback/' + enc(id) + '/helpful', {}).then(function () {
+      (C.fb && C.fb.items || []).forEach(function (f) { if (f.id === id) f.helpful = true; });
+      var s = document.createElement('span'); s.className = 'chip ok'; s.innerHTML = ico('check') + 'Marcada como útil';
+      if (el.parentNode) el.parentNode.replaceChild(s, el);
+      toast('Marcada como útil: quien la escribió gana 1 crédito', 'star');
+    }).catch(function (e) { el.disabled = false; toast('No se pudo marcar: ' + e.message, 'alert'); });
+  };
+  LV.ACT['vcm-csv'] = function () {
+    if (!C.fb) return;
+    var sv = C.fb.survey || [], q = function (s) { return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; };
+    var head = ['fecha', 'alias', 'mismo_sector', 'veredicto', 'claridad', 'interes', 'precio', 'comentario'].concat(sv.map(function (x) { return x.text; }));
+    var rows = (C.fb.items || []).map(function (f) {
+      var r = f.ratings || {}, a = f.answers || {};
+      return [new Date(f.at).toISOString().slice(0, 10), (f.author && f.author.alias) || '', f.sameSector ? 'sí' : 'no', VERD[f.verdict] || f.verdict, r.clarity || '', r.interest || '', r.price || '', f.text]
+        .concat(sv.map(function (x) { var v = a[x.id]; return Array.isArray(v) ? v.join(' | ') : (v == null ? '' : v); }));
+    });
+    var csv = '\ufeff' + [head].concat(rows).map(function (r) { return r.map(q).join(';'); }).join('\r\n');
+    var b = new Blob([csv], { type: 'text/csv' }), u = URL.createObjectURL(b), a = document.createElement('a');
+    a.href = u; a.download = 'ValidLance_opiniones.csv'; a.hidden = true; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1500);
+  };
+
+  /* ---------- la encuesta dentro de cada opinión ---------- */
+  var origFb = LV.ACT['com-fb'];
+  LV.ACT['com-fb'] = function (el) {
+    var r = origFb.apply(this, arguments);
+    if (active) injectSurvey(el.getAttribute('data-id'));
+    return r;
+  };
+  function earnLine() {
+    var r = rules(), u = C.me && C.me.usage;
+    return u && u.earned_today >= r.earn_day ? 'Hoy ya has ganado ' + r.earn_day + ' créditos (el máximo del día): tu opinión se guarda igual, pero no suma crédito.' : 'Al enviarla ganas <b>' + r.give + ' crédito</b>, y ' + r.helpful + ' más si el autor la marca como útil.';
+  }
+  function injectSurvey(id) {
+    var m = $('m-com'); if (!m || m.hidden) return;
+    var ta = m.querySelector('#cmf-t'); if (!ta) return;
+    var field = ta.closest('.field');
+    ta.setAttribute('placeholder', 'Qué te convence, qué cambiarías y por qué (mínimo ' + rules().min_text + ' caracteres)');
+    var wrap = document.createElement('div'); wrap.className = 'vcm-sf'; wrap.id = 'vcm-sf';
+    wrap.innerHTML = '<p class="help" role="status">' + ico('clock') + 'Cargando su encuesta…</p>';
+    field.parentNode.insertBefore(wrap, field);
+    var note = document.createElement('p'); note.className = 'vcm-earn'; note.innerHTML = ico('star') + '<span>' + earnLine() + '</span>';
+    field.parentNode.insertBefore(note, field.nextSibling);
+    C.cur = { id: id, survey: undefined };
+    detail(id).then(function (d) {
+      if (!C.cur || C.cur.id !== id || !document.contains(wrap)) return;
+      C.cur.survey = d.survey || [];
+      wrap.innerHTML = surveyFormHtml(C.cur.survey);
+    }).catch(function (e) {
+      if (!C.cur || C.cur.id !== id || !document.contains(wrap)) return;
+      C.cur.survey = null;
+      wrap.innerHTML = '<p class="help err">' + esc('No se pudo cargar su encuesta: ' + e.message) + '</p><button class="btn sm" type="button" data-act="vcm-sv-retry" data-id="' + esc(id) + '">' + ico('refresh') + 'Reintentar</button>';
+    });
+  }
+  LV.ACT['vcm-sv-retry'] = function (el) {
+    var id = el.getAttribute('data-id'), w = $('vcm-sf');
+    if (w) w.remove(); var n = document.querySelector('#m-com .vcm-earn'); if (n) n.remove();
+    delete C.detail[id]; injectSurvey(id);
+  };
+  function surveyFormHtml(qs) {
+    if (!qs.length) return '<p class="help vcm-nosv">' + ico('info') + 'Este proyecto no tiene encuesta: basta con tu opinión.</p>';
+    return '<fieldset class="field cm-fs vcm-sv-fs"><legend class="lbl">Su encuesta <small>(respóndela como si fueras su cliente)</small></legend>' +
+      '<p class="help">Las preguntas con * son obligatorias.</p>' + qs.map(function (q, i) {
+        var sid = String(q.id).replace(/[^A-Za-z0-9_-]/g, ''), lid = 'vcm-q-' + sid, nm = 'vcm-' + sid, req = q.required ? ' <span class="vcm-req" aria-hidden="true">*</span><span class="sr">(obligatoria)</span>' : '';
+        var h = '<div class="vcm-q" data-q="' + esc(q.id) + '" data-type="' + esc(q.type) + '"><p class="vcm-qt" id="' + lid + '">' + (i + 1) + '. ' + esc(q.text) + req + '</p>';
+        if (q.type === 'choice' || q.type === 'multi') {
+          var ty = q.type === 'choice' ? 'radio' : 'checkbox';
+          h += '<div class="vcm-opts" role="' + (ty === 'radio' ? 'radiogroup' : 'group') + '" aria-labelledby="' + lid + '">' + (q.options || []).map(function (o) {
+            return '<label class="vcm-o"><input type="' + ty + '" name="' + nm + '" value="' + esc(o) + '"><span>' + esc(o) + '</span></label>';
+          }).join('') + '</div>' + (ty === 'checkbox' ? '<p class="help">Puedes marcar varias.</p>' : '');
+        } else if (q.type === 'scale') {
+          var ns = []; for (var n = q.min; n <= q.max; n++) ns.push(n);
+          h += '<div class="vcm-scale" role="radiogroup" aria-labelledby="' + lid + '">' + ns.map(function (n) {
+            return '<label class="vcm-n"><input type="radio" name="' + nm + '" value="' + n + '"><span>' + n + '</span></label>';
+          }).join('') + '</div>' + (q.lowLabel || q.highLabel ? '<div class="vcm-sl" aria-hidden="true"><span>' + esc(q.lowLabel) + '</span><span>' + esc(q.highLabel) + '</span></div>' : '');
+        } else {
+          h += '<input class="in" type="text" name="' + nm + '" maxlength="300" autocomplete="off" aria-labelledby="' + lid + '">';
+        }
+        return h + '</div>';
+      }).join('') + '</fieldset>';
+  }
+  function collect(m) {
+    var cur = C.cur; if (!cur) return { v: {} };
+    if (cur.survey === undefined) return { err: 'Espera un momento: se está cargando su encuesta.' };
+    if (cur.survey === null) return { err: 'No se pudo cargar su encuesta. Pulsa «Reintentar».' };
+    var out = {};
+    for (var i = 0; i < cur.survey.length; i++) {
+      var q = cur.survey[i], box = [].filter.call(m.querySelectorAll('.vcm-q[data-q]'), function (b) { return b.getAttribute('data-q') === String(q.id); })[0]; if (!box) continue;
+      var v = null, first = box.querySelector('input');
+      if (q.type === 'choice' || q.type === 'scale') { var c = box.querySelector('input:checked'); if (c) v = q.type === 'scale' ? Number(c.value) : c.value; }
+      else if (q.type === 'multi') { v = [].map.call(box.querySelectorAll('input:checked'), function (x) { return x.value; }); if (!v.length) v = null; }
+      else { v = txt(first && first.value, 300) || null; }
+      if (v == null && q.required) return { err: 'Responde la pregunta ' + (i + 1) + ' de su encuesta: es obligatoria.', el: first };
+      if (v != null) out[q.id] = v;
+    }
+    return { v: out };
+  }
+  var origSend = LV.ACT['com-fbsend'];
+  LV.ACT['com-fbsend'] = function (el) {
+    var m = $('m-com');
+    if (!active || !m) return origSend.apply(this, arguments);
+    var err = m.querySelector('#cmm-err'), say = function (s, foc) { if (err) err.textContent = s; if (foc) try { foc.focus(); } catch (e) {} };
+    var r = collect(m); if (r.err) return say(r.err, r.el);
+    var ta = m.querySelector('#cmf-t'), min = rules().min_text;
+    if (txt(ta && ta.value, 600).length < min) return say('Escribe al menos ' + min + ' caracteres: qué te convence, qué cambiarías y por qué.', ta);
+    C.answers = r.v;
+    return origSend.apply(this, arguments);
+  };
+  var origRep = LV.ACT['com-rep'];
+  LV.ACT['com-rep'] = function (el) {
+    var r = origRep.apply(this, arguments);
+    if (el.getAttribute('data-k') === 'feedback') {
+      var h = document.querySelector('#m-com #cmm-t');
+      if (h) { h.textContent = 'Denunciar esta opinión'; var p = h.parentNode.querySelector('p'); if (p) p.textContent = 'Dinos qué incumple las normas. Desaparecerá de tu panel y lo revisará quien modera la comunidad.'; }
+    }
+    return r;
+  };
+
+  /* ---------- planes ---------- */
+  var PM = null, pmBack = null;
+  function loadPlans() {
+    if (C.plans) return Promise.resolve(C.plans);
+    return A.api('GET', '/v1/plans', undefined, { anon: true }).then(function (j) { C.plans = j; return j; }).catch(function () { return { plans: PLANS, credits: RULES }; });
+  }
+  function lim(v, one, many, none) { return v == null ? none : v + ' ' + (v === 1 ? one : many); }
+  function plansHtml(j) {
+    var cur = (C.me && C.me.plan && C.me.plan.id) || ((A.plan && A.plan()) || {}).id || 'free';
+    var cards = (j.plans || PLANS).map(function (p) {
+      var L = p.limits || {}, isCur = p.id === cur;
+      var feats = [lim(L.projects, 'proyecto publicado a la vez', 'proyectos publicados a la vez', 'Proyectos sin límite'),
+        lim(L.fb_month, 'opinión al mes', 'opiniones al mes', 'Opiniones al mes sin límite') + ' <small>(cada una cuesta 1 crédito)</small>',
+        L.metrics === 'full' ? 'Métricas completas: desglose por sector y CSV' : 'Resumen de opiniones y resultados de la encuesta',
+        L.seal ? 'Sello «Proyecto validado» (próximamente)' : '',
+        L.chats == null ? 'Chats sin límite (con el match)' : lim(L.chats, 'chat abierto', 'chats abiertos', '') + ' (con el match)',
+        L.agents ? 'Agentes de IA especializados' : '',
+        L.match_priority ? 'Prioridad en el match' : ''].filter(Boolean);
+      var price = p.price_eur_month === 0 ? '0 €' : p.price_eur_month ? 'Unos ' + p.price_eur_month + ' € al mes' : 'Precio por decidir';
+      return '<li class="vcm-pc' + (isCur ? ' cur' : '') + '"><div class="vcm-pc-h"><b>' + esc(p.name) + '</b>' + (isCur ? '<span class="chip ok">' + ico('check') + 'Tu plan</span>' : (p.available ? '' : '<span class="chip">Próximamente</span>')) + '</div>' +
+        '<p class="vcm-price">' + price + '</p><ul>' + feats.map(function (f) { return '<li>' + ico('check') + '<span>' + f + '</span></li>'; }).join('') + '</ul></li>';
+    }).join('');
+    return '<div class="vlc-h"><div><h3 id="vcm-pt">Planes de ValidLance</h3><p>La Comunidad es gratis con cuenta. Pro y Ultra llegarán más adelante; todavía no se puede pagar nada.</p></div>' +
+      '<button class="btn ico ghost vlc-x" type="button" data-act="vcm-pclose" aria-label="Cerrar">' + ico('x', '') + '</button></div>' +
+      '<ul class="vcm-plans">' + cards + '</ul>' +
+      '<p class="vlc-note">' + ico('star') + '<span><b>Pagar nunca da opiniones sin darlas.</b> Los créditos funcionan igual en todos los planes: un plan solo cambia los topes.</span></p>';
+  }
+  function openPlans() {
+    if (!PM) {
+      PM = document.createElement('div'); PM.className = 'modal vlc vcm-pm'; PM.id = 'm-planes'; PM.hidden = true;
+      PM.setAttribute('role', 'dialog'); PM.setAttribute('aria-modal', 'true'); PM.setAttribute('aria-labelledby', 'vcm-pt');
+      PM.innerHTML = '<div class="modal-c vlc-c" id="vcm-pc"></div>';
+      document.body.appendChild(PM);
+      PM.addEventListener('click', function (e) { if (e.target === PM) closePlans(); });
+      document.addEventListener('keydown', function (e) {
+        if (!PM || PM.hidden) return;
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePlans(); return; }
+        if (e.key === 'Tab') {
+          var f = [].slice.call(PM.querySelectorAll('button,a[href],[tabindex]:not([tabindex="-1"])')).filter(function (x) { return x.offsetParent !== null; });
+          if (!f.length) return; var a = f[0], z = f[f.length - 1];
+          if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+        }
+      }, true);
+    }
+    closeMenu();
+    if (PM.hidden) pmBack = document.activeElement;
+    $('vcm-pc').innerHTML = plansHtml({ plans: (C.plans && C.plans.plans) || PLANS });
+    PM.hidden = false;
+    setTimeout(function () { var b = PM.querySelector('[data-act="vcm-pclose"]'); b && b.focus({ preventScroll: true }); }, 30);
+    loadPlans().then(function (j) { if (!PM.hidden) { var foc = document.activeElement && document.activeElement.getAttribute('data-act'); $('vcm-pc').innerHTML = plansHtml(j); if (foc) { var b = PM.querySelector('[data-act="' + foc + '"]'); b && b.focus({ preventScroll: true }); } } });
+  }
+  function closePlans() {
+    if (!PM || PM.hidden) return; PM.hidden = true;
+    var to = pmBack && document.contains(pmBack) && pmBack.offsetParent !== null ? pmBack : $('btn-user');
+    try { to && to.focus({ preventScroll: true }); } catch (e) {}
+    pmBack = null;
+  }
+  LV.ACT['vcm-plans'] = function () { openPlans(); };
+  LV.ACT['vcm-pclose'] = function () { closePlans(); };
+
+  /* ---------- aviso de opiniones nuevas en el menú ---------- */
+  function paintBadge() {
+    var pc = $('pc-comunidad'); if (!pc) return;
+    var n = C.me && signed() ? C.me.unread || 0 : 0;
+    var html = n ? '<span class="vcm-badge">' + (n > 9 ? '9+' : n) + '</span>' : '';
+    if (pc.innerHTML !== html) pc.innerHTML = html;
+    var lab = n ? n + ' ' + plural(n, 'opinión nueva', 'opiniones nuevas') : '';
+    if (lab) { pc.setAttribute('aria-label', lab); pc.title = lab; } else { pc.removeAttribute('aria-label'); pc.removeAttribute('title'); }
+  }
+
+  /* ---------- textos de Premium: la comunidad ya es gratis ---------- */
+  function fixHub(h) {
+    return String(h || '')
+      .replace(/<span class="chip gold"><svg class="i sm" aria-hidden="true"><use href="#i-lock"><\/use><\/svg>Premium<\/span>(<h3 id="hp-t">)/, '<span class="chip ok">' + ico('check') + 'Gratis con cuenta</span>$1')
+      .replace(/data-act="com-open"><svg class="i sm" aria-hidden="true"><use href="#i-lock"><\/use><\/svg>Desbloquear con Premium/, 'data-act="com-open">' + ico('right') + 'Abrir la comunidad');
+  }
+  if (LV.premium && LV.premium.hubHtml) { var oh = LV.premium.hubHtml; LV.premium.hubHtml = function () { return fixHub(oh.apply(this, arguments)); }; }
+  var COMROWS = /^(Muro de proyectos|Feedback de emprendedores de tu sector|Buscador y filtros|Contactos y visibilidad)$/;
+  function fixPremium() {
+    var m = $('m-premium'); if (!m || m.hidden) return;
+    [].forEach.call(m.querySelectorAll('li[data-k="community"]'), function (li) { li.remove(); });
+    [].forEach.call(m.querySelectorAll('tr'), function (tr) {
+      var th = tr.querySelector('th'), td = tr.querySelector('td');
+      if (th && td && COMROWS.test(th.textContent.trim()) && !tr.getAttribute('data-vcm')) {
+        tr.setAttribute('data-vcm', '1'); th.textContent = th.textContent.trim() + ' (gratis con cuenta)';
+        td.innerHTML = ico('check') + '<span class="sr">Incluido</span>';
+      }
+    });
+    [].forEach.call(m.querySelectorAll('p'), function (p) {
+      if (p.children.length) return;
+      var t = p.textContent;
+      if (/ y una comunidad donde enseñar tu proyecto/.test(t)) p.textContent = t.replace(/ y una comunidad donde enseñar tu proyecto[^.]*\./, '.');
+      else if (/más especialistas y comunidad\./.test(t)) p.textContent = t.replace('más especialistas y comunidad.', 'más especialistas.');
+    });
+  }
+
+  /* ---------- Astro sabe explicar la comunidad ---------- */
+  var QR = [{ l: '¿Cómo funcionan los créditos?', q: '¿Cómo funcionan los créditos de la comunidad?' }, { l: '¿Qué planes hay?', q: '¿Qué planes tiene ValidLance?' }, { l: 'Abrir la comunidad', q: 'Abre la comunidad' }];
+  function ansCommunity() {
+    return { t: '## Comunidad de ValidLance\n\nEs **gratis con cuenta**. Así funciona:\n\n- **Publicas** tu landing y tu encuesta en el muro (Comunidad → Mi proyecto).\n- **Otros emprendedores** prueban tu landing, responden tu encuesta como si fueran tus clientes y te dicen si lo usarían y qué cambiarían.\n- **Tú opinas** sobre sus proyectos y ganas créditos: así todo el mundo recibe opiniones.\n- **Tu panel** junta el resumen, los resultados de tu encuesta y avisa de las opiniones nuevas.\n\nNo hace falta coincidir en el tiempo: las opiniones te esperan.' + (signed() ? '' : '\n\nPara entrar, crea tu cuenta gratis desde el menú de tu cuenta (arriba a la derecha).'), qr: QR };
+  }
+  function ansCredits() {
+    var r = rules();
+    return { t: '## Créditos de la comunidad\n\n- Empiezas con **' + r.welcome + ' créditos**.\n- Cada opinión completa que das (encuesta y comentario de ' + r.min_text + ' caracteres o más) suma **+' + r.give + '**. Cuentan hasta ' + r.earn_day + ' al día.\n- Si el autor la marca como útil, **+' + r.helpful + '** más.\n- Cada opinión que recibe tu proyecto cuesta **' + r.receive + '**.\n- Con 0 créditos tu proyecto queda **en pausa** hasta que vuelvas a opinar.\n\n**Pagar nunca da opiniones sin darlas:** los planes solo cambian los topes.', qr: QR.slice(1) };
+  }
+  function ansPlans() {
+    return { t: '## Planes\n\n- **Gratis** (el de ahora): Comunidad con cuenta, 1 proyecto publicado y hasta 10 opiniones al mes.\n- **Pro** (más adelante, unos 5 € al mes): más proyectos, más opiniones al mes, métricas completas, sello «Proyecto validado» y chats sin límite.\n- **Ultra** (más adelante): agentes de IA y prioridad en el match.\n\nTodavía no se puede pagar nada. Y en ningún plan se compran opiniones: los créditos se ganan opinando.', qr: [QR[0], QR[2]] };
+  }
+  LV.v3astroExtra = function (text) {
+    var t = norm(text);
+    if (/\b(abre|abrir|abreme|llevame|ir|vamos|entrar|entra|ensename|muestrame) (a |en )?(la )?comunidad\b/.test(t)) {
+      setTimeout(function () { try { LV.go('comunidad'); } catch (e) {} }, 300);
+      return { t: 'Te llevo a la **Comunidad**.' + (signed() ? ' En «Mi proyecto» publicas el tuyo y en el muro opinas sobre los de otros.' : ' Para entrar necesitas una cuenta gratuita: puedes crearla ahí mismo.'), qr: QR.slice(0, 2) };
+    }
+    if (/\bcreditos?\b/.test(t) && (/(comunidad|validlance|opinion|opinar|feedback|muro)/.test(t) || /\b(mis|los) creditos\b|\bcuantos creditos\b|\b(gano|ganar|consigo|conseguir|tengo) creditos\b/.test(t))) return ansCredits();
+    if (/\bplan(es)? (pro|ultra)\b|\b(pro|ultra) (plan|cuesta|incluye)\b|\bque planes (hay|tiene|tienes|ofrece|ofreceis)\b|\bplanes (de|tiene) validlance\b|\bcuanto cuesta (validlance|la app)\b/.test(t)) return ansPlans();
+    var com = /\b(la|esta|vuestra|tu|su) comunidad\b|\bcomunidad de (validlance|emprendedores)\b/.test(t) && !/\bcomunidad (de vecinos|de propietarios|autonoma|de madrid|valenciana|europea|foral|educativa|local)\b/.test(t);
+    if (com && t.split(' ').length <= 14 && /(que es|como funciona|como entro|como uso|para que sirve|es gratis|gratis|cuesta|de pago|premium|precio|incluye|hay en|de validlance|de emprendedores)/.test(t)) return ansCommunity();
+    if (/(feedback|opiniones?) de (otros )?emprendedores|publicar mi proyecto|muro de proyectos/.test(t) || /^(la )?comunidad$/.test(t.trim())) return ansCommunity();
+    return null;
+  };
+
+  /* ---------- arranque ---------- */
+  var obsT = 0;
+  function watch() {
+    var root = $('v-comunidad');
+    if (root) try { new MutationObserver(function () { if (deco) return; cancelAnimationFrame(obsT); obsT = requestAnimationFrame(decorate); }).observe(root, { childList: true, subtree: true }); } catch (e) {}
+    var pm = $('m-premium');
+    if (pm) try { new MutationObserver(function () { requestAnimationFrame(fixPremium); }).observe(pm, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) {}
+  }
+  document.addEventListener('vlc:sesion', function () {
+    C.me = null; C.at = 0; C.posts = {}; C.fb = null; C.detail = {}; C.newIds = {}; C.seq++;
+    ensureProvider(); paintBadge(); rerender();
+    if (signed()) refreshMe(true);
+  });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && signed() && Date.now() - C.at > 60000) refreshMe(true); });
+  // Aviso de opiniones nuevas en el menú: se consulta cada 3 min mientras la app está a la vista (una consulta pequeña).
+  setInterval(function () { if (!document.hidden && signed() && Date.now() - C.at > 170000) refreshMe(true); }, 60000);
+  LV.hooks = LV.hooks || {}; LV.hooks.plan = LV.hooks.plan || [];
+  LV.hooks.plan.push(function () { paintBadge(); });
+  function boot() {
+    watch(); paintBadge(); ensureProvider();
+    if (inView()) rerender();
+    if (signed()) setTimeout(function () { refreshMe(); }, 1200);
+    try { if (LV.state && LV.state.view === 'hub' && LV.RENDER.hub) LV.RENDER.hub(); } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+
+  LV.v3comunidad = {
+    plans: openPlans, refresh: refreshMe, provider: provider, questions: questions,
+    _state: function () { return { me: C.me, posts: C.posts, fb: C.fb, cur: C.cur, active: active }; }
   };
 })();

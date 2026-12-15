@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "npx wrangler dev",
     "deploy": "npx wrangler d1 migrations apply validlance --remote && npx wrangler deploy",
-    "test": "node test/api.test.mjs"
+    "test": "node test/api.test.mjs && node test/comunidad.test.mjs"
   },
   "devDependencies": {
     "wrangler": "4.173.1"
