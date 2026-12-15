@@ -984,3 +984,7 @@ html.v3-uni-open,html.v3-uni-open body{overflow:hidden}
 @media (prefers-reduced-motion:no-preference){
   .v3mp.on .v3hub-t{animation:v3mpIn .5s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--d,0)*45ms)}
 }
+
+/* ---------- Aviso educativo al final de las respuestas de Orión (LV.v3pie) ---------- */
+.v3-pie{font-style:italic;font-size:.86em;line-height:1.45;color:#a79ea4}
+.op-b .v3-pie{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1)}

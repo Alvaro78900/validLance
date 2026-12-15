@@ -4536,3 +4536,46 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
   LV.v3ring = { ring: ring, fold: fold, expand: expand };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* =====================================================================
+   ValidLance v3 · Aviso educativo sin guiones bajos (LV.v3pie)
+   La capa educativa añade el aviso como «_Orión enseña, no aconseja. …_»
+   (cursiva en Markdown), pero el chat de Orión solo entiende **negrita** y
+   mostraba los guiones bajos. Aquí se quitan al pintarse el mensaje y el
+   párrafo del aviso recibe la clase «v3-pie» (nota pequeña en cursiva).
+   El texto del aviso no cambia. No toca app.js ni orion-edu.js.
+   ===================================================================== */
+(function () {
+  'use strict';
+  var LV = window.LV = window.LV || {}; if (LV.v3pie) return;
+  var RE = /_\s*(Ori[oó]n ense[nñ]a, no aconseja\.[^_]{0,240}?)\s*_/g;
+  function fixNode(t) {
+    var v = t.nodeValue; if (!v || v.indexOf('_') < 0) return 0;
+    RE.lastIndex = 0; if (!RE.test(v)) return 0;
+    RE.lastIndex = 0; t.nodeValue = v.replace(RE, '$1');
+    var p = t.parentElement;
+    if (p && /^(P|DIV|SPAN|EM|I)$/.test(p.tagName) && p.textContent.trim() === t.nodeValue.trim()) p.classList.add('v3-pie');
+    return 1;
+  }
+  function scan(root) {
+    if (!root || (root.nodeType !== 1 && root.nodeType !== 3)) return;
+    if (root.nodeType === 3) { fixNode(root); return; }
+    if ((root.textContent || '').indexOf('_Ori') < 0 && !/_\s*Ori[oó]n ense/.test(root.textContent || '')) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, list = [];
+    while ((n = w.nextNode())) if (n.nodeValue.indexOf('_') >= 0) list.push(n);
+    list.forEach(fixNode);
+  }
+  function boot() {
+    scan(document.body);
+    try {
+      new MutationObserver(function (ms) {
+        ms.forEach(function (m) {
+          if (m.type === 'characterData') fixNode(m.target);
+          else for (var i = 0; i < m.addedNodes.length; i++) scan(m.addedNodes[i]);
+        });
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    } catch (e) {}
+  }
+  LV.v3pie = { scan: scan };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
