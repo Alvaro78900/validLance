@@ -1,0 +1,86 @@
+# ValidLance · versión nueva (`app/`)
+
+La versión nueva de ValidLance se construye aquí, **sección a sección**, en paralelo a la versión clásica (los archivos de la raíz del repositorio). La clásica sigue publicada y en uso. Cuando una sección de la nueva tiene todo lo de la clásica, se marca en la lista de paridad (`docs/AUDITORIA_FASE1.md`, apartado 3).
+
+- **Dirección cuando se publique:** `https://<usuario>.github.io/validLance/nueva/` (mismo dominio que la clásica, para poder leer sus datos).
+- **Tecnología:** Vite + TypeScript estricto + Preact (con `@preact/signals`), IndexedDB con `idb` y service worker con `vite-plugin-pwa` (Workbox).
+- **Idiomas:** los nombres del código van en inglés; los comentarios, los textos de la app y la documentación, en español.
+
+## Empezar
+
+Hace falta Node 22 o superior.
+
+```bash
+cd app
+npm install
+npm run dev          # http://localhost:5173/validLance/nueva/
+```
+
+## Comandos
+
+| Comando            | Qué hace                                                                                                   |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `npm run dev`      | Servidor de desarrollo con recarga al guardar                                                              |
+| `npm run build`    | Comprueba los tipos y construye en `dist/`                                                                 |
+| `npm run preview`  | Sirve `dist/` en `http://127.0.0.1:4173/validLance/nueva/`                                                 |
+| `npm run check`    | Formato + linter + tipos + pruebas unitarias (lo mismo que el gancho de commit, más las pruebas)           |
+| `npm test`         | Pruebas unitarias (Vitest + jsdom + IndexedDB falsa)                                                       |
+| `npm run test:e2e` | Pruebas de principio a fin con Playwright, en móvil (390 px) y ordenador (1280 px). Antes: `npm run build` |
+| `npm run size`     | Peso de `dist/` frente al presupuesto. Antes: `npm run build`                                              |
+| `npm run format`   | Ordena el formato de todo con Prettier                                                                     |
+
+Las mediciones de la auditoría, repetidas sobre la versión nueva, están en `scripts/medir/` (`carga.mjs`, `fluidez.mjs` y `memoria.mjs`; necesitan `npm run preview` en marcha).
+
+Al hacer `git commit` se ejecutan solos el formato, el linter y los tipos (`simple-git-hooks`). En GitHub, cada cambio pasa por `.github/workflows/ci.yml` (ver más abajo).
+
+## Estructura
+
+```
+app/
+├── index.html              ← página mínima; la CSP se añade al construir (vite.config.ts)
+├── public/boot-guard.js    ← si la app no arranca en 15 s, enseña un aviso (nunca pantalla en blanco)
+├── src/
+│   ├── main.tsx            ← único punto de entrada; lo único que engancha cosas a `window`
+│   ├── app/                ← marco: App (pestañas montadas y con su scroll), router (#/…) y navegación
+│   ├── sections/           ← una carpeta o archivo por pestaña; Agentes se descarga aparte
+│   ├── ui/                 ← piezas comunes: barra, cabecera, hoja deslizable, avisos, error amable…
+│   ├── state/              ← señales y acciones (store, avisos, errores, PWA, vibración)
+│   ├── storage/            ← IndexedDB, migraciones, datos de la clásica, copia en archivo, registro de errores
+│   ├── lib/                ← funciones puras (dispositivo, fechas, modelos de negocio, descargas)
+│   └── styles/             ← colores y medidas (tokens.css), base, marco y componentes
+├── tests/unit/             ← Vitest
+├── tests/e2e/              ← Playwright
+└── scripts/                ← control de peso y mediciones
+```
+
+## Reglas del código
+
+- **TypeScript estricto** (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) y `typescript-eslint` en modo estricto.
+- **Lógica en funciones puras con pruebas** (`lib/`, `storage/legacy.ts`, `storage/backup.ts`, `app/router.ts`…). Los componentes solo pintan y llaman a acciones.
+- **Nunca HTML con datos de la persona:** el linter prohíbe `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `dangerouslySetInnerHTML`, `eval` y `new Function`. Todo se pinta con componentes.
+- **CSP estricta** (`vite.config.ts`): solo se carga lo que sale de esta web. Si una fase necesita otro servidor (IA, Comunidad…), se añade allí con su nombre exacto.
+- **Sin claves en el código.** Las claves de servidores e IA viven solo como secretos del servidor o de GitHub, y las crea el propietario.
+- **Sin variables globales** salvo lo que hace `main.tsx`.
+
+## Datos
+
+- Todo se guarda **solo en el dispositivo** (IndexedDB `validlance`). Nada sale de él salvo que la persona exporte un archivo.
+- **Versión clásica:** al abrir la nueva por primera vez se copian todas las claves `lv_*` y `vlc_*` de `localStorage` a una copia de seguridad (`legacyBackups`, se guardan las 5 últimas) y se saca el proyecto. **Nunca se cambian ni se borran los datos de la clásica.** Si después cambian, Tu proyecto ofrece «Traer cambios» (guardando antes otra copia).
+- **Exportar e importar** («Ajustes › Tus datos»): el archivo no lleva la sesión de la cuenta (`vlc_cuenta_v1`) ni claves de IA o tokens (se ponen como `[quitado]`). Importar comprueba el archivo campo a campo y se puede deshacer.
+- **Cambiar la estructura de la base de datos:** se añade una migración nueva al final de `MIGRATIONS` en `src/storage/db.ts`, con su prueba. Nunca se edita una migración ya publicada.
+- **Registro de errores** local (los 50 últimos), sin datos del proyecto, en «Ajustes › Registro de errores». No se envía a nadie.
+
+## Presupuesto de rendimiento (lo comprueba la integración continua)
+
+| Qué                                      | Máximo                                                      |
+| ---------------------------------------- | ----------------------------------------------------------- |
+| Primera pantalla (JS + CSS + HTML, gzip) | 150 KB (JS ≤ 100, CSS ≤ 25)                                 |
+| Cada parte que se carga aparte           | 80 KB (Orión ≤ 150 y 3D ≤ 120, cuando lleguen)              |
+| Lighthouse móvil                         | Rendimiento ≥ 90, accesibilidad ≥ 95, buenas prácticas ≥ 95 |
+| LCP / TBT / CLS                          | ≤ 2,5 s / ≤ 200 ms / ≤ 0,1                                  |
+
+## Integración continua y publicación
+
+- **`.github/workflows/ci.yml`** («Comprobaciones», en cada cambio y en cada pull request): formato, linter, tipos, pruebas unitarias, construcción y peso; pruebas de principio a fin en móvil y ordenador; Lighthouse con los mínimos de arriba; y las **protecciones de Orión** sobre la versión clásica (las 15 preguntas trampa, las pruebas de `PRUEBAS_ORION.md` que no necesitan IA y la mayoría de edad, en `tests/orion/`). Si algo falla, no se publica.
+- **`.github/workflows/publicar.yml`** («Publicar»): **solo a mano** y solo si en _Settings › Pages_ la fuente es «GitHub Actions». Pasa las comprobaciones, monta la clásica en la raíz y la nueva en `/nueva/` (`.github/scripts/montar-web.sh`) y publica. Hoy la web se publica desde la rama `main`, así que este archivo no cambia nada hasta que el propietario lo decida.
+- La versión clásica no toca nada de `/nueva/` (ver `sw.js`): cada versión tiene su propio service worker.

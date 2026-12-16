@@ -1,5 +1,7 @@
 # ValidLance · versión independiente (standalone)
 
+> **Versión nueva en construcción:** la app se está reconstruyendo con una base profesional (TypeScript, pruebas automáticas, rendimiento medido) en la carpeta `app/`, sección a sección y sin tocar esta versión, que sigue publicada. Guía para desarrollar: `app/README.md`. Reglas del proyecto: `CLAUDE.md`. Auditoría y plan: `docs/AUDITORIA_FASE1.md`. Estado de la Fase 2: `docs/FASE2.md`.
+
 Aplicación web 100 % autónoma: **tres archivos estáticos** (más una imagen para compartir), sin servidor, sin cuentas y sin depender de Claude ni de ningún otro servicio externo.
 
 ```

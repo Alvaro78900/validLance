@@ -1,0 +1,102 @@
+# Comprobaciones automáticas en cada cambio. Si alguna falla, no se debe publicar.
+# No publica nada: solo comprueba.
+name: Comprobaciones
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: app
+
+jobs:
+  calidad:
+    name: Formato, linter, tipos, pruebas unitarias y peso
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Peso (presupuesto de la auditoría)
+        run: npm run size
+
+  e2e:
+    name: Pruebas de principio a fin (móvil y ordenador)
+    needs: calidad
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:e2e
+        env:
+          CI: 'true'
+
+  lighthouse:
+    name: Lighthouse (rendimiento ≥ 90, accesibilidad ≥ 95)
+    needs: calidad
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npx --yes @lhci/cli@0.17.0 autorun --config=lighthouserc.json
+
+  orion:
+    name: Protecciones de Orión (preguntas trampa, PRUEBAS_ORION y mayoría de edad)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Las reglas detectan lo que deben
+        working-directory: .
+        run: node --test tests/orion/check.test.mjs
+      - name: Orión responde bien en la versión clásica
+        working-directory: .
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 &
+          sleep 1
+          NODE_PATH="$PWD/app/node_modules" node tests/orion/run.mjs
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: orion-pruebas
+          path: orion-pruebas.json
+          if-no-files-found: ignore
