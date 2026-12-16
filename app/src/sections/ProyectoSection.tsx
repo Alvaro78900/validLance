@@ -1,63 +1,40 @@
 /**
- * Tu proyecto: tu idea tal como se la contaste a Astro, y el estado de tus datos.
+ * Tu proyecto: la entrada «¿Cuál es tu idea?», tu idea tal como la entiende Astro, tu modelo de negocio
+ * y el estado de tus datos.
  */
 import { navigate } from '../app/navigation';
 import { classicUrl } from '../app/router';
-import { modelLabel } from '../lib/models';
+import { needsEntry } from '../classic/panel';
 import { classic, project } from '../state/classic';
 import { status } from '../state/store';
 import { Icon } from '../ui/Icon';
 import { InstallCard } from '../ui/Install';
 import { Skeleton } from '../ui/Skeleton';
+import { IdeaEntry } from './proyecto/IdeaEntry';
+import { ModelCard, ProjectCard } from './proyecto/ProjectCards';
 
-function ProjectCard() {
-  const p = project.value;
-  if (p === null) {
+/** Lo primero de Tu proyecto: la entrada si aún no has empezado; si no, tu idea y tu modelo. */
+function ProjectArea() {
+  const view = classic.value;
+  if (view.broken) {
     return (
-      <section class="card card--hero" aria-labelledby="proj-empty">
-        <p class="eyebrow">Empieza aquí</p>
-        <h2 id="proj-empty" class="hero-title">
-          Aún no has contado tu idea
+      <section class="card card--accent" aria-labelledby="proj-broken">
+        <h2 id="proj-broken" class="card-title">
+          <Icon name="alert" size={18} /> No puedo leer tu proyecto
         </h2>
         <p class="muted">
-          Astro la analiza contigo y desde ahí se arma tu proyecto. Por ahora se hace en la versión clásica;
-          en cuanto vuelvas aquí, la verás.
+          Los datos que compartes con la versión clásica están dañados. Para no perder nada, no escribo
+          encima. Puedes recuperar una copia de seguridad en Ajustes.
         </p>
-        <a class="btn btn--primary" href={classicUrl()}>
-          Contar mi idea a Astro <Icon name="external" size={18} />
-        </a>
       </section>
     );
   }
-  const model = modelLabel(p.modelId);
+  if (needsEntry(view.panel ?? { ver: 5 }, view.astroWelcomed)) return <IdeaEntry mode="first" />;
   return (
-    <section class="card card--hero" aria-labelledby="proj-name">
-      <p class="eyebrow">Tu idea, según el análisis de Astro</p>
-      <h2 id="proj-name" class="hero-title">
-        {p.name || 'Tu idea'}
-      </h2>
-      {p.pitch && <p class="pitch">{p.pitch}</p>}
-      <dl class="facts">
-        {p.audience && (
-          <div>
-            <dt>Para quién</dt>
-            <dd>{p.audience}</dd>
-          </div>
-        )}
-        {model && (
-          <div>
-            <dt>Modelo de negocio</dt>
-            <dd>{model}</dd>
-          </div>
-        )}
-        {p.ownerName && (
-          <div>
-            <dt>Emprendedor/a</dt>
-            <dd>{p.ownerName}</dd>
-          </div>
-        )}
-      </dl>
-    </section>
+    <>
+      {project.value ? <ProjectCard /> : <IdeaEntry mode="later" />}
+      <ModelCard />
+    </>
   );
 }
 
@@ -101,7 +78,7 @@ function DataCard() {
 export function ProyectoSection() {
   return (
     <div class="section-inner">
-      {status.value === 'loading' ? <Skeleton lines={4} label="Cargando tu proyecto…" /> : <ProjectCard />}
+      {status.value === 'loading' ? <Skeleton lines={4} label="Cargando tu proyecto…" /> : <ProjectArea />}
       {status.value !== 'loading' && <DataCard />}
       <p class="note" hidden={status.value === 'loading'}>
         Estás en la <strong>versión nueva</strong>, que se está construyendo por partes. Lo que aún no está

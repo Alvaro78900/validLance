@@ -540,3 +540,269 @@
   padding: 24px;
   text-align: center;
 }
+
+/* Formularios */
+.field-label {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.text-input,
+.idea-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--black);
+  color: var(--text);
+}
+
+.idea-input {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.text-input:focus,
+.idea-input:focus {
+  border-color: var(--red-ink);
+  outline: none;
+}
+
+.form-error:empty {
+  display: none;
+}
+
+.form-error {
+  color: var(--red-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.btn--wide {
+  width: 100%;
+}
+
+/* «¿Cuál es tu idea?» */
+.idea-form {
+  display: grid;
+  gap: 12px;
+}
+
+.idea-form .hero-title {
+  display: block;
+}
+
+.idea-examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.idea-examples .fine {
+  flex-basis: 100%;
+}
+
+.chip {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.1s,
+    background-color 0.15s;
+}
+
+.chip:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.chip:active {
+  transform: scale(0.97);
+}
+
+/* Lo que he entendido */
+.understood {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 640px) {
+  .facts--two {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Modelo de negocio */
+.model-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.model-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--maroon-soft);
+  color: var(--white);
+}
+
+.model-text {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.model-name {
+  font-weight: 700;
+  color: var(--white);
+  overflow-wrap: anywhere;
+}
+
+.model-offer {
+  color: var(--muted);
+}
+
+.model-grid {
+  display: grid;
+  gap: 10px;
+  border: 0;
+}
+
+@media (min-width: 640px) {
+  .model-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.model-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition:
+    transform 0.1s,
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.model-card:active {
+  transform: scale(0.98);
+}
+
+.model-card input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.model-card:has(input:checked) {
+  border-color: var(--red);
+  background: linear-gradient(160deg, rgb(110 20 35 / 45%), var(--surface-2) 70%);
+}
+
+.model-card:has(input:focus-visible) {
+  outline: 2px solid var(--red-ink);
+  outline-offset: 2px;
+}
+
+.model-check {
+  flex: none;
+  color: var(--red-ink);
+  visibility: hidden;
+}
+
+.model-card:has(input:checked) .model-check {
+  visibility: visible;
+}
+
+.model-detail {
+  display: grid;
+  gap: 14px;
+}
+
+.model-subs {
+  display: grid;
+  gap: 8px;
+  border: 0;
+}
+
+.model-sub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.model-sub input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--red);
+}
+
+.model-adapts {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.model-adapts dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.model-note {
+  display: flex;
+  gap: 8px;
+  color: var(--warn);
+  font-size: 0.875rem;
+}
+
+.sheet-actions {
+  position: sticky;
+  bottom: -24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 0 -20px -24px;
+  padding: 12px 20px calc(12px + var(--safe-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.sheet-actions p {
+  flex: 1 1 100%;
+}
+
+.sheet-actions .btn--primary {
+  flex: 1;
+}

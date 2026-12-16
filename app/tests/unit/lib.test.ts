@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatDateTime, plural } from '../../src/lib/format';
-import { modelLabel } from '../../src/lib/models';
 import { canVibrate, isIos, isStandalone } from '../../src/lib/platform';
 import { historyDepth, isOverlayStep } from '../../src/app/navigation';
 import { MAX_TOASTS, dismissToast, runToastAction, showToast, toasts } from '../../src/state/toasts';
@@ -26,12 +25,6 @@ describe('dispositivo', () => {
 });
 
 describe('textos', () => {
-  it('nombres de modelos de negocio de la versión clásica', () => {
-    expect(modelLabel('saas')).toBe('Software y apps (SaaS)');
-    expect(modelLabel('desconocido')).toBeNull();
-    expect(modelLabel(null)).toBeNull();
-  });
-
   it('fechas y plurales', () => {
     expect(formatDateTime('2026-12-16T10:05:00Z', 'es-ES', 'UTC')).toMatch(/16 dic 2026.*10:05/);
     expect(formatDateTime('no es fecha')).toBe('');

@@ -64,9 +64,29 @@ const PATHS = {
   lock: ['M6 11h12v10H6z', 'M8 11V7a4 4 0 0 1 8 0v4'],
   vibrate: ['M8 3h8v18H8z', 'M4 8v8', 'M20 8v8', 'M2 10v4', 'M22 10v4'],
   chevron: ['m9 5 7 7-7 7'],
+  check: ['m5 12.5 4.5 4.5L19 7.5'],
+  pen: ['M4 20h4L19 9l-4-4L4 16v4Z', 'm13.5 6.5 4 4'],
+  trend: ['M3 17 9 11l4 4 8-8', 'M15 7h6v6'],
+  compare: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M22 20H2'],
+  // Modelos de negocio
+  'm-saas': ['M3 5h18v14H3z', 'M3 9h18', 'm10 12-2 2.5 2 2.5', 'm14 12 2 2.5-2 2.5'],
+  'm-trade': ['M3 20h18', 'm4 16 5-5 4 3 7-8', 'M16 6h4v4'],
+  'm-serv': ['M4 8h16v11H4z', 'M9 8V5h6v3', 'M4 13h16'],
+  'm-shop': ['M5 8h14l-1 12H6L5 8Z', 'M9 8a3 3 0 0 1 6 0'],
+  'm-info': ['M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z', 'M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z'],
+  'm-otro': [
+    'M4 4h7v7H4z',
+    'M13 13h7v7h-7z',
+    'M17 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z',
+    'M7.5 13 4 20h7l-3.5-7Z',
+  ],
 } as const;
 
 export type IconName = keyof typeof PATHS;
+
+export function isIconName(name: string): name is IconName {
+  return name in PATHS;
+}
 
 export function Icon({ name, size = 22 }: { readonly name: IconName; readonly size?: number }) {
   return (

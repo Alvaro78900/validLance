@@ -13,19 +13,77 @@ test('la barra tiene las 5 pestañas en orden, con Agentes en el centro', async 
   await expect(links.nth(0)).toHaveAttribute('aria-current', 'page');
 });
 
-test('sin datos: invita a contar la idea a Astro', async ({ page }) => {
+test('sin datos: pregunta «¿Cuál es tu idea?» y, al empezar, la guarda donde la lee la clásica', async ({
+  page,
+}) => {
   await page.goto('./');
-  await expect(page.getByRole('heading', { name: 'Aún no has contado tu idea' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Contar mi idea a Astro/ })).toHaveAttribute(
-    'href',
-    '/validLance/',
+  const idea = page.getByRole('textbox', { name: '¿Cuál es tu idea?' });
+  await expect(idea).toBeVisible();
+  await page.getByRole('button', { name: 'Empezar' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: '10 letras o más' })).toBeVisible();
+
+  await page.getByRole('button', { name: /vecinos alquilen huertos/ }).click();
+  await expect(idea).toHaveValue('Una app para que los vecinos alquilen huertos urbanos por meses');
+  await page.getByRole('button', { name: 'Empezar' }).click();
+  await expect(page.getByRole('heading', { name: 'Lo que he entendido' })).toBeVisible();
+  await expect(page.getByText('SaaS & Apps Web')).toBeVisible();
+  const saved = await page.evaluate(() => ({
+    panel: JSON.parse(localStorage.getItem('lv_panel_v1') ?? '{}') as Record<string, Record<string, unknown>>,
+    welcome: localStorage.getItem('lv_splash_welcome_v1'),
+  }));
+  expect(saved.panel['compite']).toEqual({
+    brief: { text: 'Una app para que los vecinos alquilen huertos urbanos por meses' },
+  });
+  expect(saved.panel['mdl']).toMatchObject({ id: 'saas', base: 'auto' });
+  expect(saved.panel['me']).toMatchObject({ skip: true });
+  expect(saved.welcome).toBe('1');
+
+  // «Deshacer» vuelve a la entrada.
+  await page
+    .getByRole('status')
+    .filter({ hasText: 'He guardado tu idea.' })
+    .getByRole('button', { name: 'Deshacer' })
+    .click();
+  await expect(idea).toBeVisible();
+});
+
+test('entrar sin idea deja «Otro» y luego puedes escribirla y usar el modelo que sugiere', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Entrar sin idea' }).click();
+  await expect(page.getByText('Otro / Híbrido')).toBeVisible();
+  await page
+    .getByRole('textbox', { name: '¿Cuál es tu idea?' })
+    .fill('Tienda online de ropa de segunda mano para niños');
+  await page.getByRole('button', { name: 'Guardar mi idea' }).click();
+  await expect(page.getByRole('heading', { name: 'Lo que he entendido' })).toBeVisible();
+  await page.getByRole('button', { name: 'Usar este modelo' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Modelo activo:' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Usar este modelo' })).toBeHidden();
+});
+
+test('cambiar el modelo: «Otro» pide cómo lo llamas y se guarda como en la clásica', async ({ page }) => {
+  await openWithClassicData(page);
+  await page.getByRole('button', { name: 'Cambiar modelo' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Cambia tu modelo de negocio' });
+  await expect(sheet.getByRole('radio', { name: /SaaS \/ Aplicaciones Web/ })).toBeChecked();
+  await sheet.getByText('Otro / Modelo Híbrido').click();
+  await sheet.getByRole('textbox', { name: /Descríbelo con tus palabras/ }).fill('Marketplace');
+  await sheet.getByRole('combobox', { name: 'Se parece más a' }).selectOption('colab');
+  await sheet.getByRole('button', { name: 'Continuar con este modelo' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByText('Otro: Marketplace', { exact: true })).toBeVisible();
+  const mdl = await page.evaluate(
+    () => (JSON.parse(localStorage.getItem('lv_panel_v1') ?? '{}') as { mdl: unknown }).mdl,
   );
+  expect(mdl).toMatchObject({ id: 'otro', sub: '', custom: 'Marketplace', base: 'colab' });
 });
 
 test('con datos de la versión clásica: los lee sin tocarlos', async ({ page }) => {
   await openWithClassicData(page);
   await expect(page.getByRole('heading', { name: 'Café en bici' })).toBeVisible();
-  await expect(page.getByText('Software y apps (SaaS)')).toBeVisible();
+  await expect(page.getByText('SaaS & Apps Web', { exact: true })).toBeVisible();
   await expect(page.getByText(/se comparten con la versión clásica/)).toBeVisible();
   const classic = await page.evaluate(() => localStorage.getItem('lv_panel_v1'));
   expect(classic).toBe(PANEL);
