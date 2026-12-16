@@ -1,0 +1,13 @@
+import { createRequire } from 'module'; const require = createRequire(import.meta.url); const { chromium } = require('playwright');
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+const p = await ctx.newPage(); await p.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, r => r.abort());
+await p.goto('http://127.0.0.1:8765/index.html'); await p.waitForSelector('#v3e-idea');
+await p.fill('#v3e-idea', 'Una app para reservar clases de guitarra'); await p.click('.v3e-go'); await p.waitForTimeout(3000);
+const sc = await p.evaluate(() => [document.scrollingElement, ...document.querySelectorAll('*')].filter(e => e.scrollHeight > e.clientHeight + 50 && (e === document.scrollingElement || /auto|scroll/.test(getComputedStyle(e).overflowY))).map(e => (e.id || e.className || e.tagName).toString().slice(0, 30) + ' ' + e.scrollHeight + '/' + e.clientHeight));
+console.log('contenedores con scroll:', sc);
+await p.evaluate(() => { document.querySelector('.main').scrollTop = 900; }); await p.waitForTimeout(600);
+const pos = () => p.evaluate(() => ({ win: Math.round(scrollY), main: Math.round(document.querySelector('.main')?.scrollTop || 0) }));
+const a = await pos(); await p.click('.bn a[data-v=valida]'); await p.waitForTimeout(800); const mid = await pos(); await p.click('.bn a[data-v=hub]'); await p.waitForTimeout(800); const c = await pos();
+console.log('Tu proyecto tras desplazar:', a, '| en Valida:', mid, '| al volver a Tu proyecto:', c);
+await b.close();
