@@ -1,8 +1,9 @@
-import type { StorageLike } from '../../src/storage/legacy';
+import type { WritableStorage } from '../../src/classic/bridge';
 
-/** Un localStorage falso para las pruebas. */
-export class FakeStorage implements StorageLike {
+/** Un localStorage falso para las pruebas. `failOn`: clave cuya escritura falla (como sin espacio). */
+export class FakeStorage implements WritableStorage {
   private readonly map = new Map<string, string>();
+  failOn: string | null = null;
   constructor(initial: Record<string, string> = {}) {
     for (const [k, v] of Object.entries(initial)) this.map.set(k, v);
   }
@@ -16,7 +17,11 @@ export class FakeStorage implements StorageLike {
     return this.map.get(key) ?? null;
   }
   setItem(key: string, value: string): void {
+    if (key === this.failOn) throw new DOMException('Sin espacio', 'QuotaExceededError');
     this.map.set(key, value);
+  }
+  removeItem(key: string): void {
+    this.map.delete(key);
   }
   snapshot(): Record<string, string> {
     return Object.fromEntries(this.map);

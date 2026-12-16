@@ -4,6 +4,7 @@ import {
   MIGRATIONS,
   SCHEMA_VERSION,
   addLegacyBackup,
+  getLegacyBackup,
   listLegacyBackups,
   migrationsBetween,
   openDatabase,
@@ -43,15 +44,49 @@ describe('migraciones', () => {
 });
 
 describe('copias de la versión clásica', () => {
-  it(`guarda como máximo ${String(MAX_LEGACY_BACKUPS)} y borra las más antiguas`, async () => {
+  it(`guarda la de la primera vez para siempre y las ${String(MAX_LEGACY_BACKUPS)} últimas`, async () => {
     const db = await openDatabase(freshDbName());
+    await addLegacyBackup(db, { takenAt: 'primera', entries: {}, fingerprint: 'f', reason: 'first-import' });
     for (let i = 0; i < MAX_LEGACY_BACKUPS + 3; i++) {
-      await addLegacyBackup(db, { takenAt: String(i), entries: {}, fingerprint: 'f', reason: 'reimport' });
+      await addLegacyBackup(db, {
+        takenAt: String(i),
+        entries: {},
+        fingerprint: 'f',
+        reason: 'before-write',
+      });
     }
     const list = await listLegacyBackups(db);
-    expect(list).toHaveLength(MAX_LEGACY_BACKUPS);
-    expect(list[0]?.takenAt).toBe('3');
+    expect(list).toHaveLength(MAX_LEGACY_BACKUPS + 1);
+    expect(list[0]?.takenAt).toBe('primera');
+    expect(list[1]?.takenAt).toBe('3');
     expect(list.at(-1)?.takenAt).toBe(String(MAX_LEGACY_BACKUPS + 2));
+    db.close();
+  });
+
+  it('la de la primera vez nunca se repite (por ejemplo, si recargas justo al abrir)', async () => {
+    const db = await openDatabase(freshDbName());
+    await addLegacyBackup(db, { takenAt: 'a', entries: {}, fingerprint: 'f', reason: 'first-import' });
+    await addLegacyBackup(db, { takenAt: 'b', entries: {}, fingerprint: 'f', reason: 'first-import' });
+    expect((await listLegacyBackups(db)).map((b) => b.takenAt)).toEqual(['a']);
+    db.close();
+  });
+
+  it('cada copia tiene su número para poder recuperarla', async () => {
+    const db = await openDatabase(freshDbName());
+    await addLegacyBackup(db, {
+      takenAt: 'a',
+      entries: { lv_a: '1' },
+      fingerprint: 'f',
+      reason: 'before-write',
+    });
+    const [first] = await listLegacyBackups(db);
+    expect(first).toBeDefined();
+    expect(await getLegacyBackup(db, first?.id ?? -1)).toEqual({
+      takenAt: 'a',
+      entries: { lv_a: '1' },
+      fingerprint: 'f',
+      reason: 'before-write',
+    });
     db.close();
   });
 });

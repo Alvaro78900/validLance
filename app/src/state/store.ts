@@ -1,26 +1,25 @@
 /**
- * Estado de la app (tu proyecto, ajustes y datos) y las acciones que lo cambian.
+ * Estado de la app (ajustes y datos) y las acciones que lo cambian.
+ * Tu proyecto se comparte con la versión clásica: está en `./classic`.
  * Los componentes solo leen estas señales y llaman a estas funciones.
  */
 import { signal } from '@preact/signals';
+import type { WritableStorage } from '../classic/bridge';
+import { PANEL_KEY, parsePanel } from '../classic/panel';
 import { exportFileName, buildExport, parseImport } from '../storage/backup';
-import { DEFAULT_SETTINGS, openDatabase, type Database, type LegacyMeta, type Settings } from '../storage/db';
 import {
-  collectLegacy,
-  projectFromLegacy,
-  redactSecrets,
-  type Project,
-  type StorageLike,
-} from '../storage/legacy';
-import {
-  applyImportFile,
-  importClassic,
-  loadState,
-  resetNewData,
-  saveSettings,
-  undoLast,
-} from '../storage/repo';
+  DEFAULT_SETTINGS,
+  listLegacyBackups,
+  openDatabase,
+  type Database,
+  type LegacyMeta,
+  type Settings,
+  type StoredBackup,
+} from '../storage/db';
+import { collectLegacy, redactSecrets } from '../storage/legacy';
+import { applyImportFile, loadState, resetNewData, saveSettings } from '../storage/repo';
 import { downloadText } from '../lib/download';
+import { commitClassic, connectClassic, project, undoAction, type CommitResult } from './classic';
 import { attachErrorDatabase, reportError } from './errors';
 import { showToast } from './toasts';
 
@@ -28,40 +27,34 @@ import { showToast } from './toasts';
 export type StoreStatus = 'loading' | 'ready' | 'memory';
 
 export const status = signal<StoreStatus>('loading');
-export const project = signal<Project | null>(null);
 export const settings = signal<Settings>(DEFAULT_SETTINGS);
 export const legacyMeta = signal<LegacyMeta | null>(null);
-export const classicChanged = signal(false);
 
 let database: Database | null = null;
-let classicStorage: StorageLike | null = null;
+let classicStorage: WritableStorage | null = null;
 
-function storage(): StorageLike {
+function storage(): WritableStorage {
   return classicStorage ?? window.localStorage;
 }
 
 export async function initStore(
-  options: { readonly dbName?: string; readonly storage?: StorageLike } = {},
+  options: { readonly dbName?: string; readonly storage?: WritableStorage } = {},
 ): Promise<void> {
   classicStorage = options.storage ?? null;
+  // Tu proyecto se lee ya, aunque la base de datos tarde o falle.
+  connectClassic({ storage: options.storage, db: null });
   try {
     database = await openDatabase(options.dbName);
     attachErrorDatabase(database);
     const loaded = await loadState(database, storage());
-    project.value = loaded.project;
     settings.value = loaded.settings;
     legacyMeta.value = loaded.legacyMeta;
-    classicChanged.value = loaded.classicChanged;
+    connectClassic({ storage: options.storage, db: database });
     status.value = 'ready';
   } catch (error) {
-    // Sin base de datos la app sigue funcionando: lee tu proyecto de la versión clásica y no guarda nada.
+    // Sin base de datos la app sigue funcionando: lee tu proyecto y no guarda copias.
     database = null;
     status.value = 'memory';
-    try {
-      project.value = projectFromLegacy(collectLegacy(storage()));
-    } catch {
-      project.value = null;
-    }
     reportError(error, 'abrir la base de datos', { notify: false });
   }
 }
@@ -75,14 +68,6 @@ function requireDb(): Database | null {
   return database;
 }
 
-async function refreshFromDb(db: Database): Promise<void> {
-  const loaded = await loadState(db, storage());
-  project.value = loaded.project;
-  settings.value = loaded.settings;
-  legacyMeta.value = loaded.legacyMeta;
-  classicChanged.value = loaded.classicChanged;
-}
-
 export async function updateSettings(change: Partial<Settings>): Promise<void> {
   const next: Settings = { ...settings.value, ...change };
   settings.value = next;
@@ -94,17 +79,9 @@ export async function updateSettings(change: Partial<Settings>): Promise<void> {
   }
 }
 
-/** Copia otra vez los datos de la versión clásica (si has seguido usándola). */
-export async function bringClassicChanges(): Promise<void> {
-  const db = requireDb();
-  if (db === null) return;
-  try {
-    await importClassic(db, collectLegacy(storage()), 'reimport');
-    await refreshFromDb(db);
-    showToast('Listo: he traído tus cambios de la versión clásica.');
-  } catch (error) {
-    reportError(error, 'traer cambios de la versión clásica');
-  }
+async function restoreSettings(previous: Settings): Promise<void> {
+  settings.value = previous;
+  if (database !== null) await saveSettings(database, previous);
 }
 
 export function exportMyData(now: Date = new Date()): void {
@@ -118,20 +95,10 @@ export function exportMyData(now: Date = new Date()): void {
   }
 }
 
-async function undo(): Promise<void> {
-  const db = requireDb();
-  if (db === null) return;
-  try {
-    const undone = await undoLast(db);
-    await refreshFromDb(db);
-    showToast(undone ? 'Deshecho: todo está como antes.' : 'No había nada que deshacer.');
-  } catch (error) {
-    reportError(error, 'deshacer');
-  }
-}
-
-const UNDO = { label: 'Deshacer', run: () => void undo() } as const;
-
+/**
+ * Importa un archivo: tus ajustes y, si lo trae, tu proyecto (`lv_panel_v1`, compartido con la clásica).
+ * Antes guarda copias de todo, y el aviso trae «Deshacer».
+ */
 export async function importMyData(text: string): Promise<boolean> {
   const parsed = parseImport(text);
   if (!parsed.ok) {
@@ -140,10 +107,25 @@ export async function importMyData(text: string): Promise<boolean> {
   }
   const db = requireDb();
   if (db === null) return false;
+  const panelRaw = parsed.file.data.legacy[PANEL_KEY];
+  if (panelRaw !== undefined && !parsePanel(panelRaw).ok) {
+    showToast('La copia trae tu proyecto dañado. No he cambiado nada.', { tone: 'error' });
+    return false;
+  }
   try {
-    await applyImportFile(db, parsed.file);
-    await refreshFromDb(db);
-    showToast('Datos importados.', { action: UNDO });
+    let result: CommitResult | null = null;
+    if (panelRaw !== undefined) {
+      result = await commitClassic(() => ({ [PANEL_KEY]: panelRaw }));
+      if (!result.ok) {
+        showToast(result.message, { tone: 'error' });
+        return false;
+      }
+    }
+    const previous = await applyImportFile(db, parsed.file);
+    settings.value = parsed.file.data.settings;
+    showToast('Datos importados.', {
+      action: undoAction(result?.ok ? result.change : null, () => restoreSettings(previous)),
+    });
     return true;
   } catch (error) {
     reportError(error, 'importar mis datos');
@@ -151,15 +133,28 @@ export async function importMyData(text: string): Promise<boolean> {
   }
 }
 
-/** Borra los datos de la versión nueva. La versión clásica y las copias no se tocan. */
+/** Borra los datos que son solo de la versión nueva (tus ajustes). Lo compartido con la clásica no se toca. */
 export async function resetMyData(): Promise<void> {
   const db = requireDb();
   if (db === null) return;
   try {
-    await resetNewData(db);
-    await refreshFromDb(db);
-    showToast('He borrado los datos de la versión nueva.', { action: UNDO });
+    const previous = await resetNewData(db);
+    settings.value = DEFAULT_SETTINGS;
+    showToast('He borrado los ajustes de la versión nueva.', {
+      action: undoAction(null, () => restoreSettings(previous)),
+    });
   } catch (error) {
     reportError(error, 'borrar mis datos');
+  }
+}
+
+/** Las copias de seguridad guardadas, de la más nueva a la más antigua. */
+export async function listBackups(): Promise<StoredBackup[]> {
+  if (database === null) return [];
+  try {
+    return (await listLegacyBackups(database)).reverse();
+  } catch (error) {
+    reportError(error, 'leer las copias de seguridad');
+    return [];
   }
 }

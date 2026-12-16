@@ -8,6 +8,7 @@ import { App } from './app/App';
 import { startNavigation } from './app/navigation';
 import { installGlobalErrorHandlers, reportError } from './state/errors';
 import { announceOfflineReady, announceUpdate, startPwa } from './state/pwa';
+import { startClassicSync } from './state/classic';
 import { initStore } from './state/store';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import './styles/tokens.css';
@@ -19,6 +20,7 @@ installGlobalErrorHandlers();
 startNavigation();
 startPwa();
 const storeReady = initStore();
+startClassicSync();
 
 function mount(): void {
   const root = document.getElementById('app');

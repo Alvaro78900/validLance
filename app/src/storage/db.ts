@@ -5,7 +5,7 @@
  * se añade la siguiente. Así nadie pierde datos al actualizar.
  */
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { LegacySnapshot, Project } from './legacy';
+import type { LegacySnapshot } from './legacy';
 
 export interface Settings {
   /** Vibración corta al tocar (solo en móviles que la tienen). */
@@ -20,9 +20,22 @@ export interface LegacyMeta {
   readonly keyCount: number;
 }
 
+/**
+ * Por qué se guardó una copia:
+ * - first-import: la primera vez que abriste la versión nueva (se guarda para siempre).
+ * - before-write: justo antes de que la versión nueva cambiara tus datos compartidos.
+ * - imported-file: los datos de un archivo que importaste.
+ */
+export type BackupReason = 'first-import' | 'before-write' | 'imported-file';
+
 export interface LegacyBackup extends LegacySnapshot {
   readonly fingerprint: string;
-  readonly reason: 'first-import' | 'reimport' | 'imported-file';
+  readonly reason: BackupReason;
+}
+
+/** Una copia guardada, con su número para poder recuperarla. */
+export interface StoredBackup extends LegacyBackup {
+  readonly id: number;
 }
 
 export interface ErrorEntry {
@@ -32,19 +45,13 @@ export interface ErrorEntry {
   readonly stack: string;
 }
 
-/** Lo que había antes de importar un archivo o de borrar, para poder deshacerlo. */
-export interface UndoState {
-  readonly savedAt: string;
-  readonly reason: 'import' | 'reset';
-  readonly project: Project | null;
-  readonly settings: Settings;
-}
-
+/**
+ * Lo que se guarda en el almacén `kv`. (Hasta la Fase 2 también había `project` y `undo`: ya no se
+ * usan porque tu proyecto se lee de la versión clásica y «Deshacer» va en cada aviso.)
+ */
 export interface KvValues {
-  project: Project | null;
   settings: Settings;
   legacyMeta: LegacyMeta | null;
-  undo: UndoState | null;
 }
 
 export type KvKey = keyof KvValues;
@@ -103,19 +110,40 @@ export async function writeKv<K extends KvKey>(db: Database, key: K, value: KvVa
   await db.put('kv', value, key);
 }
 
-/** Cuántas copias de la versión clásica se guardan como máximo (las más antiguas se borran). */
-export const MAX_LEGACY_BACKUPS = 5;
+/**
+ * Cuántas copias se guardan como máximo, sin contar la de la primera vez (esa no se borra nunca).
+ * Al pasar de aquí se borran las más antiguas.
+ */
+export const MAX_LEGACY_BACKUPS = 10;
 /** Cuántos errores se guardan como máximo en el registro local. */
 export const MAX_ERRORS = 50;
 
 export async function addLegacyBackup(db: Database, backup: LegacyBackup): Promise<void> {
   const tx = db.transaction('legacyBackups', 'readwrite');
+  const existing = await tx.store.getAll();
+  // La de la primera vez solo hay una (si cierras o recargas justo al abrir, no se repite).
+  if (backup.reason === 'first-import' && existing.some((b) => b.reason === 'first-import')) {
+    await tx.done;
+    return;
+  }
   await tx.store.add(backup);
   const keys = await tx.store.getAllKeys();
-  for (const key of keys.slice(0, Math.max(0, keys.length - MAX_LEGACY_BACKUPS))) await tx.store.delete(key);
+  const values = await tx.store.getAll();
+  const removable = keys.filter((_, i) => values[i]?.reason !== 'first-import');
+  for (const key of removable.slice(0, Math.max(0, removable.length - MAX_LEGACY_BACKUPS))) {
+    await tx.store.delete(key);
+  }
   await tx.done;
 }
 
-export async function listLegacyBackups(db: Database): Promise<LegacyBackup[]> {
-  return db.getAll('legacyBackups');
+/** Todas las copias, de la más antigua a la más nueva. */
+export async function listLegacyBackups(db: Database): Promise<StoredBackup[]> {
+  const tx = db.transaction('legacyBackups', 'readonly');
+  const [keys, values] = await Promise.all([tx.store.getAllKeys(), tx.store.getAll()]);
+  await tx.done;
+  return values.map((value, i) => ({ ...value, id: keys[i] ?? -1 }));
+}
+
+export async function getLegacyBackup(db: Database, id: number): Promise<LegacyBackup | undefined> {
+  return db.get('legacyBackups', id);
 }

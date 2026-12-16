@@ -351,6 +351,37 @@
   overflow-wrap: anywhere;
 }
 
+/* Copias de seguridad */
+.backup-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  list-style: none;
+}
+
+.backup-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.backup-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.btn--small {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+}
+
 /* Hoja que sube desde abajo */
 .sheet {
   width: 100%;

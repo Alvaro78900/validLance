@@ -3,9 +3,9 @@
  */
 import { navigate } from '../app/navigation';
 import { classicUrl } from '../app/router';
-import { formatDateTime, plural } from '../lib/format';
 import { modelLabel } from '../lib/models';
-import { bringClassicChanges, classicChanged, legacyMeta, project, status } from '../state/store';
+import { classic, project } from '../state/classic';
+import { status } from '../state/store';
 import { Icon } from '../ui/Icon';
 import { InstallCard } from '../ui/Install';
 import { Skeleton } from '../ui/Skeleton';
@@ -61,25 +61,7 @@ function ProjectCard() {
   );
 }
 
-function ClassicChangedCard() {
-  if (!classicChanged.value) return null;
-  return (
-    <section class="card card--accent" aria-labelledby="changed-title">
-      <h2 id="changed-title" class="card-title">
-        Tienes cambios en la versión clásica
-      </h2>
-      <p class="muted">
-        Has seguido usando la versión clásica. ¿Traigo esos cambios aquí? Antes guardo una copia.
-      </p>
-      <button type="button" class="btn btn--primary" onClick={() => void bringClassicChanges()}>
-        <Icon name="refresh" /> Traer cambios
-      </button>
-    </section>
-  );
-}
-
 function DataCard() {
-  const meta = legacyMeta.value;
   return (
     <section class="card" aria-labelledby="data-title">
       <div class="card-row">
@@ -92,13 +74,15 @@ function DataCard() {
           Este navegador no deja guardar datos ahora mismo (¿modo privado?). Puedes mirar, pero no se guardará
           nada nuevo.
         </p>
-      ) : meta ? (
+      ) : classic.value.broken ? (
         <p class="muted">
-          He copiado {plural(meta.keyCount, 'dato', 'datos')} de la versión clásica el{' '}
-          {formatDateTime(meta.importedAt)}. La versión clásica sigue igual.
+          Tus datos de la versión clásica están dañados. Puedes recuperar una copia de seguridad en Ajustes.
         </p>
       ) : (
-        <p class="muted">No salen de aquí. Puedes exportarlos a un archivo cuando quieras.</p>
+        <p class="muted">
+          No salen de aquí. Tu idea, tu modelo y tu perfil se comparten con la versión clásica: lo que cambies
+          en una lo verás en la otra. Antes de cambiar nada guardo una copia.
+        </p>
       )}
       <a
         class="text-link"
@@ -108,7 +92,7 @@ function DataCard() {
           navigate({ kind: 'ajustes' });
         }}
       >
-        Exportar, importar o borrar <Icon name="chevron" size={16} />
+        Copias, exportar, importar o borrar <Icon name="chevron" size={16} />
       </a>
     </section>
   );
@@ -118,7 +102,6 @@ export function ProyectoSection() {
   return (
     <div class="section-inner">
       {status.value === 'loading' ? <Skeleton lines={4} label="Cargando tu proyecto…" /> : <ProjectCard />}
-      <ClassicChangedCard />
       {status.value !== 'loading' && <DataCard />}
       <p class="note" hidden={status.value === 'loading'}>
         Estás en la <strong>versión nueva</strong>, que se está construyendo por partes. Lo que aún no está

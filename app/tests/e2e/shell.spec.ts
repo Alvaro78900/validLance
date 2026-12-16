@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, openWithClassicData, tabBar, test, waitForApp } from './fixtures';
+import { PANEL, expect, openWithClassicData, tabBar, test, waitForApp } from './fixtures';
 
 const TABS = ['Tu proyecto', 'Valida', 'Agentes', 'Lanza', 'Comunidad'];
 
@@ -22,27 +22,27 @@ test('sin datos: invita a contar la idea a Astro', async ({ page }) => {
   );
 });
 
-test('con datos de la versión clásica: los copia sin tocarlos', async ({ page }) => {
+test('con datos de la versión clásica: los lee sin tocarlos', async ({ page }) => {
   await openWithClassicData(page);
   await expect(page.getByRole('heading', { name: 'Café en bici' })).toBeVisible();
   await expect(page.getByText('Software y apps (SaaS)')).toBeVisible();
-  await expect(page.getByText(/He copiado 4 datos de la versión clásica/)).toBeVisible();
+  await expect(page.getByText(/se comparten con la versión clásica/)).toBeVisible();
   const classic = await page.evaluate(() => localStorage.getItem('lv_panel_v1'));
-  expect(JSON.parse(classic ?? '{}')).toMatchObject({ idea: { name: 'Café en bici' } });
+  expect(classic).toBe(PANEL);
 });
 
-test('si cambias algo en la clásica, ofrece «Traer cambios»', async ({ page }) => {
+test('lo que cambias en otra pestaña se ve aquí al momento, sin recargar', async ({ page, context }) => {
   await openWithClassicData(page);
   await expect(page.getByRole('heading', { name: 'Café en bici' })).toBeVisible();
-  await page.evaluate(() => {
+  const other = await context.newPage();
+  await other.goto('./');
+  await other.evaluate(() => {
     const panel = JSON.parse(localStorage.getItem('lv_panel_v1') ?? '{}') as { idea: { name: string } };
     panel.idea.name = 'Café en patinete';
     localStorage.setItem('lv_panel_v1', JSON.stringify(panel));
   });
-  await page.reload();
-  await page.getByRole('button', { name: 'Traer cambios' }).click();
   await expect(page.getByRole('heading', { name: 'Café en patinete' })).toBeVisible();
-  await expect(page.getByRole('status').filter({ hasText: 'he traído tus cambios' })).toBeVisible();
+  await other.close();
 });
 
 test('cambiar de pestaña es instantáneo, conserva el scroll y el botón atrás funciona', async ({ page }) => {
@@ -100,7 +100,13 @@ test('Ajustes abierto desde un enlace directo: «volver» lleva a Tu proyecto', 
 
 test('sin conexión avisa y todo sigue funcionando', async ({ page, context }) => {
   await page.goto('./');
-  // Espera a que termine de descargar lo que pide por adelantado (Agentes).
+  // Espera a que termine de descargar lo que pide por adelantado (Agentes, cuando el navegador está libre).
+  // Con la máquina cargada puede empezar tarde, así que se espera a verlo, no solo a que la red calle.
+  await page.waitForFunction(() =>
+    performance
+      .getEntriesByType('resource')
+      .some((e) => e.name.includes('AgentesSection') && e.name.endsWith('.css')),
+  );
   await page.waitForLoadState('networkidle');
   await context.setOffline(true);
   await expect(page.getByText(/Sin conexión\. Lo tuyo sigue funcionando/)).toBeVisible();

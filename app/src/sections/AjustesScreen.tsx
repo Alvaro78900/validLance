@@ -1,5 +1,5 @@
 /**
- * Ajustes: tus datos (exportar, importar, traer de la clásica, borrar), instalar, vibración y registro de errores.
+ * Ajustes: tus datos (copias, exportar, importar, borrar), instalar, vibración y registro de errores.
  */
 import { useRef, useState } from 'preact/hooks';
 import { classicUrl } from '../app/router';
@@ -8,7 +8,6 @@ import { canVibrate } from '../lib/platform';
 import { readErrorLog, wipeErrorLog } from '../state/errors';
 import { installed } from '../state/pwa';
 import {
-  bringClassicChanges,
   exportMyData,
   importMyData,
   legacyMeta,
@@ -24,6 +23,7 @@ import { copyErrorReport } from '../ui/ErrorScreen';
 import { Icon } from '../ui/Icon';
 import { InstallButton, canOfferInstall } from '../ui/Install';
 import { Sheet } from '../ui/Sheet';
+import { BackupsCard } from './BackupsCard';
 
 function DataSettings() {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -51,7 +51,7 @@ function DataSettings() {
       <p class="muted">
         Se guardan solo en este dispositivo. Nada sale de aquí salvo que tú exportes un archivo.
         {meta &&
-          ` Copia de la versión clásica: ${plural(meta.keyCount, 'dato', 'datos')}, ${formatDateTime(meta.importedAt)}.`}
+          ` Primera copia de la versión clásica: ${plural(meta.keyCount, 'dato', 'datos')}, ${formatDateTime(meta.importedAt)}.`}
       </p>
       <div class="stack">
         <button
@@ -82,9 +82,6 @@ function DataSettings() {
           aria-hidden="true"
           onChange={(event) => void onFile(event)}
         />
-        <button type="button" class="btn" disabled={disabled} onClick={() => void bringClassicChanges()}>
-          <Icon name="refresh" /> Traer de nuevo de la clásica
-        </button>
         <button
           type="button"
           class="btn btn--danger"
@@ -93,23 +90,24 @@ function DataSettings() {
             setConfirmReset(true);
           }}
         >
-          <Icon name="trash" /> Borrar datos de esta versión
+          <Icon name="trash" /> Borrar ajustes de esta versión
         </button>
       </div>
       <p class="fine">
-        El archivo exportado no lleva tus claves de IA ni tu sesión. Antes de importar o borrar guardo lo que
-        había para que puedas deshacerlo.
+        El archivo exportado no lleva tus claves de IA ni tu sesión. Al importarlo se recuperan tu proyecto y
+        tus ajustes. Antes de importar o borrar guardo lo que había para que puedas deshacerlo.
       </p>
       <Sheet
         open={confirmReset}
-        title="¿Borrar los datos de la versión nueva?"
+        title="¿Borrar los ajustes de la versión nueva?"
         onClose={() => {
           setConfirmReset(false);
         }}
       >
         <p>
-          Se borran tu proyecto y tus ajustes <strong>solo en la versión nueva</strong>. La versión clásica y
-          sus copias no se tocan, y podrás deshacerlo justo después.
+          Se borran tus ajustes <strong>solo en la versión nueva</strong>. Tu idea, tu modelo y tu perfil se
+          comparten con la versión clásica y no se borran aquí. Las copias tampoco, y podrás deshacerlo justo
+          después.
         </p>
         <div class="stack">
           <button
@@ -230,6 +228,7 @@ export function AjustesScreen() {
   return (
     <div class="section-inner">
       <DataSettings />
+      <BackupsCard />
       <AppSettings />
       <ErrorLogSettings />
       <section class="card" aria-labelledby="set-about">

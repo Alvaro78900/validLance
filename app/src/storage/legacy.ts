@@ -2,7 +2,8 @@
  * Datos de la versión clásica (las claves `lv_*` y `vlc_*` de localStorage).
  *
  * Reglas:
- * - Solo se LEEN. La versión clásica sigue en uso, así que nunca se borran ni se cambian.
+ * - Aquí solo se LEEN. Las pocas claves que la versión nueva comparte y escribe (tu idea, tu modelo y
+ *   tu perfil) se escriben desde `src/classic/`, siempre con copia previa y «Deshacer».
  * - Todo lo de este archivo son funciones puras (sin efectos), para poder probarlas.
  */
 
@@ -78,11 +79,10 @@ function text(value: unknown, max = 500): string {
 }
 
 /**
- * Saca el proyecto de `lv_panel_v1` (formato `ver: "5"` de la versión clásica).
+ * Saca el proyecto del contenido de `lv_panel_v1` (formato `ver: 5` de la versión clásica).
  * Devuelve null si no hay proyecto o el formato no se reconoce: nunca lanza errores.
  */
-export function projectFromLegacy(snapshot: LegacySnapshot): Project | null {
-  const panel = parseJson(snapshot.entries['lv_panel_v1']);
+export function projectFromPanel(panel: unknown): Project | null {
   if (!isRecord(panel)) return null;
   const idea = isRecord(panel['idea']) ? panel['idea'] : {};
   const model = isRecord(panel['mdl']) ? panel['mdl'] : {};
@@ -96,6 +96,10 @@ export function projectFromLegacy(snapshot: LegacySnapshot): Project | null {
     ownerName: text(me['name'], 60) || null,
   };
   return project.name || project.pitch ? project : null;
+}
+
+export function projectFromLegacy(snapshot: LegacySnapshot): Project | null {
+  return projectFromPanel(parseJson(snapshot.entries['lv_panel_v1']));
 }
 
 /** Claves que nunca deben salir del navegador en un archivo exportado. */

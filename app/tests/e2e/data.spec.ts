@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { CLASSIC_DATA, expect, openWithClassicData, test } from './fixtures';
+import type { Page } from '@playwright/test';
+import { CLASSIC_DATA, PANEL, expect, openWithClassicData, test } from './fixtures';
 
 test('exportar descarga un archivo sin claves ni sesión', async ({ page }) => {
   await openWithClassicData(page, '#/ajustes');
@@ -23,8 +24,12 @@ test('exportar descarga un archivo sin claves ni sesión', async ({ page }) => {
   expect(await page.evaluate(() => localStorage.getItem('lv_brain_v1'))).toBe(CLASSIC_DATA['lv_brain_v1']);
 });
 
-test('importar un archivo y deshacerlo', async ({ page }) => {
-  await openWithClassicData(page, '#/ajustes');
+const HUERTO = JSON.stringify({
+  ver: 5,
+  idea: { name: 'Huerto urbano', pitch: 'Kits para huertos en balcones' },
+});
+
+async function importHuerto(page: Page): Promise<void> {
   const file = {
     app: 'validlance',
     format: 1,
@@ -32,7 +37,7 @@ test('importar un archivo y deshacerlo', async ({ page }) => {
     data: {
       project: { name: 'Huerto urbano', pitch: 'Kits para huertos en balcones', audience: '', sector: '' },
       settings: { hapticsEnabled: true },
-      legacy: {},
+      legacy: { lv_panel_v1: HUERTO },
     },
   };
   await page.locator('input[type=file]').setInputFiles({
@@ -40,12 +45,39 @@ test('importar un archivo y deshacerlo', async ({ page }) => {
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(file)),
   });
+}
+
+test('importar un archivo trae tu proyecto (también a la clásica) y se puede deshacer', async ({ page }) => {
+  await openWithClassicData(page, '#/ajustes');
+  await importHuerto(page);
   const toast = page.getByRole('status').filter({ hasText: 'Datos importados.' });
   await expect(toast).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('lv_panel_v1'))).toBe(HUERTO);
   await page.getByRole('button', { name: 'Volver' }).click();
   await expect(page.getByRole('heading', { name: 'Huerto urbano' })).toBeVisible();
   await toast.getByRole('button', { name: 'Deshacer' }).click();
   await expect(page.getByRole('heading', { name: 'Café en bici' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('lv_panel_v1'))).toBe(PANEL);
+});
+
+test('las copias de seguridad se pueden ver y recuperar', async ({ page }) => {
+  await openWithClassicData(page, '#/ajustes');
+  await importHuerto(page);
+  await expect(page.getByRole('status').filter({ hasText: 'Datos importados.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ver y recuperar copias' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Copias de seguridad' });
+  const first = sheet
+    .getByRole('listitem')
+    .filter({ hasText: 'La primera vez que abriste la versión nueva' });
+  await expect(first).toContainText('Idea: Café en bici');
+  await first.getByRole('button', { name: 'Recuperar' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'tu proyecto está como en esa copia' }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('lv_panel_v1'))).toBe(PANEL);
+  // El resto de datos de la clásica no se toca.
+  expect(await page.evaluate(() => localStorage.getItem('lv_xp_v1'))).toBe(CLASSIC_DATA['lv_xp_v1']);
 });
 
 test('un archivo que no es de ValidLance se rechaza con un mensaje claro', async ({ page }) => {
@@ -60,29 +92,31 @@ test('un archivo que no es de ValidLance se rechaza con un mensaje claro', async
   ).toBeVisible();
 });
 
-test('borrar pide confirmación en una hoja que se cierra con «atrás», y se puede deshacer', async ({
+test('borrar pide confirmación en una hoja que se cierra con «atrás», no toca tu proyecto y se puede deshacer', async ({
   page,
 }) => {
   await openWithClassicData(page, '#/ajustes');
-  await page.getByRole('button', { name: 'Borrar datos de esta versión' }).click();
-  const sheet = page.getByRole('dialog', { name: '¿Borrar los datos de la versión nueva?' });
+  await page.getByRole('button', { name: 'Borrar ajustes de esta versión' }).click();
+  const sheet = page.getByRole('dialog', { name: '¿Borrar los ajustes de la versión nueva?' });
   await expect(sheet).toBeVisible();
   await page.goBack();
   await expect(sheet).toBeHidden();
   await expect(page).toHaveURL(/#\/ajustes$/);
 
-  await page.getByRole('button', { name: 'Borrar datos de esta versión' }).click();
+  await page.getByRole('button', { name: 'Borrar ajustes de esta versión' }).click();
   await sheet.getByRole('button', { name: 'Sí, borrar' }).click();
-  const toast = page.getByRole('status').filter({ hasText: 'He borrado los datos de la versión nueva.' });
+  const toast = page.getByRole('status').filter({ hasText: 'He borrado los ajustes de la versión nueva.' });
   await expect(toast).toBeVisible();
   await toast.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Deshecho: todo está como antes.' })).toBeVisible();
   await page.getByRole('button', { name: 'Volver' }).click();
   await expect(page.getByRole('heading', { name: 'Café en bici' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('lv_panel_v1'))).toBe(PANEL);
 });
 
 test('la hoja se cierra deslizando hacia abajo y con Escape', async ({ page }) => {
   await openWithClassicData(page, '#/ajustes');
-  const open = page.getByRole('button', { name: 'Borrar datos de esta versión' });
+  const open = page.getByRole('button', { name: 'Borrar ajustes de esta versión' });
   const sheet = page.getByRole('dialog');
   await open.click();
   await expect(sheet).toBeVisible();
