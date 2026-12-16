@@ -1,0 +1,190 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, openWithClassicData, tabBar, test, waitForApp } from './fixtures';
+
+const TABS = ['Tu proyecto', 'Valida', 'Agentes', 'Lanza', 'Comunidad'];
+
+test('la barra tiene las 5 pestañas en orden, con Agentes en el centro', async ({ page }) => {
+  await page.goto('./');
+  const links = tabBar(page).getByRole('link');
+  await expect(links).toHaveCount(5);
+  const names = await links.allInnerTexts();
+  expect(names.map((n) => n.trim())).toEqual(TABS);
+  await expect(links.nth(2)).toHaveAttribute('aria-label', /Astro en el centro/);
+  await expect(links.nth(0)).toHaveAttribute('aria-current', 'page');
+});
+
+test('sin datos: invita a contar la idea a Astro', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByRole('heading', { name: 'Aún no has contado tu idea' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Contar mi idea a Astro/ })).toHaveAttribute(
+    'href',
+    '/validLance/',
+  );
+});
+
+test('con datos de la versión clásica: los copia sin tocarlos', async ({ page }) => {
+  await openWithClassicData(page);
+  await expect(page.getByRole('heading', { name: 'Café en bici' })).toBeVisible();
+  await expect(page.getByText('Software y apps (SaaS)')).toBeVisible();
+  await expect(page.getByText(/He copiado 4 datos de la versión clásica/)).toBeVisible();
+  const classic = await page.evaluate(() => localStorage.getItem('lv_panel_v1'));
+  expect(JSON.parse(classic ?? '{}')).toMatchObject({ idea: { name: 'Café en bici' } });
+});
+
+test('si cambias algo en la clásica, ofrece «Traer cambios»', async ({ page }) => {
+  await openWithClassicData(page);
+  await expect(page.getByRole('heading', { name: 'Café en bici' })).toBeVisible();
+  await page.evaluate(() => {
+    const panel = JSON.parse(localStorage.getItem('lv_panel_v1') ?? '{}') as { idea: { name: string } };
+    panel.idea.name = 'Café en patinete';
+    localStorage.setItem('lv_panel_v1', JSON.stringify(panel));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Traer cambios' }).click();
+  await expect(page.getByRole('heading', { name: 'Café en patinete' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'he traído tus cambios' })).toBeVisible();
+});
+
+test('cambiar de pestaña es instantáneo, conserva el scroll y el botón atrás funciona', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 560 });
+  await page.goto('./');
+  const bar = tabBar(page);
+  await bar.getByRole('link', { name: /Agentes/ }).click();
+  const agentes = page.locator('#sec-agentes');
+  await expect(page.getByRole('heading', { name: 'Tu constelación de agentes' })).toBeVisible();
+  await agentes.evaluate((el) => {
+    el.scrollTop = 400;
+  });
+  await bar.getByRole('link', { name: 'Valida' }).click();
+  await expect(page).toHaveURL(/#\/valida$/);
+  const started = Date.now();
+  await bar.getByRole('link', { name: /Agentes/ }).click();
+  await expect(agentes).toBeVisible();
+  expect(Date.now() - started).toBeLessThan(1000);
+  expect(await agentes.evaluate((el) => el.scrollTop)).toBe(400);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/valida$/);
+  await expect(bar.getByRole('link', { name: 'Valida' })).toHaveAttribute('aria-current', 'page');
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/agentes$/);
+});
+
+test('los enlaces directos abren la sección', async ({ page }) => {
+  await page.goto('./#/comunidad');
+  await expect(tabBar(page).getByRole('link', { name: 'Comunidad' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { name: 'Comunidad', level: 2 })).toBeVisible();
+  await page.goto('./#/algo-raro');
+  await expect(tabBar(page).getByRole('link', { name: 'Tu proyecto' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+});
+
+test('Ajustes se abre y «volver» regresa a donde estabas', async ({ page }) => {
+  await page.goto('./#/lanza');
+  await page.getByRole('link', { name: 'Ajustes' }).click();
+  await expect(page.getByRole('heading', { name: 'Tus datos' })).toBeVisible();
+  await page.getByRole('button', { name: 'Volver' }).click();
+  await expect(page).toHaveURL(/#\/lanza$/);
+});
+
+test('Ajustes abierto desde un enlace directo: «volver» lleva a Tu proyecto', async ({ page }) => {
+  await page.goto('./#/ajustes');
+  await page.getByRole('button', { name: 'Volver' }).click();
+  await expect(tabBar(page).getByRole('link', { name: 'Tu proyecto' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+});
+
+test('sin conexión avisa y todo sigue funcionando', async ({ page, context }) => {
+  await page.goto('./');
+  // Espera a que termine de descargar lo que pide por adelantado (Agentes).
+  await page.waitForLoadState('networkidle');
+  await context.setOffline(true);
+  await expect(page.getByText(/Sin conexión\. Lo tuyo sigue funcionando/)).toBeVisible();
+  await tabBar(page).getByRole('link', { name: 'Lanza' }).click();
+  await expect(page.getByRole('heading', { name: 'Decide y lanza' })).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByText(/Sin conexión/)).toBeHidden();
+});
+
+test('sensación de app: sin resaltado azul, sin seleccionar texto en botones, campos de 16 px', async ({
+  page,
+}) => {
+  await page.goto('./#/ajustes');
+  await waitForApp(page);
+  const styles = await page.evaluate(() => {
+    const body = getComputedStyle(document.body);
+    const tab = getComputedStyle(document.querySelector('.tab') as Element);
+    const btn = getComputedStyle(document.querySelector('.btn') as Element);
+    const inputs = [...document.querySelectorAll('input, textarea, select')].map((el) =>
+      parseFloat(getComputedStyle(el).fontSize),
+    );
+    return {
+      tap: body.getPropertyValue('-webkit-tap-highlight-color'),
+      overscroll: getComputedStyle(document.documentElement).overscrollBehaviorY,
+      tabSelect: tab.userSelect,
+      btnSelect: btn.userSelect,
+      minInput: Math.min(...inputs),
+    };
+  });
+  expect(styles.tap).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+  expect(styles.overscroll).toBe('none');
+  expect(styles.tabSelect).toBe('none');
+  expect(styles.btnSelect).toBe('none');
+  expect(styles.minInput).toBeGreaterThanOrEqual(16);
+});
+
+test('nada se sale de la pantalla a lo ancho (320 px)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openWithClassicData(page);
+  for (const hash of ['', '#/valida', '#/agentes', '#/lanza', '#/comunidad', '#/ajustes']) {
+    await page.goto(`./${hash}`);
+    await waitForApp(page);
+    await page.waitForTimeout(150);
+    const { total, overflow } = await page.evaluate(() => {
+      const visible = [...document.querySelectorAll('.pane:not([hidden]) *')].filter(
+        (el) => el.getBoundingClientRect().width > 0,
+      );
+      return {
+        total: visible.length,
+        overflow: visible.filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.right > window.innerWidth + 1 || r.left < -1;
+        }).length,
+      };
+    });
+    expect(total, `la pantalla ${hash || 'Tu proyecto'} tiene contenido`).toBeGreaterThan(5);
+    expect(overflow, `elementos fuera de la pantalla en ${hash || 'Tu proyecto'}`).toBe(0);
+  }
+});
+
+test('accesibilidad: sin fallos de axe en ninguna pantalla', async ({ page }) => {
+  await openWithClassicData(page);
+  for (const hash of ['', '#/valida', '#/agentes', '#/lanza', '#/comunidad', '#/ajustes']) {
+    await page.goto(`./${hash}`);
+    await waitForApp(page);
+    await page.waitForTimeout(200);
+    const result = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    const issues = result.violations.map(
+      (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+    );
+    expect(issues, `problemas de accesibilidad en ${hash || 'Tu proyecto'}`).toEqual([]);
+  }
+});
+
+test('seguridad: CSP estricta y sin scripts en línea', async ({ page }) => {
+  await page.goto('./');
+  const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+  expect(csp).toContain("script-src 'self'");
+  expect(csp).not.toContain('unsafe-inline');
+  expect(csp).not.toContain('unsafe-eval');
+  const inline = await page.evaluate(
+    () => [...document.scripts].filter((s) => !s.src && s.textContent.trim()).length,
+  );
+  expect(inline).toBe(0);
+});
