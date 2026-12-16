@@ -5968,10 +5968,12 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
 })();
 
 /* =====================================================================
-   Barra de 5 botones (Inicio · Valida · Comunidad · Lanza · Orión)
-   - El título de arriba dice «Inicio», igual que la barra.
-   - Si entras en Orión desde la barra, su flecha te devuelve a donde
-     estabas (antes siempre llevaba a «Agentes», que ya no está en la barra).
+   Barra de 5 botones (Tu proyecto · Valida · Agentes · Lanza · Comunidad)
+   - Agentes va en el centro: Astro en medio, Orión y los demás alrededor.
+     Orión se abre desde Agentes.
+   - El título de arriba dice «Tu proyecto», igual que la barra.
+   - Si entras en Orión desde otro sitio, su flecha te devuelve a donde
+     estabas (por defecto llevaría siempre a «Agentes»).
    ===================================================================== */
 (function () {
   'use strict';
@@ -5990,7 +5992,7 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
   function title(v) {
     if (v !== 'hub') return;
     var h = document.getElementById('hd-title');
-    if (h && h.textContent !== 'Inicio') h.innerHTML = 'Inicio<span class="hd-xl"> · centro de control</span>';
+    if (h && h.textContent.indexOf('Tu proyecto') !== 0) h.innerHTML = 'Tu proyecto<span class="hd-xl"> · centro de control</span>';
   }
   var go = LV.go;
   LV.go = function (v) {
@@ -6001,19 +6003,6 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     try { title(args[0]); } catch (e) {}
     return r;
   };
-  // Algunas respuestas de Astro decían que Agentes es «el botón central de la barra de abajo»; ahora ese botón es la Comunidad.
-  var OLD = '(el botón central de la barra de abajo)', NEW = '(en Inicio o en el menú lateral; Orión tiene también su botón en la barra de abajo)';
-  function fixText(root) {
-    if (!root || (root.textContent || '').indexOf(OLD) < 0) return;
-    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n;
-    while ((n = w.nextNode())) if (n.nodeValue.indexOf(OLD) >= 0) n.nodeValue = n.nodeValue.split(OLD).join(NEW);
-  }
-  function watchLog() {
-    var log = document.getElementById('cp-log'); if (!log) return setTimeout(watchLog, 800);
-    try { new MutationObserver(function () { fixText(log); }).observe(log, { childList: true, subtree: true, characterData: true }); } catch (e) {}
-    fixText(log);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchLog); else watchLog();
-  LV.v3barra = { from: function () { return from; }, fixText: fixText };
+  LV.v3barra = { from: function () { return from; } };
   try { if (LV.state) title(LV.state.view); } catch (e) {}
 })();

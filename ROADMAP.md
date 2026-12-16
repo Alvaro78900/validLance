@@ -58,10 +58,10 @@ cambios de Orión quedaban escondidos. La Fase 3 queda en pausa hasta su OK.
 
 - [x] Entrada en una sola pantalla: «¿Cuál es tu idea?» y dentro (o «Entrar sin idea»); el modelo se deduce solo y se cambia después
 - [x] Sin ventanas de presentación de Astro en cada apartado (Astro sigue en su botón)
-- [x] Barra del móvil con 5 botones: Inicio · Valida · Comunidad · Lanza · Orión (Compite, Genera y Panel a un toque desde Inicio)
+- [x] Barra del móvil con 5 botones: Tu proyecto · Valida · Agentes (centro) · Lanza · Comunidad. Orión está dentro de Agentes (Compite, Genera y Panel a un toque desde Tu proyecto)
 - [x] Comunidad: «abre muy pronto» si su servidor aún no responde; aviso de opiniones nuevas también en la barra
 - [x] Orión a un toque: se abre plegado con Inversión y Trading a la vista y el test de nivel en un botón; aviso legal y protecciones sin cambios
-- [ ] Publicar (con el OK de Álvaro)
+- [x] Publicar (con el OK de Álvaro)
 
 ## Fase 3 · Sello «Proyecto validado» (en pausa)
 

@@ -1186,3 +1186,6 @@ html.v3e-quiet #cp-tease{display:none!important}
 .v3o-test{white-space:nowrap;max-width:calc(100vw - 24px)}
 @media (max-width:380px){.v3o-test{padding:0 14px;font-size:13.5px}#v-orion #op-in::placeholder{font-size:14px}}
 @media (max-width:340px){#v-orion .og-tt small{display:none}#v-orion #op-in::placeholder{font-size:13px}}
+/* Barra: Tu proyecto · Valida · Agentes (centro) · Lanza · Comunidad. El globo de opiniones nuevas va junto al icono de Comunidad. */
+.bn a[data-v=comunidad]{position:relative}
+.bn a[data-v=comunidad]>.vcm-dot{top:1px;right:calc(50% - 22px)}
