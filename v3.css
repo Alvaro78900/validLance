@@ -1136,3 +1136,53 @@ html.v3-uni-open,html.v3-uni-open body{overflow:hidden}
 /* aviso en el menú */
 .vcm-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--on-accent);font:700 11px var(--font-ui)}
 @media(prefers-reduced-motion:reduce){.vcm-o,.vcm-n{transition:none!important}}
+
+/* ===== Entrada en una sola pantalla (LV.v3entrada · simplificación) ===== */
+.splash.v3e-on{cursor:default;overflow-y:auto;align-items:start}
+.splash.v3e-on .sp-c{margin:auto 0;padding:8px 0 24px}
+.splash.v3e-on #sp-go,.splash.v3e-on #sp-hint,.splash.v3e-on #sp-skip{display:none!important}
+.splash.v3e-on .sp-logo{--vl-size:clamp(72px,18vmin,120px)}
+.v3e{width:100%;max-width:520px;margin-top:22px;display:flex;flex-direction:column;align-items:stretch;gap:10px;text-align:left;animation:sp-in .85s cubic-bezier(.2,.7,.2,1) .5s backwards}
+.v3e-l{font:700 20px/1.25 var(--font-display,inherit);color:var(--sp-fg)}
+.v3e-in{width:100%;min-height:88px;resize:vertical;padding:14px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:rgba(18,10,22,.72);color:var(--sp-fg);font:400 16px/1.45 var(--font-ui);box-shadow:0 10px 30px -18px #000 inset}
+.v3e-in::placeholder{color:var(--sp-mut)}
+.v3e-in:focus{outline:2px solid rgba(255,128,151,.7);outline-offset:2px;border-color:transparent}
+.v3e-ex{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--sp-mut)}
+.v3e-ex span{width:100%}
+.v3e-chip{min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:var(--sp-fg2);font:500 14px/1.3 var(--font-ui);text-align:left;cursor:pointer}
+.v3e-chip:hover{background:rgba(255,255,255,.1)}
+.v3e-err{min-height:0;margin:0;font-size:14px;color:#ff9aaa}
+.v3e-err:empty{display:none}
+.v3e .v3e-go{margin-top:6px;align-self:stretch;justify-content:center;animation:none}
+.v3e-sin{align-self:center;min-height:44px;padding:8px 16px;border:0;background:none;color:var(--sp-fg2);font:500 15px var(--font-ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.v3e-fine{margin:0;font-size:12.5px;line-height:1.45;color:var(--sp-mut);text-align:center}
+@media (max-height:700px){.splash.v3e-on .sp-tag{display:none}.v3e{margin-top:14px}}
+/* la animación de Astro entrando no tapa la pantalla de la idea */
+.splash.v3e-on #sp-stage,.splash.v3e-on #sp-say,.splash.v3e-on #sp-beacon{display:none!important}
+.splash.v3e-on[data-welcome]:not(.go) .sp-c{opacity:1!important;filter:none!important;transform:none!important}
+.splash.v3e-on .v3e-go{filter:none!important;box-shadow:0 0 0 1px #ffffff2e inset,0 18px 40px -14px #e63250cc!important}
+
+/* ---------- Barra de 5 botones: aviso de opiniones nuevas y «abre muy pronto» ---------- */
+.bn a{font-size:11px}
+.bn-orb{position:relative}
+.vcm-dot{position:absolute;top:-3px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;display:grid;place-items:center;background:var(--gold);color:#1a1115;font:700 10.5px/1 var(--font-ui);box-shadow:0 0 0 2px var(--bg)}
+.vcm-soon .chip{color:var(--gold-ink);background:var(--gold-soft)}
+.vcm-soon .row{flex-wrap:wrap}
+.vcm-soon .row .btn{min-height:44px}
+.vcm-chk{color:var(--muted)}
+@media (max-width:360px){.bn{padding-left:4px;padding-right:4px}.bn a{padding-left:0;padding-right:0;font-size:10.5px;letter-spacing:-.01em}}
+/* En el móvil el título de cada apartado se lee entero: el tema claro/oscuro sigue en el menú de la cuenta («Cambiar tema»). */
+@media (max-width:480px){#btn-theme{display:none}}
+@media (max-width:340px){#hd-model .mt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}#hd-model{padding-right:5px}}
+html.v3e-quiet #cp-tease{display:none!important}
+
+/* ---------- Orión a un toque: se abre plegado; el test de nivel, a un botón ---------- */
+.v3o-test{position:relative;z-index:3;display:flex;align-items:center;gap:8px;margin:8px auto 0;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(232,199,101,.55);background:linear-gradient(180deg,rgba(232,199,101,.2),rgba(232,199,101,.08));color:#f3d98a;font:600 14px var(--font-ui);cursor:pointer;box-shadow:0 8px 24px -10px rgba(0,0,0,.8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.v3o-test small{font:500 11.5px var(--font-ui);color:#d9c79a;opacity:.85}
+.v3o-test:hover{background:rgba(232,199,101,.22)}
+.v3o-test:focus-visible{outline:3px solid #e8c765;outline-offset:2px}
+.v3o-test[hidden]{display:none!important}
+.og.v3one.v3one-sm .v3o-test{translate:0 var(--v3avy,0px)}
+.v3o-test{white-space:nowrap;max-width:calc(100vw - 24px)}
+@media (max-width:380px){.v3o-test{padding:0 14px;font-size:13.5px}#v-orion #op-in::placeholder{font-size:14px}}
+@media (max-width:340px){#v-orion .og-tt small{display:none}#v-orion #op-in::placeholder{font-size:13px}}

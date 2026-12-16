@@ -62,9 +62,11 @@ Sin clave hacen falta: BCE (tipo de depósito e inflación de la zona euro y de 
 
 ## Flujo de pantallas
 
-1. **Inicio** → 2. **Elegir modelo de negocio** (SaaS, E-commerce, Trading, Servicios, Infoproductos u Otro) → 3. **Centro de control** → 4. el módulo que elijas.
+1. **Escribe tu idea** (una sola pantalla) → 2. **Inicio** (Centro de control) → 3. el apartado que elijas.
 
-El **Centro de control** (Hub de funciones) reúne en tarjetas todos los módulos: Análisis de competencia, Estrategia de precios y target, Generador de landings, Validación de demanda, Trámites y lanzamiento, y Panel Go / No-Go. Un toque en una tarjeta abre esa sección al momento. Astro te da la bienvenida y te sugiere por cuál empezar según lo que le cuentes y lo que ya hayas hecho. Puedes volver cuando quieras desde el menú lateral (o «Centro» en el móvil) o pulsando el logo.
+**Simplificación (diciembre de 2026):** la primera vez solo se pide la idea en una frase («Empezar») o «Entrar sin idea». El modelo de negocio se deduce de la idea (se cambia cuando quieras con «Cambiar modelo») y las preguntas de Astro son opcionales: Astro ya no abre una ventana de presentación en cada apartado, sigue en su botón. En el móvil la barra de abajo tiene 5 botones con el recorrido: **Inicio · Valida · Comunidad · Lanza · Orión**. Compite, Genera y el Panel están a un toque desde Inicio (pasos 1 a 5 y «Panel y decisión Go/No-Go»), y en el ordenador siguen en el menú lateral. Si el servidor de la Comunidad todavía no responde (por ejemplo, antes de activarlo en Cloudflare), la Comunidad dice «abre muy pronto» y lleva a Valida en vez de pedir una cuenta. Orión se abre con el chat plegado: se ven Orión, Inversión y Trading y, mientras no hayas hecho el test de nivel, un botón «Haz el test de nivel»; el aviso legal y de edad y todas sus protecciones siguen igual. El código está en `LV.v3entrada`, `LV.v3calma`, `LV.v3barra` y `LV.v3ring` (`v3.js`).
+
+El **Centro de control** (Hub de funciones) reúne en tarjetas todos los módulos: Análisis de competencia, Estrategia de precios y target, Generador de landings, Validación de demanda, Trámites y lanzamiento, y Panel Go / No-Go. Un toque en una tarjeta abre esa sección al momento. Astro te sugiere por cuál empezar según lo que le cuentes y lo que ya hayas hecho. Puedes volver cuando quieras desde el menú lateral (o «Inicio» en el móvil) o pulsando el logo.
 Todo empieza en blanco: ninguna tarjeta trae datos de ejemplo.
 
 ## Aspecto: negro profundo y granate

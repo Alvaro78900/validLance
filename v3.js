@@ -4451,9 +4451,34 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
       var v = view(); if (!v || !v.classList.contains('is-on') || !v.classList.contains('docked') || !v.classList.contains('v3one')) return;
       if (v.classList.contains('arriving') || v.classList.contains('pre')) return;
       if (v.classList.contains('min') || v.classList.contains('tall')) return;
-      // intermedio: con el test hecho se pliega a un renglón; durante el test inicial la conversación sube entera
-      if (testHecho() || Date.now() - userFold < 1500) { try { G().min(); } catch (e) {} } else expand();
+      // intermedio: se pliega a un renglón para que se vean los planetas; solo sube entera
+      // durante el test inicial si la persona ya está usando el chat en esta visita.
+      if (testHecho() || Date.now() - userFold < 1500 || !engaged()) { try { G().min(); } catch (e) {} } else expand();
     }, 80);
+  }
+  // ¿Ha usado la persona el chat (o un planeta) en esta visita? Si no, Orión se queda plegado:
+  // al entrar se ven Orión, Inversión y Trading a un toque, y no una conversación larga.
+  var enteredAt = 0, userOpen = 0;
+  function engaged() { return userOpen > enteredAt; }
+  document.addEventListener('click', function (e) {
+    if (!e.isTrusted || !e.target || !e.target.closest) return;
+    var v = view(); if (!v || !v.contains(e.target)) return;
+    if (e.target.closest('[data-act="op-close"], [data-act="og-leave"], .oe-modal, .oe-aviso')) return;
+    if (e.target.closest('button, a, input, textarea, [role="button"]')) userOpen = Date.now();
+  }, true);
+  document.addEventListener('keydown', function (e) { if (e.isTrusted && e.target && e.target.id === 'op-in') userOpen = Date.now(); }, true);
+  // Botón «Haz el test de nivel»: con el chat plegado y el test sin hacer, el test queda a un toque.
+  function testBtn() {
+    var v = view(), me = document.getElementById('og-me'); if (!v || !me) return;
+    var b = document.getElementById('v3o-test');
+    var show = v.classList.contains('min') && !testHecho() && !document.documentElement.classList.contains('oe-bloqueo');
+    if (!b && show) {
+      b = document.createElement('button'); b.type = 'button'; b.id = 'v3o-test'; b.className = 'v3o-test';
+      b.innerHTML = '<svg class="i sm" aria-hidden="true"><use href="#i-check"></use></svg><span>Haz el test de nivel</span><small>6 preguntas</small>';
+      b.addEventListener('click', function () { userOpen = Date.now(); expand(); setTimeout(function () { var m = document.querySelector('#op-panel .op-min'); if (m) try { m.focus({ preventScroll: true }); } catch (e) {} }, 160); });
+      var av = me.querySelector('.oe-aviso'); if (av) me.insertBefore(b, av); else me.appendChild(b);
+    }
+    if (b && b.hidden === show) { b.hidden = !show; soon(); }
   }
   // Si la persona pulsa ˅, se pliega a un renglón aunque el test inicial esté a medias.
   var userFold = 0;
@@ -4480,6 +4505,9 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     var v = view(); if (!v || !v.classList.contains('is-on')) return;
     if (!v.classList.contains('v3one')) v.classList.add('v3one');
     upBtn();
+    // subtítulo corto: en el móvil «Inversión y trading · un espacio aparte» salía cortado
+    var st = v.querySelector('.og-tt small'), stx = innerWidth < 380 ? 'Inversión y trading' : 'Aprende inversión y trading';
+    if (st && st.textContent !== stx) st.textContent = stx;
     if (v.classList.contains('og-nomods')) return;   // panel arriba: las opciones están ocultas
     var nav = document.getElementById('og-mods'), av = document.getElementById('og-av'); if (!nav || !av) return;
     var nr = nav.getBoundingClientRect(); if (!nr.width || !nr.height) return;
@@ -4493,12 +4521,15 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     it.forEach(function (x, i) { var l = i < nl; x.classList.add('v3r'); x.classList.toggle('v3r-l', l); x.classList.toggle('v3r-r', !l); });
     var ar = av.getBoundingClientRect(), cx = ar.left + ar.width / 2 - nr.left, cy = ar.top + ar.height / 2 - nr.top, rA = ar.width / 2;
     // aviso «Orión enseña, no aconseja»: en móvil baja al pie de la galaxia, encima del renglón
+    try { testBtn(); } catch (e) {}
     var ap = document.querySelector('#v-orion .oe-aviso'), bot = nr.height - 8;
     if (ap) {
       if (sm) { setVar(v, '--v3avy', '0px'); var a0 = ap.getBoundingClientRect(), dy = Math.round((nr.bottom - 10 - a0.height) - a0.top); setVar(v, '--v3avy', Math.max(0, dy) + 'px'); }
       else setVar(v, '--v3avy', '0px');
       var a1 = ap.getBoundingClientRect(); if (a1.height && a1.top - nr.top > cy) bot = a1.top - nr.top - 10;
     }
+    var tb = document.getElementById('v3o-test');
+    if (tb && !tb.hidden) { var t1 = tb.getBoundingClientRect(); if (t1.height && t1.top - nr.top > cy) bot = Math.min(bot, t1.top - nr.top - 10); }
     var hs = it.map(function (x) { return x.offsetHeight || 44; }), hMax = Math.max.apply(null, hs), top = 10;
     var s = k > 1 ? Math.min(sm ? 108 : 76, (bot - top - hMax) / (k - 1)) : 0; s = Math.max(s, hMax + 4);
     var span = (k - 1) * s, c0 = Math.min(Math.max(cy, top + span / 2 + hMax / 2), bot - span / 2 - hMax / 2);
@@ -4520,11 +4551,13 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
   function tick() {
     var v = view(), on = !!(v && v.classList.contains('is-on'));
     if (on && !wasOn) {
-      folded = false;
-      // al entrar en la galaxia: el chat empieza en un renglón (salvo durante el test inicial, que va en el chat)
-      setTimeout(function () { var w = view(); if (!folded && w && w.classList.contains('is-on') && !w.classList.contains('min') && testHecho()) { folded = true; fold(); } soon(); }, 700);
+      folded = false; enteredAt = Date.now();
+      // al entrar en la galaxia: el chat empieza en un renglón y se ven los planetas
+      setTimeout(function () { var w = view(); if (!folded && w && w.classList.contains('is-on') && !w.classList.contains('min') && !engaged()) { folded = true; fold(); } soon(); }, 700);
     }
-    wasOn = on; if (on) { normalize(); soon(); }
+    // si el chat sube solo (saludo, aviso aceptado…) sin que la persona lo haya abierto, vuelve a plegarse
+    if (on && v.classList.contains('tall') && !engaged() && !v.classList.contains('arriving') && !v.classList.contains('pre')) fold();
+    wasOn = on; if (on) { normalize(); soon(); try { testBtn(); } catch (e) {} }
   }
   function boot() {
     var v = view(); if (!v) return setTimeout(boot, 400);
@@ -4534,7 +4567,7 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     addEventListener('resize', soon); if (window.visualViewport) visualViewport.addEventListener('resize', soon);
     setInterval(tick, 1000); tick();
   }
-  LV.v3ring = { ring: ring, fold: fold, expand: expand };
+  LV.v3ring = { ring: ring, fold: fold, expand: expand, engaged: engaged };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
@@ -5246,8 +5279,14 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
       ['star', 'Opina y gana créditos', 'Cada opinión que das suma 1 crédito; cada una que recibes cuesta 1. Así todos reciben.'],
       ['msg', 'Tu panel de feedback', 'Resumen de opiniones, resultados de tu encuesta y aviso de las nuevas.'],
       ['clock', 'A tu ritmo', 'No hace falta coincidir en el tiempo: las opiniones te esperan.']];
-    if (!A.base()) {
-      return '<section class="cm-lock vcm-lock" aria-labelledby="vcm-lt"><div class="cm-lock-h"><h2 id="vcm-lt">Comunidad de ValidLance</h2><p>La comunidad aún no está activada en esta versión de la app. Tu proyecto sigue funcionando igual en este dispositivo.</p></div></section>';
+    var st = srvState();
+    if (st === 'checking') return '<section class="cm-lock vcm-lock" aria-busy="true" aria-labelledby="vcm-lt"><div class="cm-lock-h"><h2 id="vcm-lt">Comunidad de ValidLance</h2><p class="vcm-chk">Abriendo la comunidad…</p></div></section>';
+    if (st !== 'ok') {
+      return '<section class="cm-lock vcm-lock vcm-soon" aria-labelledby="vcm-lt"><div class="cm-lock-h"><span class="chip">' + ico('clock') + (st === 'offline' ? 'Sin conexión' : 'Muy pronto') + '</span>' +
+        '<h2 id="vcm-lt">' + (st === 'offline' ? 'La Comunidad necesita internet' : 'La Comunidad abre muy pronto') + '</h2>' +
+        '<p>' + (st === 'offline' ? 'Conéctate a internet para entrar. Tu proyecto sigue guardado en este dispositivo.' : 'Aquí enseñarás tu proyecto a otros emprendedores y recibirás sus opiniones. Estamos terminando de prepararla: mientras tanto, todo lo demás funciona igual.') + '</p>' +
+        '<div class="row"><a class="btn pri" href="#valida">' + ico('valida') + 'Mientras tanto, valida tu idea</a>' + (st === 'offline' ? '' : '<button class="btn ghost" type="button" data-act="vcm-srv">Comprobar otra vez</button>') + '</div></div>' +
+        '<ul class="cm-lock-f">' + f.slice(0, 2).map(function (x) { return '<li><span class="hub-pro-ic">' + ico(x[0], '') + '</span><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span></li>'; }).join('') + '</ul></section>';
     }
     return '<section class="cm-lock vcm-lock" aria-labelledby="vcm-lt"><div class="cm-lock-h"><span class="chip ok">' + ico('check') + 'Gratis con cuenta</span>' +
       '<h2 id="vcm-lt">Comunidad de ValidLance</h2><p>Enseña tu proyecto, consigue opiniones reales de otros emprendedores y devuelve el favor. Solo necesitas una cuenta gratuita.</p>' +
@@ -5255,6 +5294,34 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
       '<ul class="cm-lock-f">' + f.map(function (x) { return '<li><span class="hub-pro-ic">' + ico(x[0], '') + '</span><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span></li>'; }).join('') + '</ul>' +
       '<p class="fine">Tu proyecto sigue guardado en este dispositivo. La cuenta sirve para la comunidad y puedes borrarla cuando quieras.</p></section>';
   }
+  /* ---------- ¿responde el servidor de la comunidad? ----------
+     Hasta que se active en Cloudflare, la web publicada no tiene servidor:
+     en vez de pedir una cuenta que no se puede crear, decimos «abre muy pronto». */
+  var SRV = { st: '', at: 0, p: null };
+  function srvState() {
+    if (!A.base()) return 'down';
+    if (navigator.onLine === false) return 'offline';
+    if (SRV.st === 'ok') return 'ok';
+    if (!SRV.p && !(SRV.st === 'down' && Date.now() - SRV.at < 60000)) {
+      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      var tm = setTimeout(function () { if (ctrl) ctrl.abort(); }, 6000);
+      SRV.p = fetch(A.base() + '/health', { mode: 'cors', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: ctrl ? ctrl.signal : undefined })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { return !!(j && j.status === 'ok' && j.db); }, function () { return false; })
+        .then(function (ok) {
+          clearTimeout(tm);
+          var prev = SRV.st; SRV.st = ok ? 'ok' : 'down'; SRV.at = Date.now(); SRV.p = null;
+          if (prev !== SRV.st) rerender();
+        });
+    }
+    return SRV.st || 'checking';
+  }
+  LV.ACT['vcm-srv'] = function () {
+    SRV.st = ''; SRV.at = 0; rerender();
+    if (SRV.p) SRV.p.then(function () { if (SRV.st !== 'ok') toast('Todavía no está abierta. Vuelve a probar más tarde.', 'clock'); });
+  };
+  window.addEventListener('online', function () { if (SRV.st !== 'ok') { SRV.st = ''; SRV.at = 0; } rerender(); });
+  window.addEventListener('offline', rerender);
   LV.ACT['vcm-crear'] = function () { A.open('crear'); };
   LV.ACT['vcm-entrar'] = function () { A.open('entrar'); };
 
@@ -5644,6 +5711,13 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     if (pc.innerHTML !== html) pc.innerHTML = html;
     var lab = n ? n + ' ' + plural(n, 'opinión nueva', 'opiniones nuevas') : '';
     if (lab) { pc.setAttribute('aria-label', lab); pc.title = lab; } else { pc.removeAttribute('aria-label'); pc.removeAttribute('title'); }
+    // También en la barra de abajo (móvil): un punto en el botón de Comunidad.
+    var bn = document.querySelector('.bn a[data-v="comunidad"]'); if (!bn) return;
+    var dot = bn.querySelector('.vcm-dot');
+    if (!n) { if (dot) dot.remove(); return; }
+    if (!dot) { dot = document.createElement('span'); dot.className = 'vcm-dot'; (bn.querySelector('.bn-orb') || bn).appendChild(dot); }
+    var dl = n > 9 ? '9+' : String(n);
+    if (dot.getAttribute('data-n') !== dl) { dot.setAttribute('data-n', dl); dot.innerHTML = '<span aria-hidden="true">' + dl + '</span><span class="sr">, ' + lab + '</span>'; }
   }
 
   /* ---------- textos de Premium: la comunidad ya es gratis ---------- */
@@ -5728,4 +5802,218 @@ try { if (window.LV && LV.orionAgent && LV.orionAgent.run && !LV.orionAgent.__ba
     plans: openPlans, refresh: refreshMe, provider: provider, questions: questions,
     _state: function () { return { me: C.me, posts: C.posts, fb: C.fb, cur: C.cur, active: active }; }
   };
+})();
+
+/* ValidLance v3 · Entrada en una sola pantalla (LV.v3entrada · simplificación)
+   La primera vez, la bienvenida pide solo la idea: «¿Cuál es tu idea?» y «Empezar». Sin la conversación de
+   8 preguntas ni la elección obligatoria del modelo: el modelo se deduce de la idea (o queda en «Otro») y se
+   cambia después desde la cabecera. La conversación con Astro sigue en el menú de cuenta («Hablar con Astro»).
+   Quien ya usó la app no ve nada distinto. */
+(function () {
+  'use strict';
+  var LV = window.LV = window.LV || {};
+  if (LV.v3entrada) return;
+  var KI = 'lv_v3_perfil_inicial', KS = 'lv_splash_welcome_v1';
+  var EX = [
+    'Clases de cocina online para estudiantes que viven solos',
+    'Una app para que los vecinos alquilen huertos urbanos por meses',
+    'Tienda online de ropa de segunda mano para niños'
+  ];
+  var busy = false;
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function clean(s, n) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, n || 600); }
+  function firstTime() {
+    try {
+      if (document.querySelector('#app.solo')) return false;
+      if (LV.v3classic && LV.v3classic()) return false;
+      return !!(LV.me && LV.me.needsFirst && LV.me.needsFirst());
+    } catch (e) { return false; }
+  }
+  function html() {
+    return '<form class="v3e" id="v3e" novalidate>' +
+      '<label class="v3e-l" for="v3e-idea">¿Cuál es tu idea?</label>' +
+      '<textarea class="v3e-in" id="v3e-idea" rows="3" maxlength="600" autocomplete="off" placeholder="Qué ofreces y para quién, en una frase" aria-describedby="v3e-fine"></textarea>' +
+      '<div class="v3e-ex" role="group" aria-label="Ideas de ejemplo"><span>¿Sin idea clara? Prueba con:</span>' +
+      EX.map(function (t, i) { return '<button type="button" class="v3e-chip" data-ex="' + i + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
+      '<p class="v3e-err" id="v3e-err" role="alert"></p>' +
+      '<button class="sp-go v3e-go" type="submit">Empezar<svg class="i" aria-hidden="true"><use href="#i-right"></use></svg></button>' +
+      '<button class="v3e-sin" type="button" data-e="sin">Entrar sin idea</button>' +
+      '<p class="v3e-fine" id="v3e-fine">Detecto el tipo de negocio por ti. Todo se guarda solo en este navegador y lo cambias cuando quieras.</p>' +
+      '</form>';
+  }
+  function mount() {
+    var sp = $('splash'), c = $('sp-c');
+    if (!sp || !c || sp.hidden || $('v3e') || !firstTime()) return false;
+    if (LV.splash && LV.splash.state && LV.splash.state !== 'idle') return false;
+    sp.classList.add('v3e-on');
+    var tag = $('sp-tag'); if (tag) tag.insertAdjacentHTML('afterend', html()); else c.insertAdjacentHTML('beforeend', html());
+    var f = $('v3e');
+    // Lo que se escribe o se pulsa en el formulario no debe arrancar la animación de la bienvenida.
+    ['click', 'pointerdown', 'pointerup', 'mousedown', 'touchstart', 'keydown', 'keyup'].forEach(function (ev) { f.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+    f.addEventListener('submit', function (e) { e.preventDefault(); go(); });
+    f.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.hasAttribute('data-ex')) { var t = $('v3e-idea'); t.value = EX[+b.getAttribute('data-ex')] || ''; t.focus(); err(''); }
+      else if (b.getAttribute('data-e') === 'sin') start('');
+    });
+    $('v3e-idea').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(); } });
+    // Un toque en el fondo, Escape o Enter fuera del formulario arrancarían la bienvenida antigua: aquí no.
+    sp.addEventListener('click', blockOut, true); sp.addEventListener('pointerdown', blockOut, true);
+    window.addEventListener('keydown', blockKey, true);
+    return true;
+  }
+  function onScreen() { var sp = $('splash'); return !!(sp && !sp.hidden && sp.classList.contains('v3e-on')); }
+  function inForm(e) { return !!(e.target && e.target.closest && e.target.closest('#v3e')); }
+  function blockOut(e) { if (onScreen() && !inForm(e)) e.stopPropagation(); }
+  function blockKey(e) { if (onScreen() && !inForm(e) && /^(Escape|Enter| |Spacebar)$/.test(e.key)) e.stopPropagation(); }
+  function err(m) { var e = $('v3e-err'); if (e) e.textContent = m; }
+  // Si el análisis de la app no está seguro, unas pocas palabras claras deciden el tipo de negocio.
+  function kwModel(t) {
+    t = String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    var R = [
+      ['trade', /\b(trading|bolsa|criptomonedas?|cripto|senales de inversion|inversiones?|invertir|broker|forex)\b/],
+      ['info', /\b(cursos?|clases|formacion|mentoria|academia|ebooks?|talleres?|ensenar|tutoriales?|bootcamp)\b/],
+      ['shop', /\b(tienda|vender (ropa|productos?|joyas|velas|camisetas)|ecommerce|e-commerce|productos? (fisicos?|artesanales?|ecologicos?)|ropa|cosmetica|joyeria|marca de)\b/],
+      ['saas', /\b(app|aplicacion|software|saas|plataforma|herramienta (web|digital|online)|extension|api|crm)\b/],
+      ['serv', /\b(servicios?|consultoria|agencia|asesoria|freelance|reparaciones?|limpieza|disenos? para|gestion de redes|fotografia|reformas)\b/]
+    ];
+    for (var i = 0; i < R.length; i++) if (R[i][1].test(t)) return R[i][0];
+    return '';
+  }
+  function go() {
+    var idea = clean(($('v3e-idea') || {}).value, 600);
+    if (idea.length < 10) { err('Escribe tu idea en una frase corta (10 letras o más), o pulsa «Entrar sin idea».'); var t = $('v3e-idea'); t && t.focus(); return; }
+    start(idea);
+  }
+  function start(idea) {
+    if (busy) return; busy = true;
+    document.documentElement.classList.add('v3e-quiet');
+    var S = LV.state || {}, d = (LV.v3hello && LV.v3hello.defs) || {}, mid = 'otro', ded = false;
+    try {
+      if (idea) {
+        S.compite = S.compite || {}; S.compite.brief = S.compite.brief || {}; S.compite.brief.text = idea;
+        S.idea = S.idea || {}; S.idea.pitch = (idea.split(/(?<=[.!?])\s+/)[0] || idea).slice(0, 200);
+        var p = d.parse ? d.parse(idea) : null; if (p && p.name && p.name.v) S.idea.name = clean(p.name.v, 60);
+        var gm = (d.guessModel ? d.guessModel(idea) : '') || kwModel(idea); if (gm) { mid = gm; ded = true; }
+      }
+      localStorage.setItem(KI, JSON.stringify({ v: 1, estado: 'rapido', modelo: ded ? 'deducido' : 'nose', fecha: new Date().toISOString() }));
+      localStorage.setItem(KS, '1');
+    } catch (e) {}
+    try { LV.me && LV.me.set && LV.me.set({ skip: true }); } catch (e) {}
+    try { if (LV.me && LV.me.active && LV.me.active()) LV.me.close(); } catch (e) {}
+    try { LV.save && LV.save(); } catch (e) {}
+    // El modelo se pone por la misma puerta que usa la app (así se aplican sus textos, métricas y colores).
+    var gate = $('mdl'), done = false;
+    try {
+      if (gate && LV.model) {
+        if (gate.hidden && LV.model.open) LV.model.open();
+        gate.removeAttribute('inert');
+        var card = gate.querySelector('.mc[data-m="' + mid + '"]');
+        if (card && LV.ACT && LV.ACT['model-go']) { card.click(); LV.ACT['model-go'](); done = true; }
+      }
+    } catch (e) {}
+    if (!done) { try { S.mdl = { id: mid, sub: '', custom: '', base: 'auto', at: Date.now() }; LV.model.apply(); LV.model.paint(); LV.save(); } catch (e) {} }
+    setTimeout(function () {
+      try { LV.splash && LV.splash.skip && LV.splash.skip(); } catch (e) {}
+      setTimeout(finish, 80);
+    }, 60);
+  }
+  function finish() {
+    var app = $('app'); if (app) { app.classList.remove('pre'); app.removeAttribute('inert'); }
+    var bn = document.querySelector('.bn'); if (bn) bn.removeAttribute('inert');
+    var sp = $('splash'); if (sp) sp.classList.remove('v3e-on');
+    var f = $('v3e'); if (f) f.remove();
+    try { if (LV.state && LV.state.view !== 'hub') LV.go('hub'); } catch (e) {}
+    try { LV.refresh && LV.refresh(); } catch (e) {}
+    try { LV.renderChrome && LV.renderChrome(); } catch (e) {}
+    try { LV.agent && LV.agent.refreshCtx && LV.agent.refreshCtx(); } catch (e) {}
+    busy = false;
+    try { var t = $('hd-title'); if (t) { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); } } catch (e) {}
+    // Al elegir el modelo por ti, Astro prepara una burbuja sobre ese modelo: al entrar no hace falta.
+    [0, 400, 1200, 2200].forEach(function (ms) { setTimeout(hideTease, ms); });
+    setTimeout(function () { document.documentElement.classList.remove('v3e-quiet'); }, 2600);
+  }
+  function hideTease() {
+    var tz = $('cp-tease'); if (!tz || tz.hidden) return;
+    tz.classList.remove('on'); tz.hidden = true;
+  }
+  function boot() { mount(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  LV.v3entrada = { mount: mount, start: start, firstTime: firstTime };
+})();
+
+/* ValidLance v3 · Sin ventanas de Astro encima de cada apartado (simplificación)
+   Astro ya no abre su tarjeta de presentación al cambiar de apartado: queda como botón para preguntarle.
+   Se hace una sola vez con el interruptor que ya tenía la app («No presentar más apartados»); si alguien
+   le dice a Astro «presenta los apartados», vuelve a hacerlo y se respeta. */
+(function () {
+  'use strict';
+  var LV = window.LV = window.LV || {};
+  if (LV.v3calma) return;
+  var K = 'lv_v3_sinpres';
+  function mute() {
+    try {
+      if (localStorage.getItem(K) === '1') return;
+      var a = null; try { a = JSON.parse(localStorage.getItem('lv_agent_v1') || 'null'); } catch (e) {}
+      if (!(a && a.nopres) && LV.ACT && LV.ACT['pres-mute']) {
+        var t = LV.toast; LV.toast = function () {};       // sin el aviso «Listo: no te presentaré…»
+        try { LV.ACT['pres-mute'](); } finally { LV.toast = t; }
+      }
+      localStorage.setItem(K, '1');
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mute); else mute();
+  LV.v3calma = { mute: mute };
+})();
+
+/* =====================================================================
+   Barra de 5 botones (Inicio · Valida · Comunidad · Lanza · Orión)
+   - El título de arriba dice «Inicio», igual que la barra.
+   - Si entras en Orión desde la barra, su flecha te devuelve a donde
+     estabas (antes siempre llevaba a «Agentes», que ya no está en la barra).
+   ===================================================================== */
+(function () {
+  'use strict';
+  var LV = window.LV = window.LV || {}; if (LV.v3barra) return;
+  if (typeof LV.go !== 'function') return;
+  var from = '', leaving = 0;
+  // Solo la salida de Orión (su flecha o Escape) vuelve a donde estabas; otros saltos a Agentes no se tocan.
+  function markLeave() { leaving = Date.now(); }
+  function hookLeave() {
+    if (LV.ACT && LV.ACT['og-leave'] && !LV.ACT['og-leave'].__v3b) { var a = LV.ACT['og-leave']; LV.ACT['og-leave'] = function () { markLeave(); return a.apply(this, arguments); }; LV.ACT['og-leave'].__v3b = 1; }
+    var G = LV.orionGalaxy;
+    if (G && G.leave && !G.leave.__v3b) { var l = G.leave; G.leave = function () { markLeave(); return l.apply(this, arguments); }; G.leave.__v3b = 1; }
+  }
+  hookLeave(); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hookLeave);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && LV.state && LV.state.view === 'orion') markLeave(); }, true);
+  function title(v) {
+    if (v !== 'hub') return;
+    var h = document.getElementById('hd-title');
+    if (h && h.textContent !== 'Inicio') h.innerHTML = 'Inicio<span class="hd-xl"> · centro de control</span>';
+  }
+  var go = LV.go;
+  LV.go = function (v) {
+    var cur = LV.state && LV.state.view, args = [].slice.call(arguments);
+    if (v === 'orion' && cur && cur !== 'orion') from = cur;
+    if (v === 'agentes' && cur === 'orion' && Date.now() - leaving < 5000 && from && from !== 'agentes' && from !== 'orion') { args[0] = from; from = ''; leaving = 0; }
+    var r = go.apply(this, args);
+    try { title(args[0]); } catch (e) {}
+    return r;
+  };
+  // Algunas respuestas de Astro decían que Agentes es «el botón central de la barra de abajo»; ahora ese botón es la Comunidad.
+  var OLD = '(el botón central de la barra de abajo)', NEW = '(en Inicio o en el menú lateral; Orión tiene también su botón en la barra de abajo)';
+  function fixText(root) {
+    if (!root || (root.textContent || '').indexOf(OLD) < 0) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) if (n.nodeValue.indexOf(OLD) >= 0) n.nodeValue = n.nodeValue.split(OLD).join(NEW);
+  }
+  function watchLog() {
+    var log = document.getElementById('cp-log'); if (!log) return setTimeout(watchLog, 800);
+    try { new MutationObserver(function () { fixText(log); }).observe(log, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+    fixText(log);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchLog); else watchLog();
+  LV.v3barra = { from: function () { return from; }, fixText: fixText };
+  try { if (LV.state) title(LV.state.view); } catch (e) {}
 })();

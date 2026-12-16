@@ -51,7 +51,19 @@ De momento no hay pagos: solo la estructura de planes y límites.
 - [ ] Cuando haya pagos: cambiar la ventana de Premium (9 €) por Pro y Ultra
 - [ ] Las pestañas «Emprendedores» y «Contactos» quedan para la Fase 4 (ahora dicen «muy pronto»)
 
-## Fase 3 · Sello «Proyecto validado»
+## Simplificación (antes de la Fase 3)
+
+Petición de Álvaro: la app era compleja y aburrida, la Comunidad no se veía y los
+cambios de Orión quedaban escondidos. La Fase 3 queda en pausa hasta su OK.
+
+- [x] Entrada en una sola pantalla: «¿Cuál es tu idea?» y dentro (o «Entrar sin idea»); el modelo se deduce solo y se cambia después
+- [x] Sin ventanas de presentación de Astro en cada apartado (Astro sigue en su botón)
+- [x] Barra del móvil con 5 botones: Inicio · Valida · Comunidad · Lanza · Orión (Compite, Genera y Panel a un toque desde Inicio)
+- [x] Comunidad: «abre muy pronto» si su servidor aún no responde; aviso de opiniones nuevas también en la barra
+- [x] Orión a un toque: se abre plegado con Inversión y Trading a la vista y el test de nivel en un botón; aviso legal y protecciones sin cambios
+- [ ] Publicar (con el OK de Álvaro)
+
+## Fase 3 · Sello «Proyecto validado» (en pausa)
 
 - [ ] Métricas en el perfil: visitas a la landing, respuestas a la encuesta, % de interesados y tamaño de mercado
 - [ ] Proponer los mínimos del sello y esperar el OK de Álvaro
