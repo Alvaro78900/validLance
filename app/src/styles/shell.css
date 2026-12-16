@@ -1,0 +1,335 @@
+/* Marco: cabecera arriba, contenido con su propio scroll y barra fija abajo (columna a la izquierda en pantallas grandes). */
+.shell {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-areas: 'top' 'banner' 'stage' 'tabs';
+  height: 100%;
+  background: radial-gradient(120% 60% at 50% -10%, var(--maroon-soft), transparent 60%), var(--black);
+}
+
+.topbar {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: calc(var(--topbar-h) + var(--safe-top));
+  padding: var(--safe-top) calc(8px + var(--safe-right)) 0 calc(12px + var(--safe-left));
+  border-bottom: 1px solid var(--line);
+  background: rgb(10 6 7 / 88%);
+}
+
+.brand img {
+  border-radius: 8px;
+}
+
+.topbar-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-app,
+.topbar-sep {
+  display: none;
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color 0.15s,
+    transform 0.1s;
+}
+
+.icon-btn:hover {
+  background: var(--surface-2);
+}
+
+.icon-btn:active {
+  transform: scale(0.92);
+  background: var(--surface-3);
+}
+
+.icon-btn--sm {
+  width: 36px;
+  height: 36px;
+}
+
+.icon-btn-space {
+  width: 44px;
+}
+
+.stage {
+  grid-area: stage;
+  position: relative;
+  min-height: 0;
+}
+
+.pane {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+}
+
+.section-inner {
+  display: grid;
+  gap: var(--gap);
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px calc(16px + var(--safe-right)) 32px calc(16px + var(--safe-left));
+}
+
+/* Barra de pestañas */
+.tabbar {
+  grid-area: tabs;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: end;
+  min-height: calc(var(--tabbar-h) + var(--safe-bottom));
+  padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+  border-top: 1px solid var(--line);
+  background: rgb(10 6 7 / 94%);
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--tabbar-h);
+  padding: 6px 2px;
+  color: var(--faint);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.tab:active {
+  transform: scale(0.94);
+}
+
+.tab[aria-current='page'] {
+  color: var(--white);
+}
+
+.tab[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 30%;
+  right: 30%;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--red);
+}
+
+.tab-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Agentes, en el centro y destacado */
+.tab--center {
+  color: var(--white);
+}
+
+.tab--center::before {
+  display: none;
+}
+
+.tab-orb {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-top: -22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #a3283d, var(--maroon) 55%, var(--maroon-deep));
+  border: 3px solid var(--black);
+  box-shadow: 0 6px 18px rgb(110 20 35 / 55%);
+  color: var(--white);
+  transition:
+    transform 0.15s var(--ease),
+    box-shadow 0.15s;
+}
+
+.tab--center[aria-current='page'] .tab-orb {
+  box-shadow:
+    0 0 0 2px var(--red),
+    0 6px 22px rgb(196 30 58 / 55%);
+}
+
+/* Aviso sin conexión */
+.offline {
+  grid-area: banner;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: 0.875rem;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Avisos (toasts), encima de la barra */
+.toasts {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px);
+  z-index: 20;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 520px);
+  padding: 8px 6px 8px 16px;
+  border-radius: 14px;
+  background: var(--white);
+  color: var(--black);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
+  pointer-events: auto;
+  animation: toast-in 0.22s var(--ease);
+}
+
+.toast--error {
+  background: #ffe3e7;
+}
+
+.toast-msg {
+  flex: 1;
+  font-size: 0.9375rem;
+}
+
+.toast-action {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--red-press);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.toast-action:active {
+  background: rgb(196 30 58 / 12%);
+}
+
+.toast .icon-btn {
+  color: var(--black);
+}
+
+.toast .icon-btn:hover {
+  background: rgb(0 0 0 / 6%);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* Pantallas grandes: la barra pasa a ser una columna a la izquierda */
+@media (min-width: 1024px) {
+  .shell {
+    grid-template-columns: var(--rail-w) 1fr;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: 'tabs top' 'tabs banner' 'tabs stage';
+  }
+
+  .topbar-app,
+  .topbar-sep {
+    display: inline;
+  }
+
+  .topbar-sep {
+    margin: 0 8px;
+    color: var(--faint);
+  }
+
+  .tabbar {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(5, auto);
+    align-content: center;
+    align-items: center;
+    gap: 6px;
+    padding: 16px 8px;
+    border-top: 0;
+    border-right: 1px solid var(--line);
+  }
+
+  .tab {
+    min-height: 68px;
+    border-radius: var(--radius);
+    font-size: 0.75rem;
+  }
+
+  .tab:hover {
+    color: var(--white);
+    background: var(--surface);
+  }
+
+  .tab[aria-current='page'] {
+    background: var(--surface-2);
+  }
+
+  .tab[aria-current='page']::before {
+    top: 25%;
+    bottom: 25%;
+    left: 0;
+    right: auto;
+    width: 3px;
+    height: auto;
+    border-radius: 0 3px 3px 0;
+  }
+
+  .tab--center {
+    background: transparent !important;
+    margin: 8px 0;
+  }
+
+  .tab-orb {
+    margin-top: 0;
+  }
+
+  .toasts {
+    left: var(--rail-w);
+    bottom: 24px;
+  }
+
+  .section-inner {
+    padding-top: 32px;
+  }
+}

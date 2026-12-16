@@ -1,0 +1,165 @@
+/* Constelación de Agentes: dibujo estático (sin animaciones continuas, para no gastar batería). */
+.constellation {
+  position: relative;
+  width: min(100%, 340px);
+  aspect-ratio: 1;
+  margin: 4px auto 8px;
+  /* Las distancias de la órbita se miden respecto a este dibujo (unidades cqw). */
+  container-type: inline-size;
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+  border: 1px dashed rgb(255 255 255 / 12%);
+}
+
+.ring--1 {
+  width: 82%;
+  height: 82%;
+}
+
+.ring--2 {
+  width: 52%;
+  height: 52%;
+  border-style: solid;
+  border-color: rgb(196 30 58 / 18%);
+}
+
+.astro-core {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 34%;
+  height: 34%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #b83149, var(--maroon) 55%, var(--maroon-deep));
+  box-shadow:
+    0 0 0 6px rgb(110 20 35 / 25%),
+    0 0 60px rgb(196 30 58 / 45%);
+  animation: core-in 0.6s var(--ease);
+}
+
+.astro-glow {
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 255 255 / 30%), transparent 70%);
+}
+
+.astro-name {
+  position: relative;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--white);
+}
+
+.orbit {
+  list-style: none;
+  position: absolute;
+  inset: 0;
+}
+
+.orbit-node {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 88px;
+  margin: -18px 0 0 -44px;
+  transform: rotate(var(--a)) translateY(-41cqw) rotate(calc(var(--a) * -1));
+  animation: node-in 0.5s var(--ease) both;
+}
+
+/* Cinco agentes repartidos alrededor de Astro (si cambia el número, cambia estos ángulos). */
+.orbit-a0 {
+  --a: 0deg;
+}
+.orbit-a72 {
+  --a: 72deg;
+  animation-delay: 0.05s;
+}
+.orbit-a144 {
+  --a: 144deg;
+  animation-delay: 0.1s;
+}
+.orbit-a216 {
+  --a: 216deg;
+  animation-delay: 0.15s;
+}
+.orbit-a288 {
+  --a: 288deg;
+  animation-delay: 0.2s;
+}
+
+.orbit-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 0 14px rgb(255 255 255 / 55%);
+}
+
+.orbit-node--early .orbit-dot {
+  width: 24px;
+  height: 24px;
+  background: radial-gradient(circle at 35% 30%, #ffd1d8, var(--red));
+  box-shadow: 0 0 18px rgb(196 30 58 / 70%);
+}
+
+.orbit-node--forming .orbit-dot {
+  width: 8px;
+  height: 8px;
+  margin: 5px 0;
+  background: rgb(255 255 255 / 75%);
+  box-shadow: 0 0 10px rgb(255 255 255 / 45%);
+}
+
+.orbit-name {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.orbit-node--forming .orbit-name {
+  color: var(--faint);
+}
+
+.agent-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  font-weight: 800;
+  color: var(--white);
+  background: var(--surface-3);
+}
+
+.agent-avatar--active {
+  background: radial-gradient(circle at 35% 30%, #b83149, var(--maroon));
+}
+
+.agent-avatar--early {
+  background: radial-gradient(circle at 35% 30%, #e0485f, var(--red-press));
+}
+
+@keyframes core-in {
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+}
+
+@keyframes node-in {
+  from {
+    opacity: 0;
+  }
+}
