@@ -32,7 +32,7 @@ Cómo se trabaja:
 - [x] RGPD: opción de borrar la cuenta y todos sus datos, y de descargarlos
 - [x] Lo que ya funciona sin cuenta sigue funcionando sin cuenta
 - [ ] Activar el servidor en Cloudflare (Álvaro, una vez: ver `worker/README.md`)
-- [ ] Poner el nombre y el email del responsable en `privacidad.html`
+- [x] Poner el nombre y el email del responsable en `privacidad.html`
 
 ## Fase 2 · Feedback de la comunidad (prioridad)
 
