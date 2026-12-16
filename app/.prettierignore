@@ -6,3 +6,6 @@ playwright-report
 .lighthouseci
 package-lock.json
 public
+# Generados a partir de la versión clásica
+src/data/classic.generated.ts
+tests/unit/fixtures/*-golden.json
