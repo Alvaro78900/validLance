@@ -6,6 +6,7 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) =
 self.addEventListener('fetch', (e) => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url); if (u.origin !== location.origin) return; // el servidor de IA y las webs externas no pasan por aquí
+  if (/\/nueva\//.test(u.pathname)) return; // la versión nueva tiene su propio service worker: la clásica no la toca ni la guarda
   if (/\/datos\//.test(u.pathname)) { e.respondWith(fetch(r).catch(() => caches.match(r))); return; } // datos de mercado del día: siempre los nuevos
   if (r.mode === 'navigate') { // la página: primero la red (versión nueva); sin conexión, la guardada
     const app = /\/(index\.html)?$/.test(u.pathname); // la app; otras páginas (privacidad.html) se guardan con su propio nombre
