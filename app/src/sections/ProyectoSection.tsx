@@ -1,6 +1,6 @@
 /**
- * Tu proyecto: la entrada «¿Cuál es tu idea?», tu idea tal como la entiende Astro, tu hoja de ruta,
- * tu modelo de negocio y el estado de tus datos.
+ * Tu proyecto: la entrada «¿Cuál es tu idea?» y, después, el centro de control: lo que te recomienda
+ * Astro, tus 6 apartados, tu hoja de ruta, tu idea tal como la entiende Astro, tu modelo y tus datos.
  */
 import { navigate } from '../app/navigation';
 import { classicUrl } from '../app/router';
@@ -13,6 +13,7 @@ import { Skeleton } from '../ui/Skeleton';
 import { IdeaEntry } from './proyecto/IdeaEntry';
 import { ModelCard, ProjectCard } from './proyecto/ProjectCards';
 import { RouteCard } from './proyecto/RouteCard';
+import { HubHero, HubModules } from './proyecto/HubCards';
 
 /** Lo primero de Tu proyecto: la entrada si aún no has empezado; si no, tu idea y tu modelo. */
 function ProjectArea() {
@@ -33,8 +34,10 @@ function ProjectArea() {
   if (needsEntry(view.panel ?? { ver: 5 }, view.astroWelcomed)) return <IdeaEntry mode="first" />;
   return (
     <>
-      {project.value ? <ProjectCard /> : <IdeaEntry mode="later" />}
+      <HubHero />
+      <HubModules />
       <RouteCard />
+      {project.value ? <ProjectCard /> : <IdeaEntry mode="later" />}
       <ModelCard />
     </>
   );

@@ -25,7 +25,13 @@ import { saveBackup } from '../storage/repo';
 import { reportError } from './errors';
 import { showToast, type ToastAction } from './toasts';
 
-const EMPTY_VIEW: ClassicView = { panel: null, broken: false, astroWelcomed: false, agentIdea: false };
+const EMPTY_VIEW: ClassicView = {
+  panel: null,
+  broken: false,
+  astroWelcomed: false,
+  agentIdea: false,
+  agentIdeaText: '',
+};
 
 export const classic = signal<ClassicView>(EMPTY_VIEW);
 /** Lo básico de tu proyecto (nombre, frase, modelo…), sacado de los datos compartidos. */

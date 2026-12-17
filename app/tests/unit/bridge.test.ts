@@ -45,6 +45,7 @@ describe('lo que la nueva lee de la clásica', () => {
       broken: false,
       astroWelcomed: false,
       agentIdea: false,
+      agentIdeaText: '',
     });
   });
 
@@ -57,7 +58,13 @@ describe('lo que la nueva lee de la clásica', () => {
 
   it('datos dañados: se marca y no rompe nada', () => {
     const view = readClassicView(new FakeStorage({ lv_panel_v1: '{roto', lv_agent_v1: 'tampoco' }));
-    expect(view).toEqual({ panel: null, broken: true, astroWelcomed: false, agentIdea: false });
+    expect(view).toEqual({
+      panel: null,
+      broken: true,
+      astroWelcomed: false,
+      agentIdea: false,
+      agentIdeaText: '',
+    });
   });
 });
 

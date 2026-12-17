@@ -164,3 +164,35 @@ test('accesibilidad: la ruta completa y las preguntas, sin fallos de axe', async
   await page.getByRole('button', { name: 'Cambiar situación' }).click();
   await check('pregunta de situación');
 });
+
+test('centro de control: lo que recomienda Astro y los 6 apartados, que abren la clásica', async ({
+  page,
+}) => {
+  await openWithClassicData(page);
+  await expect(page.getByRole('heading', { name: '¿Por dónde quieres empezar?' })).toBeVisible();
+  const astro = page.getByRole('region', { name: 'Sugerencia de Astro' });
+  await expect(astro.getByText('Empieza por «Análisis de competencia»')).toBeVisible();
+  const cards = page
+    .getByRole('list')
+    .filter({ has: page.getByRole('link', { name: /Análisis de competencia/ }) });
+  await expect(cards.getByRole('link')).toHaveCount(6);
+  await expect(
+    page.getByRole('link', { name: /Análisis de competencia.*Listo para analizar.*Recomendado/ }),
+  ).toHaveAttribute('href', /\/#compite$/);
+  await expect(page.getByRole('link', { name: /Panel y decisión Go \/ No-Go.*\d+ %/ })).toHaveAttribute(
+    'href',
+    /\/#panel$/,
+  );
+
+  // Con el análisis hecho en la clásica, el siguiente paso es probar el precio.
+  await page.evaluate(() => {
+    const panel = JSON.parse(localStorage.getItem('lv_panel_v1') ?? '{}') as Record<string, unknown>;
+    panel['compite'] = { ran: { at: 1 } };
+    localStorage.setItem('lv_panel_v1', JSON.stringify(panel));
+  });
+  await page.reload();
+  await waitForApp(page);
+  await expect(astro.getByText('Tu siguiente paso')).toBeVisible();
+  await expect(astro.getByText('Estrategia de precios y target')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Análisis de competencia.*Informe listo/ })).toBeVisible();
+});
