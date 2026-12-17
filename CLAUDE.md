@@ -32,8 +32,8 @@ El propietario está aprendiendo a programar: **explícale todo en español senc
 
 ## Reglas permanentes (del propietario)
 
-- **Nunca hagas `git push` a `main` ni publiques sin su OK**: el push a `main` publica la web directamente. Trabaja en una rama, con commits pequeños y descriptivos, y pull requests revisables.
-- Pregunta antes de borrar archivos, reescribir el historial, hacer `git push`, cambiar el servidor de IA o la política de datos. No borres nada ya hecho sin enseñárselo antes.
+- **Trabaja sin pedir confirmación** en lo que pida cada mensaje (decisión del propietario, 17 dic 2026). Commits pequeños y descriptivos en una rama de trabajo, y `git push` a esa rama sin preguntar.
+- **Sigue preguntando antes de:** hacer `git push` a `main` o publicar (el push a `main` publica la web directamente), temas legales o de privacidad, servicios de pago, claves, cambiar el servidor de IA o la política de datos, reescribir el historial y borrar algo ya hecho (enséñaselo antes).
 - **Ninguna clave ni dato sensible en el código ni en GitHub.** Nunca pidas, escribas ni guardes claves de API, contraseñas ni tokens. Las claves viven solo como secretos del servidor (Worker de Cloudflare) o de GitHub, y las crea el propietario. Si encuentras una, para y avisa.
 - **Orión es solo educativo:** nunca dice qué comprar, vender o mantener, no da precios objetivo y siempre muestra el riesgo. No debilites sus protecciones: «No tengo un dato fiable», nada de cifras inventadas, nada de órdenes de compra o venta, confirmación antes de guardar datos, límite de 6 pasos / 30 s, mayoría de edad, filtros y pie educativo. No toques la lógica de `orion-edu.js`. Las pruebas de `tests/orion/` deben pasar siempre.
 - **Privacidad:** los datos se quedan en el dispositivo por defecto. La cuenta es opcional.
