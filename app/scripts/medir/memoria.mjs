@@ -1,4 +1,4 @@
-// 5 minutos de uso (pestañas, ajustes, hojas): memoria, nodos y errores.
+// 5 minutos de uso (pestañas, la ruta de Tu proyecto, ajustes, hojas): memoria, nodos y errores.
 // Compara tras la primera vuelta (todas las pestañas ya abiertas: se quedan montadas a propósito
 // para que el cambio sea instantáneo) con el final. Así se ve si hay fuga, no el coste de abrirlas.
 // Uso: con la vista previa en marcha → `node scripts/medir/memoria.mjs [url] [segundos]`
@@ -27,6 +27,19 @@ await page.evaluate(() => {
       ver: '5',
       idea: { name: 'Café en bici', pitch: 'Café repartido en bici' },
       mdl: { id: 'saas' },
+      me: {
+        v: 1,
+        name: 'Lucía',
+        occ: 'est',
+        res: ['nov'],
+        goal: 'extra',
+        hours: 6,
+        when: [],
+        cap: 'c1',
+        done: true,
+        at: 1,
+      },
+      route: { done: {}, sig: '', at: 1, open: false },
     }),
   );
 });
@@ -64,14 +77,17 @@ while (Date.now() - t0 < SECONDS * 1000) {
     await page.click(`.tabbar a[href="#/${tab}"]`);
     actions++;
   }
+  // Tu proyecto: abrir y cerrar la ruta completa.
+  await page.getByRole('button', { name: 'Ver la ruta completa' }).click();
+  await page.getByRole('button', { name: 'Ocultar la ruta completa' }).click();
   await page.click('a[aria-label="Ajustes"]');
-  await page.getByRole('button', { name: 'Borrar datos de esta versión' }).click();
+  await page.getByRole('button', { name: 'Borrar ajustes de esta versión' }).click();
   await page.getByRole('dialog').waitFor();
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
   await page.getByRole('button', { name: 'Ver registro' }).click();
   await page.getByRole('button', { name: 'Volver' }).click();
-  actions += 5;
+  actions += 7;
   await page.waitForTimeout(400);
   if (++loops === 1) before = await snapshot();
 }

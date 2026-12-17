@@ -12,7 +12,7 @@ El propietario está aprendiendo a programar: **explícale todo en español senc
 | Publicada en | `/validLance/` (GitHub Pages desde `main`) | `/validLance/nueva/` (cuando el propietario lo apruebe) |
 | Estado | En uso. Solo arreglos | Se construye sección a sección hasta tener todo lo de la clásica |
 
-- Plan, mediciones y **lista de paridad**: `docs/AUDITORIA_FASE1.md`. Estado de cada fase: `docs/FASE2.md` (y siguientes).
+- Plan, mediciones y **lista de paridad**: `docs/AUDITORIA_FASE1.md`. Estado de cada fase: `docs/FASE2.md`, `docs/FASE3.md` (y siguientes).
 - Guía para desarrollar la versión nueva: `app/README.md`.
 - Las peticiones nuevas se hacen **en la versión nueva**, en la fase que les toca, no sobre el código viejo (salvo arreglos urgentes con permiso).
 
@@ -28,6 +28,8 @@ El propietario está aprendiendo a programar: **explícale todo en español senc
 - Lógica en funciones puras con pruebas. Nada de `innerHTML` ni parecidos con datos de la persona (el linter lo impide). CSP estricta.
 - Colores prioritarios: **granate, negro y blanco**; el rojo, para las acciones. **Nada de morado.**
 - Barra de abajo, en este orden: **Tu proyecto · Valida · Agentes (en el centro, con Astro en medio, Orión y los demás alrededor) · Lanza · Comunidad**.
+- **Datos compartidos con la clásica:** la nueva lee y escribe `lv_panel_v1` con el formato exacto de la clásica. Escribe siempre con `writeClassic` (copia de seguridad antes, «Deshacer» y aviso si la clásica pisa el cambio). Nunca cambies ese formato.
+- La lógica copiada de la clásica lleva **pruebas de oro** (`app/scripts/clasica/oro-*.mjs`): la nueva tiene que responder exactamente lo mismo que `app.js`.
 - Presupuesto de rendimiento y comandos: `app/README.md`. Antes de dar algo por terminado: `cd app && npm run check && npm run build && npm run size && npm run test:e2e`.
 
 ## Reglas permanentes (del propietario)

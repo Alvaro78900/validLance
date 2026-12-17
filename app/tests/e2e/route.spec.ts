@@ -108,6 +108,11 @@ test('el nombre hace falta, o «Prefiero no decirlo»', async ({ page }) => {
   const sheet = page.getByRole('dialog', { name: 'Contarle a Astro mi situación' });
   await sheet.getByRole('button', { name: 'Continuar' }).click();
   await expect(sheet.getByRole('alert')).toHaveText('Dime cómo te llamo o pulsa «Prefiero no decirlo».');
+  // Los botones con aspecto de enlace no llevan el fondo gris del navegador.
+  await expect(sheet.getByRole('button', { name: 'Prefiero no decirlo' })).toHaveCSS(
+    'background-color',
+    'rgba(0, 0, 0, 0)',
+  );
   await sheet.getByRole('button', { name: 'Prefiero no decirlo' }).click();
   await expect(sheet.getByRole('heading', { name: '¿Cuál es tu situación ahora?' })).toBeVisible();
   // «Saltar por ahora» guarda y la invitación lo recuerda.

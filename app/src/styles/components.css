@@ -162,9 +162,23 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--red-ink);
   font-weight: 700;
   text-decoration: none;
+  cursor: pointer;
+}
+
+/* Si es un botón (no un enlace), que el dedo tenga sitio de sobra. */
+button.text-link {
+  min-height: 44px;
+}
+
+.text-link:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .text-link:hover {
@@ -942,11 +956,6 @@
 
 .summary-row i {
   color: var(--faint);
-}
-
-.summary-row .text-link,
-.profile-form .text-link {
-  min-height: 44px;
 }
 
 .text-link--danger {

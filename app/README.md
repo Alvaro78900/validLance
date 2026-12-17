@@ -45,18 +45,21 @@ app/
 │   ├── sections/           ← una carpeta o archivo por pestaña; Agentes se descarga aparte
 │   ├── ui/                 ← piezas comunes: barra, cabecera, hoja deslizable, avisos, error amable…
 │   ├── state/              ← señales y acciones (store, avisos, errores, PWA, vibración)
-│   ├── storage/            ← IndexedDB, migraciones, datos de la clásica, copia en archivo, registro de errores
+│   ├── storage/            ← IndexedDB, migraciones, copias de seguridad, copia en archivo, registro de errores
+│   ├── classic/            ← puente con los datos de la clásica (`lv_panel_v1`): leer, escribir y valores por defecto
+│   ├── domain/             ← lógica de la clásica en funciones puras: idea, ruta, perfil, progreso y centro de control
+│   ├── data/               ← tablas copiadas de `app.js` por programa (`classic.generated.ts`, no se edita a mano)
 │   ├── lib/                ← funciones puras (dispositivo, fechas, modelos de negocio, descargas)
 │   └── styles/             ← colores y medidas (tokens.css), base, marco y componentes
 ├── tests/unit/             ← Vitest
 ├── tests/e2e/              ← Playwright
-└── scripts/                ← control de peso y mediciones
+└── scripts/                ← control de peso, mediciones (`medir/`) y herramientas de la clásica (`clasica/`)
 ```
 
 ## Reglas del código
 
 - **TypeScript estricto** (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) y `typescript-eslint` en modo estricto.
-- **Lógica en funciones puras con pruebas** (`lib/`, `storage/legacy.ts`, `storage/backup.ts`, `app/router.ts`…). Los componentes solo pintan y llaman a acciones.
+- **Lógica en funciones puras con pruebas** (`domain/`, `lib/`, `storage/legacy.ts`, `storage/backup.ts`, `app/router.ts`…). Los componentes solo pintan y llaman a acciones.
 - **Nunca HTML con datos de la persona:** el linter prohíbe `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `dangerouslySetInnerHTML`, `eval` y `new Function`. Todo se pinta con componentes.
 - **CSP estricta** (`vite.config.ts`): solo se carga lo que sale de esta web. Si una fase necesita otro servidor (IA, Comunidad…), se añade allí con su nombre exacto.
 - **Sin claves en el código.** Las claves de servidores e IA viven solo como secretos del servidor o de GitHub, y las crea el propietario.
@@ -65,7 +68,16 @@ app/
 ## Datos
 
 - Todo se guarda **solo en el dispositivo** (IndexedDB `validlance`). Nada sale de él salvo que la persona exporte un archivo.
-- **Versión clásica:** al abrir la nueva por primera vez se copian todas las claves `lv_*` y `vlc_*` de `localStorage` a una copia de seguridad (`legacyBackups`, se guardan las 5 últimas) y se saca el proyecto. **Nunca se cambian ni se borran los datos de la clásica.** Si después cambian, Tu proyecto ofrece «Traer cambios» (guardando antes otra copia).
+- **Datos compartidos con la clásica** (decisión del propietario): la idea, el modelo, el perfil y la ruta viven en `lv_panel_v1`, **con el formato exacto de la clásica**, y las dos versiones los leen y escriben.
+  - Leer: `src/classic/bridge.ts` (al abrir, al volver a la pestaña y cuando otra pestaña los cambia). `src/classic/state.ts` aplica los valores por defecto igual que la clásica.
+  - Escribir: **siempre** con `writeClassic` de `src/state/classic.ts`. Guarda antes una copia de seguridad, escribe sobre lo último guardado, trae «Deshacer» y avisa si la clásica pisa el cambio. Para cambios pequeños y seguidos (marcar pasos) se usa `small: true`: reutiliza una copia de menos de 10 minutos.
+  - Copias: la de la primera vez se guarda para siempre, y además las 10 últimas («Ajustes › Ver y recuperar copias»).
+  - Nunca se inventa un formato nuevo dentro de `lv_panel_v1`: la clásica tiene que seguir entendiéndolo.
+- **Pruebas de oro:** la lógica copiada de la clásica se compara con la clásica de verdad.
+  - Los scripts de `scripts/clasica/oro-*.mjs` pasan cientos de casos por `app.js` en Chromium y guardan las respuestas en `tests/unit/fixtures/*-golden.json`.
+  - Las pruebas unitarias exigen la misma respuesta.
+  - Si una tabla de la clásica cambia, se regenera con `scripts/clasica/extraer-datos.mjs`.
+  - `scripts/clasica/cruce.mjs` comprueba las dos versiones montadas juntas.
 - **Exportar e importar** («Ajustes › Tus datos»): el archivo no lleva la sesión de la cuenta (`vlc_cuenta_v1`) ni claves de IA o tokens (se ponen como `[quitado]`). Importar comprueba el archivo campo a campo y se puede deshacer.
 - **Cambiar la estructura de la base de datos:** se añade una migración nueva al final de `MIGRATIONS` en `src/storage/db.ts`, con su prueba. Nunca se edita una migración ya publicada.
 - **Registro de errores** local (los 50 últimos), sin datos del proyecto, en «Ajustes › Registro de errores». No se envía a nadie.
