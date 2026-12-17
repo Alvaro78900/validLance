@@ -4,12 +4,11 @@
  */
 import { NICHE_DATA } from '../../data/market.generated';
 import type { NicheEntry } from '../../data/market.types';
+import { detectNiche as detectNicheMatch } from '../idea/niches';
 
 export const NICHES: readonly NicheEntry[] = NICHE_DATA.list;
 export const NICHE_SOURCES = NICHE_DATA.src;
 export const NICHE_STAMP = NICHE_DATA.stamp;
-
-const PATTERNS = NICHES.map((n) => new RegExp(`(?:^|[^a-z])(?:${n.k})`, 'g'));
 
 /** Minúsculas, sin tildes y con los espacios seguidos juntados en uno. */
 const fold = (value: string): string =>
@@ -19,28 +18,10 @@ const fold = (value: string): string =>
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, ' ');
 
-export interface NicheMatch {
-  readonly niche: NicheEntry;
-  readonly score: number;
-  readonly hits: readonly string[];
-}
-
-/** El nicho con más palabras clave distintas en el texto (en empate, el primero de la lista). */
-export function detectNiche(text: string): NicheMatch | null {
-  const folded = ` ${fold(text)} `;
-  let best: (NicheMatch & { readonly i: number }) | null = null;
-  for (const [i, niche] of NICHES.entries()) {
-    const pattern = PATTERNS[i];
-    if (!pattern) continue;
-    const hits = new Set<string>();
-    for (const m of folded.match(pattern) ?? []) hits.add(m.replace(/^[^a-z]/, ''));
-    const score = hits.size;
-    if (score && (!best || score > best.score || (score === best.score && i < best.i)))
-      best = { niche, score, hits: [...hits], i };
-  }
-  if (!best) return null;
-  const { niche, score, hits } = best;
-  return { niche, score, hits };
+/** El nicho de un texto (el detector es el de la lectura de la idea) con su ficha completa. */
+export function detectNiche(text: string): NicheEntry | null {
+  const match = detectNicheMatch(text);
+  return match ? nicheById(match.niche.id) : null;
 }
 
 export const nicheById = (id: string): NicheEntry | null => NICHES.find((n) => n.id === id) ?? null;
@@ -56,7 +37,7 @@ export interface RanIdea {
 export function nicheForRan(ran: RanIdea | null | undefined): NicheEntry | null {
   if (!ran || ran.niche === '') return null;
   if (ran.niche) return nicheById(ran.niche);
-  return detectNiche(`${ran.name ?? ''} ${ran.text ?? ''}`)?.niche ?? null;
+  return detectNiche(`${ran.name ?? ''} ${ran.text ?? ''}`);
 }
 
 const STOP_WORDS =

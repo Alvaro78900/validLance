@@ -23,7 +23,7 @@ export function shorten(text: string, max: number): string {
   return text.length > max ? text.slice(0, max - 1).replace(/\s+\S*$/, '') + '…' : text;
 }
 
-function toText(value: unknown): string {
+export function toText(value: unknown): string {
   if (value === null || value === undefined) return '';
   if (typeof value === 'string') return value;
   return typeof value === 'number' || typeof value === 'boolean' ? String(value) : '';
