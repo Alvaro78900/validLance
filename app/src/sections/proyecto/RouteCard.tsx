@@ -5,6 +5,7 @@
  */
 import { useState } from 'preact/hooks';
 import { classicUrl } from '../../app/router';
+import { SectionLink } from '../../ui/SectionLink';
 import { firstName, formatHours, readProfile, routeInfo, type RouteInfo } from '../../domain/route/profile';
 import { isStepDone, optionLabel, type RouteStep } from '../../domain/route/route';
 import { classic } from '../../state/classic';
@@ -84,10 +85,9 @@ function StepItem({
         </span>
       </label>
       {module && !done && (
-        <a class="btn btn--small btn--ghost route-go" href={classicUrl(step.mod)}>
-          {module} <Icon name="external" size={14} />
-          <span class="sr-only">(se abre en la versión clásica)</span>
-        </a>
+        <SectionLink class="btn btn--small btn--ghost route-go" section={step.mod} iconSize={14}>
+          {module}
+        </SectionLink>
       )}
     </li>
   );

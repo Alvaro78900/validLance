@@ -2,7 +2,8 @@
  * El centro de control de Tu proyecto (el «hub» de la clásica): el saludo con lo que te recomienda
  * Astro y tus 6 apartados en orden, con su estado y su avance. Los apartados aún viven en la clásica.
  */
-import { classicUrl } from '../../app/router';
+import { classicUrl, portedRoute } from '../../app/router';
+import { SectionLink } from '../../ui/SectionLink';
 import { hasIdea } from '../../classic/panel';
 import { effectivePanel, recordAt } from '../../classic/state';
 import { hubCards, hubSuggestion, type HubSuggestion } from '../../domain/project/hub';
@@ -51,9 +52,9 @@ export function HubHero() {
           <p class="fine">¿Ya tienes una idea en mente? Cuéntasela a Astro y ajusto la sugerencia.</p>
         )}
         <div class="hub-astro-actions">
-          <a class="btn btn--primary" href={classicUrl(rec.to)}>
-            <Icon name={rec.icon} size={18} /> Empezar <External />
-          </a>
+          <SectionLink class="btn btn--primary" section={rec.to} iconSize={14}>
+            <Icon name={rec.icon} size={18} /> Empezar
+          </SectionLink>
           <a class="btn btn--ghost" href={classicUrl('hub')}>
             Hablar con Astro <External />
           </a>
@@ -81,7 +82,7 @@ export function HubModules() {
           const isRec = card.id === recommended;
           return (
             <li key={card.id}>
-              <a class={`hub-card${isRec ? ' is-rec' : ''}`} href={classicUrl(card.to)}>
+              <SectionLink class={`hub-card${isRec ? ' is-rec' : ''}`} section={card.to} marker={false}>
                 <span class="hub-card-top">
                   <span class="model-icon" aria-hidden="true">
                     <Icon name={card.icon} size={20} />
@@ -103,11 +104,9 @@ export function HubModules() {
                     {card.status}
                   </span>
                   {isRec && <span class="badge badge--rec">Recomendado</span>}
-                  <span class="hub-open">
-                    Abrir <External />
-                  </span>
+                  <span class="hub-open">Abrir {!portedRoute(card.to) && <External />}</span>
                 </span>
-              </a>
+              </SectionLink>
             </li>
           );
         })}

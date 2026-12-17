@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ROUTE, TABS, classicHref, hrefFor, parseHash, sameRoute } from '../../src/app/router';
+import {
+  DEFAULT_ROUTE,
+  TABS,
+  classicHref,
+  hrefFor,
+  parseHash,
+  sameRoute,
+  sectionHref,
+} from '../../src/app/router';
 
 describe('rutas', () => {
   it('cada pestaña tiene su enlace de ida y vuelta', () => {
@@ -13,8 +21,23 @@ describe('rutas', () => {
   });
 
   it('acepta enlaces con más partes', () => {
-    expect(parseHash('#/valida/compite')).toEqual({ kind: 'tab', tab: 'valida' });
+    expect(parseHash('#/valida/compite')).toEqual({ kind: 'tab', tab: 'valida', sub: 'compite' });
+    expect(parseHash('#/valida/compite?x=1')).toEqual({ kind: 'tab', tab: 'valida', sub: 'compite' });
+    expect(parseHash('#/valida/nada')).toEqual({ kind: 'tab', tab: 'valida' });
+    expect(parseHash('#/lanza/compite')).toEqual({ kind: 'tab', tab: 'lanza' });
     expect(parseHash('#valida?x=1')).toEqual({ kind: 'tab', tab: 'valida' });
+  });
+
+  it('las pantallas de dentro tienen su enlace de ida y vuelta', () => {
+    const r = { kind: 'tab', tab: 'valida', sub: 'compite' } as const;
+    expect(hrefFor(r)).toBe('#/valida/compite');
+    expect(parseHash(hrefFor(r))).toEqual(r);
+    expect(sameRoute(r, { kind: 'tab', tab: 'valida' })).toBe(false);
+  });
+
+  it('las secciones ya pasadas se abren aquí; las demás, en la clásica', () => {
+    expect(sectionHref('compite')).toBe('#/valida/compite');
+    expect(sectionHref('genera')).toMatch(/#genera$/);
   });
 
   it('compara rutas', () => {

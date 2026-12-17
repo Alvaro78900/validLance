@@ -1,15 +1,21 @@
 import { goBack, navigate, route } from '../app/navigation';
 import { tapFeedback } from '../state/haptics';
+import type { SubId } from '../app/router';
 import { tabLabel } from './BottomBar';
+
+const SUB_LABEL: Readonly<Record<SubId, string>> = { compite: 'Compite' };
 import { Icon } from './Icon';
 
 export function Header() {
   const current = route.value;
   const inSettings = current.kind === 'ajustes';
-  const title = inSettings ? 'Ajustes' : tabLabel(current.tab);
+  const sub = current.kind === 'tab' ? current.sub : undefined;
+  // Dentro de Ajustes o de una pantalla de una pestaña (Compite): botón «volver» en vez del logo.
+  const inner = inSettings || sub !== undefined;
+  const title = inSettings ? 'Ajustes' : sub ? SUB_LABEL[sub] : tabLabel(current.tab);
   return (
     <header class="topbar">
-      {inSettings ? (
+      {inner ? (
         <button
           type="button"
           class="icon-btn"

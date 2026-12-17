@@ -1,0 +1,356 @@
+/**
+ * Compite: describes tu idea, se analiza y ves el resumen, los competidores reales y de dónde sale cada
+ * cifra. Lee y guarda tus datos compartidos con la clásica (lo mismo que ella, con copia y «Deshacer»).
+ * Se descarga aparte, solo al abrir Compite.
+ */
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { PanelObject } from '../../classic/panel';
+import { effectivePanel, recordAt, textAt } from '../../classic/state';
+import { MODELS } from '../../data/classic.generated';
+import { analyze, withAdopt } from '../../domain/compite/analyze';
+import {
+  appendStem,
+  briefText,
+  isStale,
+  modelEngine,
+  ranBrief,
+  ranFlow,
+  readBrief,
+  runSteps,
+  withAdjust,
+  withBriefText,
+  type BriefAdjust,
+} from '../../domain/compite/brief';
+import type { StemKey } from '../../domain/compite/intake';
+import { buildFlow } from '../../domain/compite/market';
+import { nicheForRan } from '../../domain/compite/niches';
+import { reportFileName, reportText, type SavedReading } from '../../domain/compite/report';
+import { pickableFrom } from '../../domain/idea/businessModel';
+import { activeModel, modelBarLabel } from '../../domain/project/model';
+import { readProjectIdea } from '../../domain/project/reading';
+import { copyText, downloadText } from '../../lib/download';
+import { classic } from '../../state/classic';
+import { discardEdit, resetAdjust, saveAdjust, saveAnalysis, saveBriefText } from '../../state/compite';
+import { reportError } from '../../state/errors';
+import { showToast } from '../../state/toasts';
+import { ModelSheet } from '../proyecto/ModelSheet';
+import { BriefEdit, BriefRecap } from './BriefCard';
+import { RealCompetitors, SimulationNote, Sources } from './RealCompetitors';
+import { RunProgress } from './RunProgress';
+import { Summary } from './Summary';
+import './compite.css';
+
+const TOO_SHORT = 'Cuéntanos tu idea con al menos una frase: qué ofreces y a quién.';
+const SAVE_DELAY_MS = 500;
+
+const reducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** El presupuesto que escribiste en «Ajusta tu análisis», como texto. */
+const budgetText = (panel: PanelObject): string => {
+  const value = recordAt(recordAt(recordAt(panel, 'compite'), 'brief'), 'adj')['budget'];
+  return typeof value === 'number' || typeof value === 'string' ? String(value) : '';
+};
+const flags = (value: unknown): Record<string, boolean> =>
+  value && typeof value === 'object' ? (value as Record<string, boolean>) : {};
+
+interface Running {
+  readonly name: string;
+  readonly steps: readonly (readonly [string, string])[];
+  readonly i: number;
+}
+
+/** Guarda con un pequeño retraso lo que escribes (y deja forzarlo al analizar). */
+function useDelayedSave<T>(save: (value: T) => Promise<boolean>) {
+  const timer = useRef(0);
+  const pending = useRef<{ value: T } | null>(null);
+  const flush = (): Promise<boolean> | null => {
+    window.clearTimeout(timer.current);
+    const next = pending.current;
+    pending.current = null;
+    return next ? save(next.value) : null;
+  };
+  useEffect(
+    () => () => {
+      void flush();
+    },
+    // Al salir de la pantalla se guarda lo pendiente.
+    [],
+  );
+  return {
+    schedule(value: T) {
+      pending.current = { value };
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => void flush(), SAVE_DELAY_MS);
+    },
+    flush,
+  };
+}
+
+export function CompiteScreen() {
+  const panel = classic.value.panel;
+  const full = effectivePanel(panel);
+  const ran = ranBrief(panel);
+  const stored = briefText(panel);
+
+  const [draft, setDraft] = useState(stored);
+  const [fields, setFields] = useState(() => ({
+    budget: budgetText(full),
+    name: textAt(recordAt(full, 'idea'), 'name'),
+  }));
+  const [editing, setEditing] = useState(false);
+  const [focusText, setFocusText] = useState(false);
+  const [running, setRunning] = useState<Running | null>(null);
+  const [error, setError] = useState('');
+  const [adjOpen, setAdjOpen] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [modelOpen, setModelOpen] = useState(false);
+  const textSave = useDelayedSave(saveBriefText);
+  const fieldSave = useDelayedSave((change: BriefAdjust) => saveAdjust(change));
+  const lastStored = useRef(stored);
+
+  // Si tu idea cambia fuera de aquí (la clásica, otra pestaña, «Deshacer»), se ve al momento.
+  useEffect(() => {
+    if (stored !== lastStored.current) {
+      lastStored.current = stored;
+      setDraft(stored);
+    }
+  }, [stored]);
+  useEffect(() => {
+    setFields({
+      budget: budgetText(full),
+      name: textAt(recordAt(full, 'idea'), 'name'),
+    });
+    // Solo cuando cambian de verdad en tus datos.
+  }, [panel]);
+
+  /** Tus datos con lo que estás escribiendo, aunque aún no se haya guardado. */
+  const live: PanelObject = useMemo(
+    () => withAdjust(withBriefText(panel ?? {}, draft), { budget: fields.budget, name: fields.name }),
+    [panel, draft, fields],
+  );
+  const reading = useMemo(() => readBrief(live), [live]);
+  const stale = ran ? isStale(live) : false;
+  const flow = useMemo(() => (ran ? ranFlow(panel) : null), [panel, ran]);
+  const engine = modelEngine(full);
+  const model = activeModel(panel);
+  const compite = recordAt(full, 'compite');
+  const adopt = flags(compite['adopt']);
+  const score = flow ? withAdopt(flow.rep, adopt) : null;
+  const niche = ran ? nicheForRan(ran) : null;
+  const summaryHeading = useRef<HTMLElement | null>(null);
+
+  const editMode = !ran || editing || running !== null;
+
+  function runAnalysis() {
+    if (running) return;
+    if (draft.trim().length < 12) {
+      setError(TOO_SHORT);
+      setEditing(true);
+      setFocusText((v) => !v);
+      return;
+    }
+    setError('');
+    const next = buildFlow(analyze(reading.inp));
+    const steps = runSteps(next, reading);
+    setRunning({ name: reading.inp.name, steps, i: 0 });
+    const fast = reducedMotion();
+    let i = 0;
+    const tick = () => {
+      i++;
+      setRunning((r) => (r ? { ...r, i } : r));
+      if (i < steps.length) window.setTimeout(tick, fast ? 60 : 170 + (i % 4) * 25);
+      else window.setTimeout(() => void finish(next.rep.viab), fast ? 50 : 200);
+    };
+    window.setTimeout(tick, fast ? 60 : 170);
+  }
+
+  async function finish(viability: number) {
+    try {
+      // Primero lo pendiente de escribir, para que el análisis guarde justo lo que ves.
+      void textSave.flush();
+      void fieldSave.flush();
+      if (draft !== stored) void saveBriefText(draft);
+      const ok = await saveAnalysis(viability);
+      if (ok) {
+        setEditing(false);
+        setAdjOpen(false);
+        requestAnimationFrame(() => {
+          summaryHeading.current?.scrollIntoView({
+            block: 'start',
+            behavior: reducedMotion() ? 'auto' : 'smooth',
+          });
+          summaryHeading.current?.focus({ preventScroll: true });
+        });
+      }
+    } catch (err) {
+      reportError(err, 'analizar tu idea');
+    } finally {
+      setRunning(null);
+    }
+  }
+
+  function addStem(key: StemKey) {
+    const next = appendStem(draft, key);
+    setDraft(next);
+    textSave.schedule(next);
+    setFocusText((v) => !v);
+  }
+
+  function changeAdjust(change: BriefAdjust) {
+    if (change.budget !== undefined || change.name !== undefined) {
+      const budget =
+        change.budget !== undefined ? change.budget.replace(/\D/g, '').slice(0, 8) : fields.budget;
+      const name = change.name ?? fields.name;
+      setFields({ budget, name });
+      fieldSave.schedule({ budget, name });
+      return;
+    }
+    void saveAdjust(change);
+  }
+
+  function report() {
+    if (!flow || !ran) return null;
+    return {
+      text: reportText({
+        flow,
+        adopt,
+        road: flags(compite['road']),
+        star: flags(compite['star']),
+        ran: { text: ran.text, det: (ran.det as SavedReading | undefined) ?? null },
+        niche,
+      }),
+      file: reportFileName(flow.rep.name),
+    };
+  }
+
+  const modelLabel = MODELS[model.key] ? modelBarLabel(model) : engine;
+  const projectReading = readProjectIdea(panel);
+
+  return (
+    <div class="section-inner cp">
+      <header class="section-head">
+        <p class="eyebrow">Compite</p>
+        <h2 class="section-title">Descubre si tu idea tiene mercado y quién compite contigo</h2>
+      </header>
+
+      {editMode ? (
+        <BriefEdit
+          draft={draft}
+          reading={reading}
+          placeholder={
+            MODELS[model.key]?.hero ?? 'Qué ofreces, a quién, cuánto cobrarías y con cuánto empiezas'
+          }
+          hasRan={ran !== null}
+          stale={stale}
+          error={error}
+          focus={focusText}
+          adjust={{
+            values: {
+              sector: textAt(recordAt(full, 'idea'), 'sector') || 'auto',
+              model: textAt(recordAt(recordAt(compite, 'brief'), 'adj'), 'model') || 'auto',
+              st: textAt(recordAt(recordAt(compite, 'brief'), 'adj'), 'st') || 'auto',
+              scope: textAt(recordAt(compite, 'brief'), 'scope') || 'auto',
+              budget: fields.budget,
+              name: fields.name,
+            },
+            engine,
+            engineLabel: modelLabel,
+            open: adjOpen,
+            onToggle: setAdjOpen,
+            onChange: changeAdjust,
+            onReset: () => void resetAdjust(),
+            onChangeModel: () => {
+              setModelOpen(true);
+            },
+          }}
+          onDraft={(text) => {
+            setDraft(text);
+            if (error && text.trim().length >= 12) setError('');
+            textSave.schedule(text);
+          }}
+          onAdd={addStem}
+          onRun={runAnalysis}
+          onDiscard={() => {
+            void textSave.flush();
+            void discardEdit().then(() => {
+              setEditing(false);
+            });
+          }}
+        />
+      ) : (
+        <BriefRecap
+          ran={ran}
+          stale={stale}
+          onEdit={() => {
+            setEditing(true);
+            setFocusText((v) => !v);
+          }}
+          onRun={runAnalysis}
+        />
+      )}
+
+      {running ? (
+        <RunProgress name={running.name} steps={running.steps} index={running.i} />
+      ) : flow && score && ran ? (
+        <>
+          <div
+            ref={(el) => {
+              summaryHeading.current = el?.querySelector('h2') ?? null;
+            }}
+          >
+            <Summary
+              flow={flow}
+              score={score}
+              det={ran.det}
+              niche={niche}
+              onFix={() => {
+                setEditing(true);
+                setAdjOpen(true);
+              }}
+              onSources={() => {
+                setSourcesOpen(true);
+                requestAnimationFrame(() => {
+                  document.getElementById('cp-sources')?.scrollIntoView({ block: 'start' });
+                });
+              }}
+              onCopy={() => {
+                const r = report();
+                if (!r) return;
+                void copyText(r.text).then((ok) => {
+                  showToast(ok ? 'Informe copiado como texto' : 'No se pudo copiar. Prueba con Descargar.', {
+                    tone: ok ? 'info' : 'error',
+                  });
+                });
+              }}
+              onDownload={() => {
+                const r = report();
+                if (!r) return;
+                try {
+                  downloadText(r.file, r.text, 'text/markdown');
+                  showToast('Informe descargado', { tone: 'info' });
+                } catch (err) {
+                  reportError(err, 'descargar el informe');
+                }
+              }}
+            />
+          </div>
+          <RealCompetitors
+            niche={niche}
+            ran={ran}
+            hits={(ran.det?.['niche'] as { hits?: string[] } | null | undefined)?.hits ?? []}
+          />
+          <Sources flow={flow} open={sourcesOpen} onToggle={setSourcesOpen} />
+          <SimulationNote />
+        </>
+      ) : null}
+
+      <ModelSheet
+        open={modelOpen}
+        current={model}
+        suggested={projectReading ? pickableFrom(projectReading.model) : ''}
+        onClose={() => {
+          setModelOpen(false);
+        }}
+      />
+    </div>
+  );
+}

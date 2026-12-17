@@ -5,7 +5,12 @@
 export const TABS = ['proyecto', 'valida', 'agentes', 'lanza', 'comunidad'] as const;
 export type TabId = (typeof TABS)[number];
 
-export type Route = { readonly kind: 'tab'; readonly tab: TabId } | { readonly kind: 'ajustes' };
+/** Pantallas dentro de una pestaña (`#/valida/compite`). */
+export const SUBS = { valida: ['compite'] } as const satisfies Partial<Record<TabId, readonly string[]>>;
+export type SubId = (typeof SUBS)[keyof typeof SUBS][number];
+
+export type Route =
+  { readonly kind: 'tab'; readonly tab: TabId; readonly sub?: SubId } | { readonly kind: 'ajustes' };
 
 export const DEFAULT_ROUTE: Route = { kind: 'tab', tab: 'proyecto' };
 
@@ -13,14 +18,38 @@ function isTab(value: string): value is TabId {
   return (TABS as readonly string[]).includes(value);
 }
 
+function subOf(tab: TabId, value: string | undefined): SubId | undefined {
+  const subs: readonly string[] = (SUBS as Partial<Record<TabId, readonly string[]>>)[tab] ?? [];
+  return value !== undefined && subs.includes(value) ? (value as SubId) : undefined;
+}
+
 export function parseHash(hash: string): Route {
-  const path = hash.replace(/^#\/?/, '').split(/[/?]/)[0] ?? '';
+  const [path = '', second] = hash.replace(/^#\/?/, '').split('?')[0]?.split('/') ?? [];
   if (path === 'ajustes') return { kind: 'ajustes' };
-  return isTab(path) ? { kind: 'tab', tab: path } : DEFAULT_ROUTE;
+  if (!isTab(path)) return DEFAULT_ROUTE;
+  const sub = subOf(path, second);
+  return sub ? { kind: 'tab', tab: path, sub } : { kind: 'tab', tab: path };
 }
 
 export function hrefFor(route: Route): string {
-  return route.kind === 'ajustes' ? '#/ajustes' : `#/${route.tab}`;
+  if (route.kind === 'ajustes') return '#/ajustes';
+  return route.sub ? `#/${route.tab}/${route.sub}` : `#/${route.tab}`;
+}
+
+/** Secciones de la clásica que ya están en la versión nueva, con su dirección aquí. */
+const PORTED: Readonly<Record<string, Route>> = {
+  compite: { kind: 'tab', tab: 'valida', sub: 'compite' },
+};
+
+/** La ruta de una sección si ya está en la versión nueva; `null` si todavía vive en la clásica. */
+export function portedRoute(section: string): Route | null {
+  return PORTED[section] ?? null;
+}
+
+/** Enlace a una sección: dentro de la versión nueva si ya está pasada; si no, a la clásica. */
+export function sectionHref(section: string): string {
+  const ported = portedRoute(section);
+  return ported ? hrefFor(ported) : classicUrl(section);
 }
 
 export function sameRoute(a: Route, b: Route): boolean {
