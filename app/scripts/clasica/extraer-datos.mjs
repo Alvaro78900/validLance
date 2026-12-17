@@ -61,6 +61,7 @@ const sectorsAll = table('const l=[{id:"nutricion"');
 const SECTORS = sectorsAll.map((s) => ({
   id: s.id,
   label: s.label,
+  color: s.color ?? '',
   kw: s.kw,
   audience: s.audience ?? '',
   problem: s.problem ?? '',
@@ -115,6 +116,38 @@ const LANZA_STEPS = table('K=[{id:"idea",g:0').map((s) => ({
   last: !!s.last,
 }));
 
+// Compite (LV.analysis): perfiles de cada sector, tipos de negocio y las reglas del análisis.
+// Las expresiones regulares se guardan como texto (su `source`) y se compilan en la versión nueva.
+const isRegExp = (v) => Object.prototype.toString.call(v) === '[object RegExp]';
+const noRegExp = (v) =>
+  isRegExp(v)
+    ? v.source
+    : Array.isArray(v)
+      ? v.map(noRegExp)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, noRegExp(x)]))
+        : v;
+const COMPITE = {
+  PROFILES: table('const l={nutricion:{n:[82'),
+  TYPES: table('S={digital:{l:"Producto digital"'),
+  SIGNALS: noRegExp(table('K=[{id:"personal",l:"Personalización",w:9')),
+  HAS_RULES: noRegExp(table('Q={aud:/para |dirigid')),
+  TYPE_RULES: noRegExp(table('he=[["servicio",1,/servicio')),
+  SECTOR_TYPE_PRIOR: table('ee={tecnologia:{digital:2}'),
+  SCOPES: table('se={local:{l:"Local",fix:.85'),
+  FACTOR_WEIGHTS: table('ae={dem:.2,room:.2'),
+  FACTOR_META: table('ge={dem:{l:"Demanda y problema"'),
+  RISK_WEIGHTS: table('xe={room:.22,capital:.22'),
+  RISK_LABELS: table('X={mercado:"Competencia y saturación"'),
+  PROP_LIFT: table('J={crear:{dif:14'),
+  PROP_COST: table('ce={crear:.12'),
+  PROP_WEEKS: table('A={crear:3,aumentar:2'),
+  PROP_DECAY: table('P=[1,.85,.7,.6]'),
+  PROP_TYPE_LABEL: table('W={crear:"Crear",aumentar'),
+  DIMENSIONS: table('D={precio:{l:"Precio accesible"'),
+};
+const OUT_COMPITE = fileURLToPath(new URL('../../src/data/compite.generated.ts', import.meta.url));
+
 const json = (v) => JSON.stringify(v);
 const body = `// Generado por scripts/clasica/extraer-datos.mjs a partir de app.js (versión clásica).
 // No lo edites a mano: si cambia la clásica, vuelve a generarlo.
@@ -140,6 +173,13 @@ export const LANZA_STEPS: readonly LanzaStep[] = ${json(LANZA_STEPS)};
 `;
 const config = (await prettier.resolveConfig(OUT)) ?? {};
 writeFileSync(OUT, await prettier.format(body, { ...config, filepath: OUT }));
+const compiteBody = `// Generado por scripts/clasica/extraer-datos.mjs a partir de app.js (versión clásica).
+// No lo edites a mano: si cambia la clásica, vuelve a generarlo. Va aparte porque solo lo usa Compite.
+import type { CompiteTables } from './compite.types';
+
+export const COMPITE: CompiteTables = ${json(COMPITE)};
+`;
+writeFileSync(OUT_COMPITE, await prettier.format(compiteBody, { ...config, filepath: OUT_COMPITE }));
 console.log(
   `Escrito ${OUT}: ${SECTORS.length} sectores, ${NICHES.length} nichos, ${Object.keys(MODELS).length} modelos`,
 );

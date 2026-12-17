@@ -3,6 +3,8 @@
 export interface ClassicSector {
   readonly id: string;
   readonly label: string;
+  /** Color del sector en los informes (como en la clásica). */
+  readonly color: string;
   /** Palabras clave (raíces) que apuntan a este sector. */
   readonly kw: readonly string[];
   readonly audience: string;

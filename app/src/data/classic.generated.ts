@@ -227,6 +227,7 @@ export const SECTORS: readonly ClassicSector[] = [
   {
     id: 'nutricion',
     label: 'Alimentación y nutrición',
+    color: '#16A34A',
     kw: [
       'comida',
       'nutri',
@@ -256,6 +257,7 @@ export const SECTORS: readonly ClassicSector[] = [
   {
     id: 'eventos',
     label: 'Eventos y celebraciones',
+    color: '#C026D3',
     kw: [
       'evento',
       'fiesta',
@@ -276,6 +278,7 @@ export const SECTORS: readonly ClassicSector[] = [
   {
     id: 'tecnologia',
     label: 'Tecnología y software',
+    color: '#2563EB',
     kw: [
       'app',
       'plataforma',
@@ -297,6 +300,7 @@ export const SECTORS: readonly ClassicSector[] = [
   {
     id: 'emprendimiento',
     label: 'Emprendimiento y trámites',
+    color: '#C41E3A',
     kw: ['emprend', 'negocio', 'tramite', 'validar', 'startup', 'autonom', 'empresa', 'lanzar', 'proyecto'],
     audience: 'futuros autónomos, startups y estudiantes que quieren montar su primer negocio',
     problem: 'empezar un negocio sin perderte entre trámites y dudas',
@@ -304,6 +308,7 @@ export const SECTORS: readonly ClassicSector[] = [
   {
     id: 'educacion',
     label: 'Educación y formación',
+    color: '#4F46E5',
     kw: [
       'curso',
       'clase',
@@ -328,6 +333,7 @@ export const SECTORS: readonly ClassicSector[] = [
   {
     id: 'salud',
     label: 'Salud, deporte y bienestar',
+    color: '#0D9488',
     kw: [
       'salud',
       'bienestar',
@@ -352,6 +358,7 @@ export const SECTORS: readonly ClassicSector[] = [
   {
     id: 'moda',
     label: 'Moda y belleza',
+    color: '#EC4899',
     kw: [
       'moda',
       'ropa',
@@ -372,6 +379,7 @@ export const SECTORS: readonly ClassicSector[] = [
   {
     id: 'mascotas',
     label: 'Mascotas',
+    color: '#EA580C',
     kw: ['mascota', 'perro', 'gato', 'veterin', 'animal', 'paseo', 'pienso', 'cachorro'],
     audience: 'personas con mascota que quieren cuidarla bien aunque tengan poco tiempo',
     problem: 'cuidar de tu mascota sin que se complique tu día',
@@ -379,6 +387,7 @@ export const SECTORS: readonly ClassicSector[] = [
   {
     id: 'viajes',
     label: 'Viajes y turismo',
+    color: '#0EA5E9',
     kw: [
       'viaje',
       'turis',
@@ -399,6 +408,7 @@ export const SECTORS: readonly ClassicSector[] = [
   {
     id: 'hogar',
     label: 'Hogar y servicios a domicilio',
+    color: '#CA8A04',
     kw: [
       'hogar',
       'casa',
@@ -421,6 +431,7 @@ export const SECTORS: readonly ClassicSector[] = [
   {
     id: 'finanzas',
     label: 'Finanzas personales',
+    color: '#059669',
     kw: [
       'dinero',
       'ahorro',
@@ -440,6 +451,7 @@ export const SECTORS: readonly ClassicSector[] = [
   {
     id: 'inversion',
     label: 'Inversión y trading',
+    color: '#0F766E',
     kw: [
       'trading',
       'trader',
@@ -476,6 +488,7 @@ export const SECTORS: readonly ClassicSector[] = [
   {
     id: 'general',
     label: 'Producto o servicio (general)',
+    color: '#7C3AED',
     kw: [],
     audience: 'personas que se identifican con este problema',
     problem: 'resolver este problema de forma más sencilla',
