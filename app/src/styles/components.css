@@ -806,3 +806,403 @@
 .sheet-actions .btn--primary {
   flex: 1;
 }
+
+/* Perfil de Astro: opciones para elegir */
+.profile-form {
+  display: grid;
+  gap: 18px;
+}
+
+.profile-head {
+  display: grid;
+  gap: 6px;
+}
+
+.profile-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--white);
+  overflow-wrap: anywhere;
+}
+
+.profile-title:focus {
+  outline: none;
+}
+
+.profile-body {
+  display: grid;
+  gap: 18px;
+}
+
+.pick-group {
+  display: grid;
+  gap: 8px;
+  border: 0;
+}
+
+.pick-list {
+  display: grid;
+  gap: 8px;
+}
+
+.pick-group--chips .pick-list {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition:
+    transform 0.1s,
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.pick-group--chips .pick {
+  border-radius: var(--radius-pill);
+}
+
+.pick:active {
+  transform: scale(0.98);
+}
+
+.pick input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pick:has(input:checked) {
+  border-color: var(--red);
+  background: linear-gradient(160deg, rgb(110 20 35 / 55%), var(--surface-2) 80%);
+  color: var(--white);
+}
+
+.pick:has(input:focus-visible) {
+  outline: 2px solid var(--red-ink);
+  outline-offset: 2px;
+}
+
+.pick-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+
+.pick-text small {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.pick-check {
+  flex: none;
+  color: var(--red-ink);
+  visibility: hidden;
+}
+
+.pick:has(input:checked) .pick-check {
+  visibility: visible;
+}
+
+.summary {
+  display: grid;
+  gap: 4px;
+}
+
+.summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.summary-row span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.summary-row small {
+  color: var(--faint);
+  font-size: 0.8125rem;
+}
+
+.summary-row i {
+  color: var(--faint);
+}
+
+.summary-row .text-link,
+.profile-form .text-link {
+  min-height: 44px;
+}
+
+.text-link--danger {
+  justify-self: start;
+  margin-top: 10px;
+  color: var(--muted);
+}
+
+.text-link--danger.is-sure {
+  color: var(--red-ink);
+}
+
+.step-dots {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 6px;
+}
+
+.step-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.step-dots .ok {
+  background: var(--maroon);
+}
+
+.step-dots .on {
+  width: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--red);
+}
+
+/* Hoja de ruta de Astro */
+.route {
+  display: grid;
+  gap: 16px;
+}
+
+.route-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.route-heading {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.route-progress {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.route-progress b {
+  font-size: 1.25rem;
+  color: var(--white);
+}
+
+.route-progress small {
+  grid-column: 2;
+  color: var(--faint);
+  font-size: 0.8125rem;
+}
+
+.route-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+}
+
+.route-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--maroon), var(--red));
+}
+
+.route-now {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.route-steps {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+
+.route-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.route-check {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+/* La casilla de verdad ocupa toda la fila (invisible): se marca tocando en cualquier parte. */
+.route-check input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.route-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--line-strong);
+  border-radius: 8px;
+  color: transparent;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    transform 0.1s;
+}
+
+.route-check:active .route-box {
+  transform: scale(0.9);
+}
+
+.route-check input:checked + .route-box {
+  border-color: var(--red);
+  background: var(--red);
+  color: var(--white);
+}
+
+.route-check input:focus-visible + .route-box {
+  outline: 2px solid var(--red-ink);
+  outline-offset: 2px;
+}
+
+.route-check input:disabled {
+  cursor: default;
+}
+
+.route-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.route-title {
+  overflow-wrap: anywhere;
+}
+
+.is-done .route-title {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--faint);
+}
+
+.route-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--faint);
+  font-size: 0.8125rem;
+}
+
+.route-auto {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.route-why {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.route-go {
+  gap: 4px;
+}
+
+.route-slots {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.route-slots svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.route-notes {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.route-notes b {
+  color: var(--white);
+}
+
+.route-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.route-actions .btn {
+  gap: 6px;
+}
+
+.route-phases {
+  display: grid;
+  gap: 18px;
+}
+
+.route-phase {
+  display: grid;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.route-phase header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.route-phase h4 {
+  font-size: 1rem;
+  color: var(--white);
+}

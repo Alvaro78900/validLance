@@ -99,6 +99,21 @@ const MODELS = Object.fromEntries(
 );
 // Perfil de Astro (LV.route.OPTS): las opciones de cada pregunta.
 const PROFILE_OPTIONS = table('const l={occ:[{id:"est"');
+// Trámites de Lanza: la ruta de trámites según la forma jurídica, los extras y el modelo.
+const LANZA_STEPS = table('K=[{id:"idea",g:0').map((s) => ({
+  id: s.id,
+  group: s.g,
+  title: s.t,
+  detail: s.d ?? '',
+  days: s.n,
+  cost: s.cost ?? 0,
+  monthly: s.mo ?? 0,
+  after: s.a ?? [],
+  forms: s.f ?? null,
+  extra: s.c ?? null,
+  models: s.m ?? null,
+  last: !!s.last,
+}));
 
 const json = (v) => JSON.stringify(v);
 const body = `// Generado por scripts/clasica/extraer-datos.mjs a partir de app.js (versión clásica).
@@ -109,6 +124,7 @@ import type {
   ClassicProfileOptions,
   ClassicSector,
   ClassicSectorRule,
+  LanzaStep,
 } from './classic.types';
 
 export const MODEL_RULES: Readonly<Record<string, readonly (readonly [number, string])[]>> = ${json(MODEL_RULES)};
@@ -120,6 +136,7 @@ export const SECTORS: readonly ClassicSector[] = ${json(SECTORS)};
 export const NICHES: readonly ClassicNiche[] = ${json(NICHES)};
 export const MODELS: Readonly<Record<string, ClassicModel>> = ${json(MODELS)};
 export const PROFILE_OPTIONS: ClassicProfileOptions = ${json(PROFILE_OPTIONS)};
+export const LANZA_STEPS: readonly LanzaStep[] = ${json(LANZA_STEPS)};
 `;
 const config = (await prettier.resolveConfig(OUT)) ?? {};
 writeFileSync(OUT, await prettier.format(body, { ...config, filepath: OUT }));

@@ -44,10 +44,19 @@ export async function saveBackup(
   db: Database,
   snapshot: LegacySnapshot,
   reason: BackupReason,
+  options: {
+    /** Cambios pequeños (marcar un paso): si hay una copia de hace menos de esto, no se hace otra. */
+    readonly reuseRecentMs?: number;
+  } = {},
 ): Promise<LegacyMeta> {
   const print = fingerprint(snapshot);
   const last = (await listLegacyBackups(db)).at(-1);
-  if (reason === 'first-import' || last?.fingerprint !== print) {
+  // Así, marcar muchos pasos seguidos no echa de la lista (solo caben 10) las copias más antiguas.
+  const recent =
+    options.reuseRecentMs !== undefined &&
+    last !== undefined &&
+    Date.parse(snapshot.takenAt) - Date.parse(last.takenAt) < options.reuseRecentMs;
+  if (reason === 'first-import' || (last?.fingerprint !== print && !recent)) {
     await addLegacyBackup(db, { ...snapshot, fingerprint: print, reason });
   }
   let meta = (await readKv(db, 'legacyMeta')) ?? null;

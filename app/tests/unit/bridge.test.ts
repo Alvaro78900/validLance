@@ -40,7 +40,12 @@ describe('escribir y deshacer en la clásica', () => {
 
 describe('lo que la nueva lee de la clásica', () => {
   it('sin datos: sin panel, sin errores', () => {
-    expect(readClassicView(new FakeStorage())).toEqual({ panel: null, broken: false, astroWelcomed: false });
+    expect(readClassicView(new FakeStorage())).toEqual({
+      panel: null,
+      broken: false,
+      astroWelcomed: false,
+      agentIdea: false,
+    });
   });
 
   it('con datos: el panel y si Astro ya dio la bienvenida', () => {
@@ -52,7 +57,7 @@ describe('lo que la nueva lee de la clásica', () => {
 
   it('datos dañados: se marca y no rompe nada', () => {
     const view = readClassicView(new FakeStorage({ lv_panel_v1: '{roto', lv_agent_v1: 'tampoco' }));
-    expect(view).toEqual({ panel: null, broken: true, astroWelcomed: false });
+    expect(view).toEqual({ panel: null, broken: true, astroWelcomed: false, agentIdea: false });
   });
 });
 

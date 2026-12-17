@@ -25,7 +25,7 @@ import { saveBackup } from '../storage/repo';
 import { reportError } from './errors';
 import { showToast, type ToastAction } from './toasts';
 
-const EMPTY_VIEW: ClassicView = { panel: null, broken: false, astroWelcomed: false };
+const EMPTY_VIEW: ClassicView = { panel: null, broken: false, astroWelcomed: false, agentIdea: false };
 
 export const classic = signal<ClassicView>(EMPTY_VIEW);
 /** Lo básico de tu proyecto (nombre, frase, modelo…), sacado de los datos compartidos. */
@@ -96,14 +96,23 @@ const NO_BACKUP =
  * Copia de seguridad + escritura. No enseña avisos: devuelve qué pasó para que quien llama decida.
  * Si falla algo inesperado, lanza el error (y no se ha escrito nada a medias).
  */
-export function commitClassic(build: ClassicBuild): Promise<CommitResult> {
+export function commitClassic(
+  build: ClassicBuild,
+  options: { readonly small?: boolean } = {},
+): Promise<CommitResult> {
   return inQueue(async () => {
     const store = storage();
     const snapshot = collectLegacy(store);
     if (build(parsePanel(snapshot.entries[PANEL_KEY] ?? null)) === null)
       return { ok: false, message: BROKEN };
-    if (database !== null) await saveBackup(database, snapshot, 'before-write');
-    else if (legacyKeyCount(snapshot) > 0) return { ok: false, message: NO_BACKUP };
+    if (database !== null) {
+      await saveBackup(
+        database,
+        snapshot,
+        'before-write',
+        options.small ? { reuseRecentMs: SMALL_CHANGE_MS } : {},
+      );
+    } else if (legacyKeyCount(snapshot) > 0) return { ok: false, message: NO_BACKUP };
     // Se vuelve a leer justo antes de escribir: si otra pestaña cambió algo mientras se hacía la copia,
     // se construye encima de eso y no se pierde.
     const values = build(parsePanel(store.getItem(PANEL_KEY)));
@@ -114,6 +123,9 @@ export function commitClassic(build: ClassicBuild): Promise<CommitResult> {
     return { ok: true, change };
   });
 }
+
+/** Cambios pequeños: vale una copia de hace menos de 10 minutos. */
+const SMALL_CHANGE_MS = 10 * 60 * 1000;
 
 const OTHER_TAB_NOTE =
   ' Ojo: tienes la versión clásica abierta en otra pestaña; recárgala para que no pise este cambio.';
@@ -163,15 +175,21 @@ export function undoClassic(change: ClassicChange): Promise<UndoResult> {
  */
 export async function writeClassic(
   build: ClassicBuild,
-  texts: { readonly done: string; readonly where: string },
+  texts: {
+    /** Aviso con «Deshacer»; vacío = sin aviso (como desmarcar un paso en la clásica). */
+    readonly done: string;
+    readonly where: string;
+    /** Cambio pequeño y frecuente (marcar un paso): no hace falta una copia nueva cada vez. */
+    readonly small?: boolean;
+  },
 ): Promise<boolean> {
   try {
-    const result = await commitClassic(build);
+    const result = await commitClassic(build, { small: texts.small ?? false });
     if (!result.ok) {
       showToast(result.message, { tone: 'error' });
       return false;
     }
-    showToast(withOtherTabNote(texts.done), { action: undoAction(result.change) });
+    if (texts.done) showToast(withOtherTabNote(texts.done), { action: undoAction(result.change) });
     return true;
   } catch (error) {
     reportError(error, texts.where);

@@ -66,15 +66,19 @@ export interface ClassicView {
   readonly broken: boolean;
   /** Astro ya te dio la bienvenida en la clásica (`lv_agent_v1.wel`). */
   readonly astroWelcomed: boolean;
+  /** Le contaste tu idea a Astro en el chat de la clásica (`lv_agent_v1.idea`). */
+  readonly agentIdea: boolean;
 }
 
 export function readClassicView(storage: StorageLike): ClassicView {
   const raw = storage.getItem(PANEL_KEY);
   const parsed = parsePanel(raw);
   let astroWelcomed = false;
+  let agentIdea = false;
   try {
     const agent: unknown = JSON.parse(storage.getItem('lv_agent_v1') ?? '{}');
     astroWelcomed = isRecord(agent) && Boolean(agent['wel']);
+    agentIdea = isRecord(agent) && typeof agent['idea'] === 'string' && agent['idea'].trim() !== '';
   } catch {
     astroWelcomed = false;
   }
@@ -82,6 +86,7 @@ export function readClassicView(storage: StorageLike): ClassicView {
     panel: parsed.ok && raw !== null ? parsed.panel : null,
     broken: !parsed.ok,
     astroWelcomed,
+    agentIdea,
   };
 }
 

@@ -55,6 +55,23 @@ describe('copias antes de escribir', () => {
     db.close();
   });
 
+  it('en cambios pequeños (marcar pasos) reutiliza una copia de hace menos de 10 minutos', async () => {
+    const db = await openDatabase(freshDbName());
+    const storage = new FakeStorage({ lv_panel_v1: PANEL_V5 });
+    await loadState(db, storage);
+    const at = (time: string) => new Date(`2026-12-17T${time}:00Z`);
+    const small = { reuseRecentMs: 10 * 60 * 1000 };
+    storage.setItem('lv_panel_v1', '{"ver":5,"a":1}');
+    await saveBackup(db, collectLegacy(storage, at('10:00')), 'before-write');
+    storage.setItem('lv_panel_v1', '{"ver":5,"a":2}');
+    await saveBackup(db, collectLegacy(storage, at('10:05')), 'before-write', small);
+    expect(await listLegacyBackups(db)).toHaveLength(2);
+    storage.setItem('lv_panel_v1', '{"ver":5,"a":3}');
+    await saveBackup(db, collectLegacy(storage, at('10:20')), 'before-write', small);
+    expect(await listLegacyBackups(db)).toHaveLength(3);
+    db.close();
+  });
+
   it('apunta la fecha de la primera copia aunque no hubiera datos al abrir', async () => {
     const db = await openDatabase(freshDbName());
     await loadState(db, new FakeStorage());

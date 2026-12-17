@@ -65,3 +65,26 @@ export interface ClassicProfileOptions {
   readonly when: readonly ClassicOption[];
   readonly cap: readonly ClassicOption[];
 }
+
+/** Un trámite de la ruta de Lanza. */
+export interface LanzaStep {
+  readonly id: string;
+  /** Grupo: 0 antes de empezar, 1 forma jurídica, 2 operación, 3 si contratas, 4 local, 5 UE, 6 lanzamiento. */
+  readonly group: number;
+  readonly title: string;
+  readonly detail: string;
+  /** Días que suele tardar. */
+  readonly days: number;
+  readonly cost: number;
+  readonly monthly: number;
+  /** Trámites que tienen que estar antes. */
+  readonly after: readonly string[];
+  /** Solo para estas formas jurídicas (autonomo, cb, sl); `null` = para todas. */
+  readonly forms: readonly string[] | null;
+  /** Solo si marcaste este extra (emp, loc, eu). */
+  readonly extra: string | null;
+  /** Solo para estos modelos de negocio. */
+  readonly models: readonly string[] | null;
+  /** Va al final, cuando acaba todo lo demás. */
+  readonly last: boolean;
+}
