@@ -109,21 +109,21 @@ function Funnel({ market }: { readonly market: Flow['market'] }) {
   ];
   if (market.clients > 0) rows.push(['som', 'SOM', market.som]);
   return (
-    <ul
+    <div
       class="cp-funnel"
       role="img"
       aria-label={`Embudo en escala logarítmica: mercado total ${formatMoney(market.tamV)}, atendible ${formatMoney(market.sam)}, captable ${market.clients > 0 ? formatMoney(market.som) : 'sin presupuesto, no calculado'}`}
     >
       {rows.map(([k, l, v]) => (
-        <li key={k} class={`cp-f-${k}`}>
+        <div key={k} class={`cp-f-${k}`}>
           <span>{l}</span>
           <span class="cp-f-tr">
             <i style={{ width: `${width(v).toFixed(0)}%` }} />
           </span>
           <b>{formatMoney(v)}</b>
-        </li>
+        </div>
       ))}
-    </ul>
+    </div>
   );
 }
 

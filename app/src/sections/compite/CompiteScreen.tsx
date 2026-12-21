@@ -49,6 +49,11 @@ const budgetText = (panel: PanelObject): string => {
   const value = recordAt(recordAt(recordAt(panel, 'compite'), 'brief'), 'adj')['budget'];
   return typeof value === 'number' || typeof value === 'string' ? String(value) : '';
 };
+/** Presupuesto y nombre tal como están guardados (las dos casillas que se guardan con retraso). */
+const fieldsOf = (panel: PanelObject) => ({
+  budget: budgetText(panel),
+  name: textAt(recordAt(panel, 'idea'), 'name'),
+});
 const flags = (value: unknown): Record<string, boolean> =>
   value && typeof value === 'object' ? (value as Record<string, boolean>) : {};
 
@@ -82,6 +87,11 @@ function useDelayedSave<T>(save: (value: T) => Promise<boolean>) {
       timer.current = window.setTimeout(() => void flush(), SAVE_DELAY_MS);
     },
     flush,
+    /** Olvida lo pendiente sin guardarlo («Descartar cambios»). */
+    cancel() {
+      window.clearTimeout(timer.current);
+      pending.current = null;
+    },
   };
 }
 
@@ -92,12 +102,9 @@ export function CompiteScreen() {
   const stored = briefText(panel);
 
   const [draft, setDraft] = useState(stored);
-  const [fields, setFields] = useState(() => ({
-    budget: budgetText(full),
-    name: textAt(recordAt(full, 'idea'), 'name'),
-  }));
+  const [fields, setFields] = useState(() => fieldsOf(full));
   const [editing, setEditing] = useState(false);
-  const [focusText, setFocusText] = useState(false);
+  const [focusText, setFocusText] = useState(0);
   const [running, setRunning] = useState<Running | null>(null);
   const [error, setError] = useState('');
   const [adjOpen, setAdjOpen] = useState(false);
@@ -115,10 +122,7 @@ export function CompiteScreen() {
     }
   }, [stored]);
   useEffect(() => {
-    setFields({
-      budget: budgetText(full),
-      name: textAt(recordAt(full, 'idea'), 'name'),
-    });
+    setFields(fieldsOf(full));
     // Solo cuando cambian de verdad en tus datos.
   }, [panel]);
 
@@ -145,7 +149,7 @@ export function CompiteScreen() {
     if (draft.trim().length < 12) {
       setError(TOO_SHORT);
       setEditing(true);
-      setFocusText((v) => !v);
+      setFocusText((n) => n + 1);
       return;
     }
     setError('');
@@ -174,7 +178,7 @@ export function CompiteScreen() {
         setEditing(false);
         setAdjOpen(false);
         requestAnimationFrame(() => {
-          summaryHeading.current?.scrollIntoView({
+          summaryHeading.current?.closest('section')?.scrollIntoView({
             block: 'start',
             behavior: reducedMotion() ? 'auto' : 'smooth',
           });
@@ -192,7 +196,7 @@ export function CompiteScreen() {
     const next = appendStem(draft, key);
     setDraft(next);
     textSave.schedule(next);
-    setFocusText((v) => !v);
+    setFocusText((n) => n + 1);
   }
 
   function changeAdjust(change: BriefAdjust) {
@@ -270,8 +274,16 @@ export function CompiteScreen() {
           onAdd={addStem}
           onRun={runAnalysis}
           onDiscard={() => {
-            void textSave.flush();
+            // Lo escrito sin guardar se olvida; los datos vuelven a los del último análisis.
+            textSave.cancel();
+            fieldSave.cancel();
             void discardEdit().then(() => {
+              const restored = classic.value.panel;
+              const text = briefText(restored);
+              lastStored.current = text;
+              setDraft(text);
+              setFields(fieldsOf(effectivePanel(restored)));
+              setError('');
               setEditing(false);
             });
           }}
@@ -282,7 +294,7 @@ export function CompiteScreen() {
           stale={stale}
           onEdit={() => {
             setEditing(true);
-            setFocusText((v) => !v);
+            setFocusText((n) => n + 1);
           }}
           onRun={runAnalysis}
         />

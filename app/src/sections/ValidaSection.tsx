@@ -1,6 +1,16 @@
+import { route } from '../app/navigation';
 import { ClassicLink, ComingSoonNote } from '../ui/ClassicLink';
+import { Icon } from '../ui/Icon';
+import { LazyView, once } from '../ui/LazyView';
+import { SectionLink } from '../ui/SectionLink';
+
+/** Compite se descarga aparte, solo al abrirlo. */
+export const loadCompite = once(() => import('./compite/CompiteScreen').then((m) => m.CompiteScreen));
 
 export function ValidaSection() {
+  const current = route.value;
+  if (current.kind === 'tab' && current.sub === 'compite')
+    return <LazyView load={loadCompite} label="Compite" />;
   return (
     <div class="section-inner">
       <header class="section-head">
@@ -10,12 +20,20 @@ export function ValidaSection() {
         </p>
       </header>
       <ul class="rows">
-        <ClassicLink
-          section="compite"
-          icon="people"
-          title="Competencia"
-          description="Quién hace ya algo parecido, sus precios y tu hueco."
-        />
+        <li>
+          <SectionLink section="compite" class="row-link">
+            <span class="row-icon">
+              <Icon name="people" />
+            </span>
+            <span class="row-text">
+              <span class="row-title">Competencia</span>
+              <span class="row-desc">Quién hace ya algo parecido, sus precios y tu hueco.</span>
+            </span>
+            <span class="row-end">
+              <Icon name="chevron" size={18} />
+            </span>
+          </SectionLink>
+        </li>
         <ClassicLink
           section="valida"
           icon="valida"
@@ -30,7 +48,7 @@ export function ValidaSection() {
         />
       </ul>
       <ComingSoonNote>
-        Mientras tanto, cada paso se abre en la versión clásica con tus mismos datos.
+        Competencia ya está aquí. El resto se abre de momento en la versión clásica con tus mismos datos.
       </ComingSoonNote>
     </div>
   );

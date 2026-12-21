@@ -484,12 +484,10 @@
 .cp-funnel {
   display: grid;
   gap: 6px;
-  padding: 0;
-  list-style: none;
   font-size: 0.75rem;
 }
 
-.cp-funnel li {
+.cp-funnel > div {
   display: grid;
   grid-template-columns: 34px 1fr auto;
   align-items: center;

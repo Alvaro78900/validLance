@@ -170,7 +170,7 @@ test('accesibilidad: la ruta completa y las preguntas, sin fallos de axe', async
   await check('pregunta de situación');
 });
 
-test('centro de control: lo que recomienda Astro y los 6 apartados, que abren la clásica', async ({
+test('centro de control: lo que recomienda Astro y los 6 apartados (Compite ya aquí, el resto en la clásica)', async ({
   page,
 }) => {
   await openWithClassicData(page);
@@ -183,7 +183,7 @@ test('centro de control: lo que recomienda Astro y los 6 apartados, que abren la
   await expect(cards.getByRole('link')).toHaveCount(6);
   await expect(
     page.getByRole('link', { name: /Análisis de competencia.*Listo para analizar.*Recomendado/ }),
-  ).toHaveAttribute('href', /\/#compite$/);
+  ).toHaveAttribute('href', /#\/valida\/compite$/);
   await expect(page.getByRole('link', { name: /Panel y decisión Go \/ No-Go.*\d+ %/ })).toHaveAttribute(
     'href',
     /\/#panel$/,
@@ -200,4 +200,10 @@ test('centro de control: lo que recomienda Astro y los 6 apartados, que abren la
   await expect(astro.getByText('Tu siguiente paso')).toBeVisible();
   await expect(astro.getByText('Estrategia de precios y target')).toBeVisible();
   await expect(page.getByRole('link', { name: /Análisis de competencia.*Informe listo/ })).toBeVisible();
+
+  // Compite ya está en la versión nueva: se abre aquí mismo, con el análisis guardado a la vista.
+  await page.getByRole('link', { name: /Análisis de competencia/ }).click();
+  await expect(page).toHaveURL(/#\/valida\/compite$/);
+  await expect(page.getByRole('region', { name: 'La idea que analizaste' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Puntuación de viabilidad: \d+ sobre 100/ })).toBeVisible();
 });

@@ -4,11 +4,13 @@
 // guardan tal cual (son solo datos; el script comprueba que no hay código dentro).
 //
 // Uso (desde app/), con la clásica servida: `python3 -m http.server 8765` en la raíz del repositorio y
-// `node scripts/clasica/extraer-estrategia.mjs [url]`. Escribe src/data/estrategia.generated.ts.
+// `node scripts/clasica/extraer-estrategia.mjs [url]`. Escribe src/data/estrategia.generated.ts y su
+// versión ligera para Compite, src/data/estrategia-lite.generated.ts.
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import * as prettier from 'prettier';
+import { writeLite } from './estrategia-ligera.mjs';
 
 const PAGE = process.argv[2] ?? 'http://127.0.0.1:8765/';
 const OUT = fileURLToPath(new URL('../../src/data/estrategia.generated.ts', import.meta.url));
@@ -37,6 +39,7 @@ export const EST_DATA: EstrategiaData = ${JSON.stringify(data.EST)};
 `;
 const config = (await prettier.resolveConfig(OUT)) ?? {};
 writeFileSync(OUT, await prettier.format(body, { ...config, filepath: OUT }));
+await writeLite(data.EST);
 console.log(
   `Escrito ${OUT}: ${String(data.EST.MODELS.length)} modelos, ${String(Object.keys(data.EST.STRUCTS).length)} estructuras, ${String(Object.keys(data.EST.PRESETS).length)} plantillas`,
 );

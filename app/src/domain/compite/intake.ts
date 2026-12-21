@@ -4,7 +4,7 @@
  * y nombre), el nivel de detalle, la estructura de precio y la plantilla de oficio, y la «semilla» con la
  * que la clásica prepara Estrategia.
  */
-import { EST_DATA } from '../../data/estrategia.generated';
+import { EST_LITE } from '../../data/estrategia-lite.generated';
 import type { EstModel } from '../../data/estrategia.types';
 import { scoreModels, type ModelScore } from '../idea/businessModel';
 import { audienceOf, moneyOf, needOf, scopeOf } from '../idea/details';
@@ -121,9 +121,9 @@ export function businessTypeOf(model: string, struct: string): string {
   return SUBSCRIPTION.has(struct) ? 'suscripcion' : (MODEL_TYPE[model] ?? '');
 }
 
-export const modelById = (id: string): EstModel | null => EST_DATA.MODELS.find((m) => m.id === id) ?? null;
+export const modelById = (id: string): EstModel | null => EST_LITE.MODELS.find((m) => m.id === id) ?? null;
 
-export const structName = (id: string): string => EST_DATA.STRUCTS[id]?.n ?? '';
+export const structName = (id: string): string => EST_LITE.STRUCTS[id]?.n ?? '';
 
 /** La primera estructura cuyo patrón aparece en el texto; si ninguna, la de por defecto del modelo. */
 export function pickStruct(model: string, folded: string): string {
@@ -134,7 +134,7 @@ export function pickStruct(model: string, folded: string): string {
 
 /** La plantilla de oficio del modelo y estructura con más palabras en común con el texto (si hay alguna). */
 export function pickPreset(model: string, struct: string, folded: string): string | null {
-  const presets = EST_DATA.PRESETS;
+  const presets = EST_LITE.PRESETS;
   const ids = Object.keys(presets).filter((id) => presets[id]?.m === model && presets[id].st === struct);
   if (!ids.length) return null;
   let best = ids[0] ?? null;

@@ -4,7 +4,7 @@
  */
 import { useEffect, useId, useRef } from 'preact/hooks';
 import { SECTORS } from '../../data/classic.generated';
-import { EST_DATA } from '../../data/estrategia.generated';
+import { EST_LITE } from '../../data/estrategia-lite.generated';
 import type { BriefAdjust, RanBrief } from '../../domain/compite/brief';
 import type { BriefReading, StemKey } from '../../domain/compite/intake';
 import { formatNumber } from '../../domain/compite/market';
@@ -230,9 +230,9 @@ function Adjust({
   const id = useId();
   const now = (text: string) => (reading.empty ? '' : `Ahora: ${text}`);
   const structs = engine
-    ? (EST_DATA.MODELS.find((m) => m.id === engine)?.st ?? []).map((st) => ({
+    ? (EST_LITE.MODELS.find((m) => m.id === engine)?.st ?? []).map((st) => ({
         id: st,
-        n: EST_DATA.STRUCTS[st]?.n ?? st,
+        n: EST_LITE.STRUCTS[st]?.n ?? st,
       }))
     : [];
   const value = (event: Event) => (event.currentTarget as HTMLInputElement | HTMLSelectElement).value;
@@ -316,7 +316,7 @@ function Adjust({
               }}
             >
               <option value="auto">Detectar automáticamente</option>
-              {EST_DATA.MODELS.map((m) => (
+              {EST_LITE.MODELS.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.n}
                 </option>
@@ -397,8 +397,8 @@ interface EditProps {
   readonly onAdd: (key: StemKey) => void;
   readonly onRun: () => void;
   readonly onDiscard: () => void;
-  /** Se pide el foco al abrir la ficha para editar. */
-  readonly focus: boolean;
+  /** Cada vez que cambia este número (y no es 0), el cursor va a la caja de texto. */
+  readonly focus: number;
 }
 
 export function BriefEdit(props: EditProps) {
@@ -510,7 +510,7 @@ interface RecapProps {
 export function BriefRecap({ ran, stale, onEdit, onRun }: RecapProps) {
   const det = ran.det as Parameters<typeof understoodItems>[0] | undefined;
   return (
-    <section class="card cp-recap" aria-label="Tu idea">
+    <section class="card cp-recap" aria-label="La idea que analizaste">
       <div class="cp-recap-row">
         <div class="cp-recap-text">
           <p class="cp-recap-name">{ran.name}</p>

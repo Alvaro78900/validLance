@@ -40,3 +40,10 @@ export interface EstrategiaData {
   readonly STRUCTS: Readonly<Record<string, EstStruct>>;
   readonly PRESETS: Readonly<Record<string, EstPreset>>;
 }
+
+/** Lo justo de Estrategia para que Compite lea la idea (ver estrategia-lite.generated.ts). */
+export interface EstrategiaLite {
+  readonly MODELS: readonly EstModel[];
+  readonly STRUCTS: Readonly<Record<string, EstStruct>>;
+  readonly PRESETS: Readonly<Record<string, EstPreset>>;
+}

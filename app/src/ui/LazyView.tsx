@@ -1,0 +1,67 @@
+import type { ComponentType } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import { reportError } from '../state/errors';
+import { Skeleton } from './Skeleton';
+
+interface LazyViewProps {
+  /** Descarga la pantalla (guarda tú la promesa para no pedirla dos veces). */
+  readonly load: () => Promise<ComponentType>;
+  /** Qué se carga, para el texto de espera y el registro de errores («Compite»). */
+  readonly label: string;
+}
+
+/** Muestra una pantalla que se descarga aparte: esqueleto mientras llega y «Reintentar» si falla. */
+export function LazyView({ load, label }: LazyViewProps) {
+  const [View, setView] = useState<ComponentType | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    load()
+      .then((loaded) => {
+        if (alive) setView(() => loaded);
+      })
+      .catch((error: unknown) => {
+        reportError(error, `cargar ${label}`, { notify: false });
+        if (alive) setFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [attempt, load, label]);
+  if (View) return <View />;
+  if (failed) {
+    return (
+      <div class="section-inner">
+        <p class="note">No he podido cargar {label}. ¿Tienes conexión?</p>
+        <button
+          type="button"
+          class="btn"
+          onClick={() => {
+            setFailed(false);
+            setAttempt((n) => n + 1);
+          }}
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div class="section-inner">
+      <Skeleton lines={5} label={`Cargando ${label}…`} />
+    </div>
+  );
+}
+
+/** Guarda la descarga de un módulo; si falla, la olvida para poder reintentar. */
+export function once(importer: () => Promise<ComponentType>): () => Promise<ComponentType> {
+  let pending: Promise<ComponentType> | null = null;
+  return () => {
+    pending ??= importer();
+    pending.catch(() => {
+      pending = null;
+    });
+    return pending;
+  };
+}
