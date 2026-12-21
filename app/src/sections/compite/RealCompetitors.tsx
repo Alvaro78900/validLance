@@ -10,7 +10,7 @@ import { Icon } from '../../ui/Icon';
 import { Provenance, datumTip } from './Summary';
 import { datumText } from '../../domain/compite/report';
 
-function ExternalLink({
+export function ExternalLink({
   href,
   children,
   title,
@@ -82,10 +82,7 @@ export function RealCompetitors({ niche, ran, hits }: RealProps) {
     </div>
   );
   return (
-    <section class="card cp-real" aria-labelledby="cp-real-t">
-      <h2 id="cp-real-t" class="card-title">
-        <Icon name="people" size={20} /> Competidores reales
-      </h2>
+    <div class="cp-real">
       {niche ? (
         <>
           <p class="muted">
@@ -141,30 +138,14 @@ export function RealCompetitors({ niche, ran, hits }: RealProps) {
         </p>
       )}
       {more}
-    </section>
+    </div>
   );
 }
 
 /** De dónde sale cada cifra: fuentes publicadas y supuestos que usamos. */
-export function Sources({
-  flow,
-  open,
-  onToggle,
-}: {
-  readonly flow: Flow;
-  readonly open: boolean;
-  readonly onToggle: (open: boolean) => void;
-}) {
+export function Sources({ flow }: { readonly flow: Flow }) {
   return (
-    <details
-      class="card cp-sources"
-      id="cp-sources"
-      open={open}
-      onToggle={(event) => {
-        onToggle(event.currentTarget.open);
-      }}
-    >
-      <summary class="card-title">De dónde sale cada cifra</summary>
+    <div class="cp-sources">
       <div class="cp-src-grid">
         <div>
           <p class="cp-sub-t">Fuentes publicadas que hemos consultado</p>
@@ -201,7 +182,7 @@ export function Sources({
         nosotros con el método indicado. Si una cifra es crítica para decidir, contrástala en la fuente. Datos
         revisados en {MKT.corte}.
       </p>
-    </details>
+    </div>
   );
 }
 

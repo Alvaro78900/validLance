@@ -9,6 +9,8 @@ import {
   withAdjust,
   withAnalysis,
   withAutoAdjust,
+  withMarketAdjust,
+  marketAdjust,
   withBriefText,
   withCancelEdit,
 } from '../../src/domain/compite/brief';
@@ -76,5 +78,16 @@ describe('Ficha de Compite: cambios sueltos', () => {
     expect(appendStem('', 'chan')).toBe('Llegaría a mis primeros clientes por ');
     expect(pitchOf('Hola. Adiós')).toBe('Hola.');
     expect(pitchOf('a '.repeat(100)).length).toBeLessThanOrEqual(140);
+  });
+});
+
+describe('Ficha de Compite: deslizadores del mercado', () => {
+  it('guardan el % en compite.mkt sin tocar lo demás, y null vuelve al calculado', () => {
+    const base = { compite: { ran: { text: 'x' }, mkt: { geo: 20 } }, idea: { name: 'A' } };
+    const moved = withMarketAdjust(base, { seg: 12 });
+    expect(moved['compite']).toEqual({ ran: { text: 'x' }, mkt: { geo: 20, seg: 12 } });
+    expect(moved['idea']).toEqual({ name: 'A' });
+    expect(marketAdjust(moved)).toEqual({ geo: 20, seg: 12 });
+    expect(marketAdjust(withMarketAdjust(moved, { geo: null, seg: null }))).toEqual({ geo: null, seg: null });
   });
 });

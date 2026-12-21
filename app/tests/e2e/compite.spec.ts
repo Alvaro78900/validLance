@@ -96,6 +96,53 @@ test('Compite: al editar la idea, el informe avisa de que se ha quedado viejo', 
   await expect(page.getByRole('button', { name: 'Actualizar análisis' })).toBeVisible();
 });
 
+test('Compite: detalle por áreas, deslizadores del mercado y fuentes', async ({ page }) => {
+  await openCompite(page);
+  await page.getByRole('textbox', { name: 'Describe tu idea de negocio' }).fill(IDEA);
+  await page.getByRole('button', { name: 'Analizar mi idea' }).click();
+  await expect(page.getByRole('img', { name: /Puntuación de viabilidad/ })).toBeVisible({ timeout: 10_000 });
+
+  // Como en la clásica, al analizar solo está abierta «Competidores reales».
+  const real = page.getByRole('button', { name: /Competidores reales/ });
+  const market = page.getByRole('button', { name: /Mercado real en España/ });
+  await expect(real).toHaveAttribute('aria-expanded', 'true');
+  await expect(market).toHaveAttribute('aria-expanded', 'false');
+
+  // Abrir una cierra las demás.
+  await market.click();
+  await expect(market).toHaveAttribute('aria-expanded', 'true');
+  await expect(real).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('list', { name: /Embudo de mercado/ })).toBeVisible();
+
+  // Mover el alcance geográfico se guarda en tus datos (compite.mkt), como en la clásica.
+  await page.getByRole('slider', { name: /Alcance geográfico/ }).fill('50');
+  await expect(page.getByRole('slider', { name: /Alcance geográfico/ })).toHaveAttribute(
+    'aria-valuetext',
+    '50 % de España',
+  );
+  await expect
+    .poll(async () => ((await panelOf(page))['compite'] as { mkt?: { geo?: number } }).mkt?.geo)
+    .toBe(50);
+  await page.getByRole('button', { name: 'Volver a los valores calculados' }).click();
+  await expect(page.getByText('Valores calculados restaurados')).toBeVisible();
+  await expect
+    .poll(async () => ((await panelOf(page))['compite'] as { mkt?: { geo?: unknown } }).mkt?.geo)
+    .toBeNull();
+
+  // «Abrir todo» y el enlace a las fuentes desde el resumen.
+  await page.getByRole('button', { name: 'Abrir todo' }).click();
+  await expect(page.getByRole('button', { name: 'Plegar todo' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Plegar todo' }).click();
+  await page.getByRole('button', { name: /Ver de dónde sale cada cifra/ }).click();
+  const src = page.getByRole('button', { name: /De dónde salen los datos/ });
+  await expect(src).toHaveAttribute('aria-expanded', 'true');
+  await expect(src).toBeFocused();
+  await expect(page.getByText('Fuentes publicadas que hemos consultado')).toBeVisible();
+
+  const axe = await new AxeBuilder({ page }).include('main').analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+});
+
 test('Compite: «Atrás» vuelve a Valida', async ({ page }) => {
   await openCompite(page);
   await page.getByRole('button', { name: /Atrás|Volver/ }).click();

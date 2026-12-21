@@ -14,7 +14,9 @@ import {
   isStale,
   modelEngine,
   ranBrief,
-  ranFlow,
+  marketAdjust,
+  ranAnalysis,
+  userRivals,
   readBrief,
   runSteps,
   withAdjust,
@@ -22,7 +24,7 @@ import {
   type BriefAdjust,
 } from '../../domain/compite/brief';
 import type { StemKey } from '../../domain/compite/intake';
-import { buildFlow } from '../../domain/compite/market';
+import { buildFlow, type MarketAdjust } from '../../domain/compite/market';
 import { nicheForRan } from '../../domain/compite/niches';
 import { reportFileName, reportText, type SavedReading } from '../../domain/compite/report';
 import { pickableFrom } from '../../domain/idea/businessModel';
@@ -30,12 +32,29 @@ import { activeModel, modelBarLabel } from '../../domain/project/model';
 import { readProjectIdea } from '../../domain/project/reading';
 import { copyText, downloadText } from '../../lib/download';
 import { classic } from '../../state/classic';
-import { discardEdit, resetAdjust, saveAdjust, saveAnalysis, saveBriefText } from '../../state/compite';
+import {
+  discardEdit,
+  resetAdjust,
+  resetMarket,
+  saveAdjust,
+  saveAnalysis,
+  saveBriefText,
+  saveMarket,
+} from '../../state/compite';
 import { reportError } from '../../state/errors';
 import { showToast } from '../../state/toasts';
 import { ModelSheet } from '../proyecto/ModelSheet';
 import { BriefEdit, BriefRecap } from './BriefCard';
-import { RealCompetitors, SimulationNote, Sources } from './RealCompetitors';
+import {
+  DEFAULT_OPEN,
+  DetailCards,
+  allOpen,
+  CARD_IDS,
+  toggleCard,
+  type CardId,
+  type OpenCards,
+} from './DetailCards';
+import { SimulationNote } from './RealCompetitors';
 import { RunProgress } from './RunProgress';
 import { Summary } from './Summary';
 import './compite.css';
@@ -108,10 +127,17 @@ export function CompiteScreen() {
   const [running, setRunning] = useState<Running | null>(null);
   const [error, setError] = useState('');
   const [adjOpen, setAdjOpen] = useState(false);
-  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [openCards, setOpenCards] = useState<OpenCards>(DEFAULT_OPEN);
+  /** Lo que marcan los deslizadores del mercado mientras se guarda (para verlo al momento). */
+  const [mktDraft, setMktDraft] = useState<MarketAdjust | null>(null);
   const [modelOpen, setModelOpen] = useState(false);
   const textSave = useDelayedSave(saveBriefText);
   const fieldSave = useDelayedSave((change: BriefAdjust) => saveAdjust(change));
+  const marketSave = useDelayedSave((change: MarketAdjust) =>
+    saveMarket(change).finally(() => {
+      setMktDraft(null);
+    }),
+  );
   const lastStored = useRef(stored);
 
   // Si tu idea cambia fuera de aquí (la clásica, otra pestaña, «Deshacer»), se ve al momento.
@@ -133,7 +159,11 @@ export function CompiteScreen() {
   );
   const reading = useMemo(() => readBrief(live), [live]);
   const stale = ran ? isStale(live) : false;
-  const flow = useMemo(() => (ran ? ranFlow(panel) : null), [panel, ran]);
+  const flow = useMemo(
+    () =>
+      ran ? buildFlow(ranAnalysis(ran), { ...marketAdjust(panel), ...mktDraft }, userRivals(panel)) : null,
+    [panel, ran, mktDraft],
+  );
   const engine = modelEngine(full);
   const model = activeModel(panel);
   const compite = recordAt(full, 'compite');
@@ -177,6 +207,7 @@ export function CompiteScreen() {
       if (ok) {
         setEditing(false);
         setAdjOpen(false);
+        setOpenCards(DEFAULT_OPEN);
         requestAnimationFrame(() => {
           summaryHeading.current?.closest('section')?.scrollIntoView({
             block: 'start',
@@ -190,6 +221,20 @@ export function CompiteScreen() {
     } finally {
       setRunning(null);
     }
+  }
+
+  /** Lleva a una tarjeta del detalle, abriéndola (`Aa()` de la clásica). */
+  function scrollToCard(id: CardId, focus: boolean) {
+    requestAnimationFrame(() => {
+      const card = document.getElementById(`cp-fc-${id}`);
+      card?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+      if (focus) card?.querySelector<HTMLElement>('.cp-fc-h')?.focus({ preventScroll: true });
+    });
+  }
+
+  function openCard(id: CardId) {
+    setOpenCards((open) => (open[id] ? open : toggleCard(open, id)));
+    scrollToCard(id, true);
   }
 
   function addStem(key: StemKey) {
@@ -319,10 +364,7 @@ export function CompiteScreen() {
                 setAdjOpen(true);
               }}
               onSources={() => {
-                setSourcesOpen(true);
-                requestAnimationFrame(() => {
-                  document.getElementById('cp-sources')?.scrollIntoView({ block: 'start' });
-                });
+                openCard('src');
               }}
               onCopy={() => {
                 const r = report();
@@ -345,12 +387,31 @@ export function CompiteScreen() {
               }}
             />
           </div>
-          <RealCompetitors
-            niche={niche}
+          <DetailCards
+            flow={flow}
             ran={ran}
+            niche={niche}
             hits={(ran.det?.['niche'] as { hits?: string[] } | null | undefined)?.hits ?? []}
+            open={openCards}
+            onToggle={(id) => {
+              const opening = !openCards[id];
+              setOpenCards(toggleCard(openCards, id));
+              if (opening) scrollToCard(id, false);
+            }}
+            onAll={() => {
+              setOpenCards(allOpen(openCards) ? {} : Object.fromEntries(CARD_IDS.map((id) => [id, true])));
+            }}
+            onMarket={(change) => {
+              const next = { ...mktDraft, ...change };
+              setMktDraft(next);
+              marketSave.schedule(next);
+            }}
+            onMarketReset={() => {
+              marketSave.cancel();
+              setMktDraft(null);
+              void resetMarket();
+            }}
           />
-          <Sources flow={flow} open={sourcesOpen} onToggle={setSourcesOpen} />
           <SimulationNote />
         </>
       ) : null}

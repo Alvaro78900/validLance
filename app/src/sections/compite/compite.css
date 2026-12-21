@@ -647,6 +647,11 @@
 }
 
 /* Competidores reales y fuentes */
+.cp-real {
+  display: grid;
+  gap: 12px;
+}
+
 .cp-real-list {
   display: grid;
   gap: 10px;
@@ -705,12 +710,8 @@
   color: var(--red-ink);
 }
 
-.cp-sources > summary {
-  min-height: 44px;
-  cursor: pointer;
-}
-
-.cp-sources[open] {
+.cp-sources {
+  display: grid;
   gap: 12px;
 }
 
@@ -720,7 +721,378 @@
   gap: 16px;
 }
 
+/* Detalle por áreas: tarjetas plegables */
+.cp-detail {
+  display: grid;
+  gap: 12px;
+}
+
+.cp-fc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cp-fc-l {
+  display: grid;
+  gap: 10px;
+}
+
+.cp-fc {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.cp-fc--open {
+  border-color: rgb(196 30 58 / 35%);
+}
+
+.cp-fc-t {
+  font-size: inherit;
+}
+
+.cp-fc-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cp-fc-h:hover {
+  background: var(--surface-2);
+}
+
+.cp-fc-n {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  background: var(--maroon-soft);
+  color: var(--red-ink);
+}
+
+.cp-fc-x {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cp-fc-x small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp-fc-chev {
+  display: grid;
+  flex: none;
+  color: var(--faint);
+  transform: rotate(90deg);
+  transition: transform 0.2s var(--ease);
+}
+
+.cp-fc--open .cp-fc-chev {
+  transform: rotate(-90deg);
+}
+
+.cp-fc-b {
+  padding: 4px 14px 16px;
+}
+
+.cp-area {
+  display: grid;
+  gap: 14px;
+}
+
+.cp-block {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.cp-block h4 {
+  font-size: 0.9375rem;
+}
+
+/* Embudo del mercado */
+.cp-mf {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-mf-r {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-left: 4px solid var(--maroon);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.cp-mf-r--sam {
+  margin-left: 6%;
+  border-left-color: #9b2335;
+}
+
+.cp-mf-r--som {
+  margin-left: 12%;
+  border-left-color: var(--red);
+}
+
+.cp-mf-k {
+  color: var(--faint);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.cp-mf-t {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cp-mf-t small {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.cp-mf-v {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  font-size: 1.0625rem;
+}
+
+.cp-sliders {
+  display: grid;
+  gap: 10px;
+}
+
+.cp-slider {
+  display: grid;
+  grid-template-columns: 1fr 64px;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 0.875rem;
+}
+
+.cp-slider span {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+
+.cp-slider input {
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--red);
+}
+
+.cp-slider b {
+  text-align: right;
+}
+
+.cp-sliders .btn {
+  justify-self: start;
+}
+
+/* Cifras sueltas */
+.cp-fx {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-fx li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cp-fx li > div {
+  display: grid;
+  gap: 2px;
+}
+
+.cp-dtl > summary {
+  min-height: 40px;
+  color: var(--red-ink);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.cp-kpis,
+.cp-ad-ts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.cp-kpi,
+.cp-ad-t {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.cp-kpi b,
+.cp-ad-t b {
+  font-size: 1.125rem;
+}
+
+/* Búsquedas y anuncios */
+.cp-ads {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.cp-ads > div {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.cp-kw {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
+.cp-kw li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.cp-kw-b {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+}
+
+.cp-kw-b > i {
+  display: block;
+  height: 100%;
+  background: var(--maroon);
+}
+
+.cp-kw-n {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-ad-c {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.cp-ad-c-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.cp-ad-c-h b {
+  font-size: 1.25rem;
+}
+
+.cp-ad-bar {
+  position: relative;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+}
+
+.cp-ad-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.cp-ad-thr {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: 33.33%;
+  width: 2px;
+  background: var(--white);
+}
+
+.cp-v--ok {
+  color: var(--cp-ok);
+}
+
+.cp-v--warn {
+  color: var(--cp-warn);
+}
+
+.cp-v--risk {
+  color: var(--cp-risk);
+}
+
+.cp-v-bg--ok {
+  background: var(--cp-ok);
+}
+
+.cp-v-bg--warn {
+  background: var(--cp-warn);
+}
+
+.cp-v-bg--risk {
+  background: var(--red);
+}
+
 @media (width <= 480px) {
+  .cp-fc-h .cp-tag {
+    display: none;
+  }
+
+  .cp-mf-r--sam,
+  .cp-mf-r--som {
+    margin-left: 0;
+  }
+
   .cp-sum-top {
     grid-template-columns: 1fr;
     justify-items: center;
@@ -742,7 +1114,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cp-pulse,
-  .cp-spin {
+  .cp-spin,
+  .cp-fc-chev {
     animation: none;
   }
 

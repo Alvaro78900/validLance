@@ -10,8 +10,10 @@ import {
   withAutoAdjust,
   withBriefText,
   withCancelEdit,
+  withMarketAdjust,
   type BriefAdjust,
 } from '../domain/compite/brief';
+import type { MarketAdjust } from '../domain/compite/market';
 import { fromPanel, writeClassic } from './classic';
 
 /** Guarda lo que escribes en la ficha (cambio pequeño: sin aviso y sin una copia nueva cada vez). */
@@ -56,5 +58,21 @@ export function saveAnalysis(viability: number, now: Date = new Date()): Promise
       done: `Análisis listo: viabilidad ${String(viability)} sobre 100`,
       where: 'guardar el análisis de Compite',
     },
+  );
+}
+
+/** Un deslizador del mercado (cambio pequeño, sin aviso). */
+export function saveMarket(change: MarketAdjust): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withMarketAdjust(panel, change)),
+    { done: '', where: 'guardar el ajuste del mercado', small: true },
+  );
+}
+
+/** «Volver a los valores calculados» (el mismo aviso que la clásica, con «Deshacer»). */
+export function resetMarket(): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withMarketAdjust(panel, { geo: null, seg: null })),
+    { done: 'Valores calculados restaurados', where: 'volver a los valores calculados del mercado' },
   );
 }

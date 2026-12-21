@@ -157,6 +157,15 @@ const patch = (panel: PanelObject, key: string, value: Section): PanelObject => 
   [key]: { ...section(panel, key), ...value },
 });
 
+/**
+ * Mueves el alcance geográfico o la parte del sector (los dos deslizadores del mercado), en %, como
+ * la clásica (`compite.mkt.geo` y `compite.mkt.seg`). `null` vuelve al valor calculado.
+ */
+export function withMarketAdjust(panel: PanelObject, change: MarketAdjust): PanelObject {
+  const compite = section(panel, 'compite');
+  return patch(panel, 'compite', { mkt: { ...section(compite, 'mkt'), ...change } });
+}
+
 function withBrief(panel: PanelObject, change: Section): PanelObject {
   const compite = section(panel, 'compite');
   return patch(panel, 'compite', { brief: { ...section(compite, 'brief'), ...change } });
