@@ -254,6 +254,12 @@
   gap: 6px;
 }
 
+.cp-sugg .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 /* Alternativas del sector, en texto */
 .cp-alt {
   border: 1px solid var(--line);
@@ -550,7 +556,7 @@
   gap: 6px;
 }
 
-.cp-pp h5 {
+.cp-pp h4 {
   font-size: 0.9375rem;
 }
 
@@ -634,6 +640,14 @@
 
 .cp-pl-strip li.is-doing {
   background: var(--maroon);
+}
+
+.cp-pl-strip li.is-doing span {
+  color: var(--white);
+}
+
+.cp-pp-t {
+  font-size: 1rem;
 }
 
 .cp-pl-strip li.is-done {
@@ -836,4 +850,78 @@
   .cp-eco-sv .bub {
     transition: none;
   }
+}
+
+/* Paneles de las herramientas abiertas. */
+.cp-panels {
+  display: grid;
+  gap: 12px;
+}
+
+.cp-tp {
+  border: 1px solid rgb(196 30 58 / 35%);
+  border-radius: var(--radius);
+  background: var(--surface);
+  scroll-margin-top: calc(var(--topbar-h) + var(--safe-top) + 12px);
+}
+
+.cp-tp-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px 8px 14px;
+}
+
+.cp-tp-h h3 {
+  font-size: 1rem;
+}
+
+.cp-tp-h h3:focus {
+  outline: none;
+}
+
+.cp-tp-x {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--faint);
+  cursor: pointer;
+}
+
+.cp-tp-x:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.cp-tp-b {
+  padding: 4px 14px 16px;
+}
+
+.cp-tp .cp-sum {
+  display: grid;
+}
+
+@media (width <= 480px) {
+  .cp-tp-h .cp-tag {
+    display: none;
+  }
+}
+
+/* Dentro de su panel, el nivel de competencia no lleva otra tarjeta alrededor. */
+.cp-tp .cp-comp {
+  padding: 0 0 0 14px;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.cp-tp .cp-comp-hd .eyebrow {
+  display: none;
 }

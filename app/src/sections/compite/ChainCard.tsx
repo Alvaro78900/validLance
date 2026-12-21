@@ -1,7 +1,7 @@
 /**
  * «Riesgos y estrategia» (`We()` de la clásica): riesgos → estrategia → recomendaciones, con estrellas
- * para marcar tus prioridades. Debajo, «Ponlo a prueba»: propuestas para diferenciarte que puedes
- * aplicar y ver cómo cambia la puntuación (`t()` de la clásica; sin el gráfico del lienzo).
+ * para marcar tus prioridades. Aparte, «Diferénciate»: propuestas que puedes aplicar y ver cómo
+ * cambia la puntuación (`t()` de la clásica; sin el gráfico del lienzo).
  */
 import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
@@ -17,14 +17,13 @@ type Flags = Readonly<Record<string, boolean>>;
 interface Props {
   readonly flow: Flow;
   readonly star: Flags;
-  readonly adopt: Flags;
   readonly onStar: (id: string) => void;
-  /** `done` es el aviso con la viabilidad de antes y la de después. */
-  readonly onAdopt: (id: string, done: string) => void;
   /** Lleva a una fase del plan, abriéndola. */
   readonly onPhase: (phase: string) => void;
-  /** «Abrir Compite» de una recomendación: el mapa de competidores. */
+  /** «Abrir Compite» de una recomendación: tu mapa de la competencia. */
   readonly onMap: () => void;
+  /** «Ver propuestas»: abre la herramienta «Diferénciate». */
+  readonly onDif: () => void;
 }
 
 const SEV = ['', 'Bajo', 'Medio', 'Alto'] as const;
@@ -119,10 +118,12 @@ function ModuleLink({
   mod,
   label,
   onMap,
+  onDif,
 }: {
   readonly mod: string;
   readonly label?: string;
   readonly onMap: () => void;
+  readonly onDif: () => void;
 }) {
   const text = label ?? (mod === 'bo' ? 'Ir a las propuestas' : `Abrir ${MODULE[mod] ?? mod}`);
   if (mod === 'bo' || mod === 'compite') {
@@ -132,7 +133,7 @@ function ModuleLink({
         class="btn btn--small btn--ghost"
         onClick={() => {
           if (mod === 'compite') onMap();
-          else document.getElementById('cp-bo')?.scrollIntoView({ block: 'start' });
+          else onDif();
         }}
       >
         {text} <Icon name="chevron" size={16} />
@@ -150,10 +151,12 @@ function RecBody({
   rec,
   onPhase,
   onMap,
+  onDif,
 }: {
   readonly rec: FlowRecommendation;
   readonly onPhase: (phase: string) => void;
   readonly onMap: () => void;
+  readonly onDif: () => void;
 }) {
   const ms = rec.msObj ?? [];
   return (
@@ -169,7 +172,7 @@ function RecBody({
         <span class="cp-tag">
           Impacto <Impact n={rec.imp} />
         </span>
-        {rec.mod && <ModuleLink mod={rec.mod} onMap={onMap} />}
+        {rec.mod && <ModuleLink mod={rec.mod} onMap={onMap} onDif={onDif} />}
       </div>
       {ms.length > 0 && (
         <div class="cp-nd-w">
@@ -195,7 +198,7 @@ function RecBody({
 const PROP_TONE: Readonly<Record<string, string>> = { crear: 'gold', aumentar: 'acc' };
 
 /** «Ponlo a prueba: propuestas para diferenciarte» (`t()` de la clásica). */
-function Proposals({
+export function Proposals({
   rep,
   adopt,
   onAdopt,
@@ -207,10 +210,7 @@ function Proposals({
   const now = withAdopt(rep, adopt);
   const unique = rep.props.filter((p) => adopt[p.id] || p.have);
   return (
-    <section class="cp-bo" id="cp-bo" aria-labelledby="cp-bo-t">
-      <h4 id="cp-bo-t" class="cp-sub-t">
-        Ponlo a prueba: propuestas para diferenciarte
-      </h4>
+    <div class="cp-bo">
       <p class="fine">
         Cada propuesta crea valor donde casi nadie compite. Elige las que encajan contigo: al aplicarlas, la
         puntuación de arriba se recalcula.
@@ -252,7 +252,7 @@ function Proposals({
                   </span>
                 )}
               </div>
-              <h5>{p.title}</h5>
+              <h4 class="cp-pp-t">{p.title}</h4>
               <p class="muted">{p.why}</p>
               <p>
                 <b>Cómo:</b> {p.how}
@@ -297,11 +297,11 @@ function Proposals({
           );
         })}
       </div>
-    </section>
+    </div>
   );
 }
 
-export function ChainCard({ flow, star, adopt, onStar, onAdopt, onPhase, onMap }: Props) {
+export function ChainCard({ flow, star, onStar, onPhase, onMap, onDif }: Props) {
   const chain = flow.chain;
   const [open, setOpen] = useState<Readonly<Record<string, boolean>>>({});
   const [light, setLight] = useState<string | null>(null);
@@ -399,7 +399,12 @@ export function ChainCard({ flow, star, adopt, onStar, onAdopt, onPhase, onMap }
                 <p>{s.d}</p>
                 {s.id === 'dif' && (
                   <p>
-                    <ModuleLink mod="bo" label="Ver propuestas de diferenciación" onMap={onMap} />
+                    <ModuleLink
+                      mod="bo"
+                      label="Ver propuestas de diferenciación"
+                      onMap={onMap}
+                      onDif={onDif}
+                    />
                   </p>
                 )}
               </ChainNode>
@@ -456,13 +461,12 @@ export function ChainCard({ flow, star, adopt, onStar, onAdopt, onPhase, onMap }
                   </>
                 }
               >
-                <RecBody rec={r} onPhase={onPhase} onMap={onMap} />
+                <RecBody rec={r} onPhase={onPhase} onMap={onMap} onDif={onDif} />
               </ChainNode>
             );
           })}
         </div>
       </div>
-      <Proposals rep={flow.rep} adopt={adopt} onAdopt={onAdopt} />
     </div>
   );
 }

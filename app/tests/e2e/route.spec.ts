@@ -205,5 +205,5 @@ test('centro de control: lo que recomienda Astro y los 6 apartados (Compite ya a
   await page.getByRole('link', { name: /Análisis de competencia/ }).click();
   await expect(page).toHaveURL(/#\/valida\/compite$/);
   await expect(page.getByRole('region', { name: 'La idea que analizaste' })).toBeVisible();
-  await expect(page.getByRole('img', { name: /Puntuación de viabilidad: \d+ sobre 100/ })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Abre o cierra cada herramienta' })).toBeVisible();
 });

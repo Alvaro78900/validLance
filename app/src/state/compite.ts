@@ -61,13 +61,14 @@ export function discardEdit(): Promise<boolean> {
  * Guarda el análisis. La lectura y la huella se calculan con tus datos de JUSTO antes de escribir,
  * para que el informe guardado corresponda a lo que hay.
  */
-export function saveAnalysis(viability: number, now: Date = new Date()): Promise<boolean> {
+export function saveAnalysis(viability: number, now: Date = new Date(), quiet = false): Promise<boolean> {
   return writeClassic(
     fromPanel((panel) => withAnalysis(panel, readBrief(panel), briefKey(panel), now.getTime())),
     {
-      // El mismo aviso que la clásica.
-      done: `Análisis listo: viabilidad ${String(viability)} sobre 100`,
+      // El mismo aviso que la clásica (sin aviso cuando se actualiza solo mientras escribes).
+      done: quiet ? '' : `Análisis listo: viabilidad ${String(viability)} sobre 100`,
       where: 'guardar el análisis de Compite',
+      ...(quiet ? { small: true } : {}),
     },
   );
 }

@@ -1,77 +1,69 @@
 /**
- * «Detalle por áreas» (`Ke()` de la clásica): todo el análisis en tarjetas plegables. Abre solo lo que
- * te interese; al abrir una se cierran las demás, salvo que hayas pulsado «Abrir todo».
+ * Los paneles de las herramientas de competencia. No hay recorrido ni orden obligatorio: cada panel
+ * aparece cuando activas su herramienta en la barra y se va al cerrarlo. Se descargan aparte.
  */
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { NicheEntry } from '../../data/market.types';
 import { classicUrl } from '../../app/router';
+import type { Adoption } from '../../domain/compite/analyze';
 import { pitchOf, type RanBrief } from '../../domain/compite/brief';
+import { analyzeCompetition } from '../../domain/compite/competition';
 import { formatMoney, type Flow, type MarketAdjust } from '../../domain/compite/market';
 import { NICHE_STAMP } from '../../domain/compite/niches';
-import { Icon, type IconName } from '../../ui/Icon';
+import { Icon } from '../../ui/Icon';
 import { addRival, moveRival, removeRival, selectRival, toggleChoice } from '../../state/compite';
-import { ChainCard } from './ChainCard';
-import { EcoCard } from './EcoCard';
+import { ChainCard, Proposals } from './ChainCard';
+import { CompetitionBlock } from './CompetitionBlock';
+import { EcoCard, SectorAlternatives } from './EcoCard';
 import { MarketCard } from './MarketCard';
 import { PlanCard, planProgress } from './PlanCard';
 import { RealCompetitors, Sources } from './RealCompetitors';
-import { allOpen, type CardId, type OpenCards } from './detailState';
+import { Summary } from './Summary';
+import { CARD_IDS, type CardId, type OpenCards } from './detailState';
+import { TOOLS } from './tools';
 import './detail.css';
 
-interface CardDef {
-  readonly id: CardId;
-  readonly icon: IconName;
-  readonly title: string;
-  readonly head: string;
-  readonly tag?: ComponentChildren;
-}
+type Flags = Readonly<Record<string, boolean>>;
 
 interface Props {
   readonly flow: Flow;
   readonly ran: RanBrief;
   readonly niche: NicheEntry | null;
   readonly hits: readonly string[];
+  readonly score: Adoption;
   readonly open: OpenCards;
-  readonly onToggle: (id: CardId) => void;
-  readonly onAll: () => void;
+  readonly onClose: (id: CardId) => void;
+  /** Abre otra herramienta y lleva a ella (desde un enlace dentro de un panel). */
+  readonly onOpen: (id: CardId) => void;
   readonly onMarket: (change: MarketAdjust) => void;
   readonly onMarketReset: () => void;
+  /** «Ajústalo» de la viabilidad: abre el ajuste de lo detectado en tu idea. */
+  readonly onFix: () => void;
   /** Hitos hechos, prioridades y propuestas aplicadas (`compite.road`, `star`, `adopt`). */
-  readonly road: Readonly<Record<string, boolean>>;
-  readonly star: Readonly<Record<string, boolean>>;
-  readonly adopt: Readonly<Record<string, boolean>>;
+  readonly road: Flags;
+  readonly star: Flags;
+  readonly adopt: Flags;
   /** El competidor que miras en tu mapa (`compite.sel`). */
   readonly selected: string | null;
-  /** Abre una tarjeta (cerrando las demás si no está todo abierto) y lleva a ella. */
-  readonly onOpen: (id: CardId) => void;
 }
 
-function cards(
-  flow: Flow,
-  niche: NicheEntry | null,
-  road: Readonly<Record<string, boolean>>,
-): readonly CardDef[] {
+interface Head {
+  readonly head: string;
+  readonly tag?: ComponentChildren;
+}
+
+function heads(props: Props): Readonly<Record<CardId, Head>> {
+  const { flow, niche, road, adopt, score } = props;
   const m = flow.market;
   const progress = planProgress(flow, road);
   const yours = flow.eco.comps.filter((c) => c.user).length;
   const sector = flow.eco.comps.length - yours;
-  return [
-    {
-      id: 'mkt',
-      icon: 'trend',
-      title: 'Mercado real en España',
-      head: `TAM ${formatMoney(m.tamV)} · SAM ${formatMoney(m.sam)} · SOM ${m.clients > 0 ? formatMoney(m.som) : '—'}`,
-      tag: (
-        <span class={`cp-tag cp-tag--${m.tam.t === 'p' ? 'ok' : 'warn'}`}>
-          {m.tam.t === 'p' ? 'Publicado' : 'Estimado'}
-        </span>
-      ),
-    },
-    {
-      id: 'real',
-      icon: 'people',
-      title: 'Competidores reales',
+  const applied = flow.rep.props.filter((p) => adopt[p.id] && !p.have).length;
+  const comp = analyzeCompetition(flow, niche);
+  return {
+    comp: { head: `${comp.label} · ${String(comp.score)}/100 · cómo plantear tu servicio` },
+    real: {
       head: niche
         ? `${String(niche.c.length)} en ${niche.l.toLowerCase()} · ${niche.c
             .slice(0, 3)
@@ -84,30 +76,19 @@ function cards(
         <span class="cp-tag cp-tag--warn">Por buscar</span>
       ),
     },
-    {
-      id: 'eco',
-      icon: 'eye',
-      title: 'Tu mapa de la competencia',
+    eco: {
       head: yours
-        ? `${String(yours)} ${yours === 1 ? 'competidor tuyo' : 'competidores tuyos'} · ${String(sector)} alternativas del sector`
-        : `Móntalo tú con los competidores que conoces · ${String(sector)} alternativas del sector`,
+        ? `${String(yours)} ${yours === 1 ? 'competidor tuyo' : 'competidores tuyos'}, colocados por ti`
+        : 'Móntalo tú con los competidores que conoces',
     },
-    {
-      id: 'est',
-      icon: 'euro',
-      title: 'Precio, público y posicionamiento',
-      head: 'Elige tu tipo de negocio y prueba tu precio',
+    alt: { head: `${String(sector)} tipos de alternativa · estimado por sector` },
+    dif: {
+      head: `${String(flow.rep.props.length)} propuestas · ${String(applied)} ${applied === 1 ? 'aplicada' : 'aplicadas'}`,
     },
-    {
-      id: 'chain',
-      icon: 'alert',
-      title: 'Riesgos y estrategia',
+    chain: {
       head: `${String(flow.chain.risks.length)} riesgos → ${String(flow.chain.strats.length)} estrategias → ${String(flow.chain.recs.length)} acciones`,
     },
-    {
-      id: 'plan',
-      icon: 'route',
-      title: 'Plan de acción',
+    plan: {
       head: `${String(flow.plan.weeks)} semanas · ${String(flow.plan.phases.length)} fases${
         progress.next ? ` · siguiente: ${pitchOf(progress.next.t, 46)}` : ' · plan completo'
       }`,
@@ -117,58 +98,53 @@ function cards(
         </span>
       ),
     },
-    {
-      id: 'src',
-      icon: 'compare',
-      title: 'De dónde salen los datos',
+    mkt: {
+      head: `TAM ${formatMoney(m.tamV)} · SAM ${formatMoney(m.sam)} · SOM ${m.clients > 0 ? formatMoney(m.som) : '—'}`,
+      tag: (
+        <span class={`cp-tag cp-tag--${m.tam.t === 'p' ? 'ok' : 'warn'}`}>
+          {m.tam.t === 'p' ? 'Publicado' : 'Estimado'}
+        </span>
+      ),
+    },
+    viab: { head: `${String(score.viab)}/100 · ${score.band.l}` },
+    est: { head: 'Elige tu tipo de negocio y prueba tu precio' },
+    src: {
       head: `${String(flow.prov.p)} datos publicados · ${String(flow.prov.e)} estimados · con fuente y método`,
     },
-  ];
+  };
 }
 
-function Card({
-  def,
-  open,
-  onToggle,
+function Panel({
+  id,
+  head,
+  onClose,
   children,
 }: {
-  readonly def: CardDef;
-  readonly open: boolean;
-  readonly onToggle: () => void;
+  readonly id: CardId;
+  readonly head: Head;
+  readonly onClose: () => void;
   readonly children: ComponentChildren;
 }) {
+  const tool = TOOLS.find((t) => t.id === id);
+  const title = tool?.label ?? id;
   return (
-    <section class={`cp-fc${open ? ' cp-fc--open' : ''}`} id={`cp-fc-${def.id}`}>
-      <h3 class="cp-fc-t">
-        <button
-          type="button"
-          class="cp-fc-h"
-          aria-expanded={open}
-          aria-controls={`cp-fl-${def.id}`}
-          onClick={onToggle}
-        >
-          <span class="cp-fc-n" aria-hidden="true">
-            <Icon name={def.icon} size={20} />
-          </span>
-          <span class="cp-fc-x">
-            <b id={`cp-fc-t-${def.id}`}>{def.title}</b>
-            <small>{def.head}</small>
-          </span>
-          {def.tag}
-          <span class="cp-fc-chev" aria-hidden="true">
-            <Icon name="chevron" size={18} />
-          </span>
+    <section class="cp-tp" id={`cp-fc-${id}`} aria-labelledby={`cp-tp-t-${id}`}>
+      <header class="cp-tp-h">
+        <span class="cp-fc-n" aria-hidden="true">
+          <Icon name={tool?.icon ?? 'compare'} size={20} />
+        </span>
+        <span class="cp-fc-x">
+          <h3 id={`cp-tp-t-${id}`} tabIndex={-1}>
+            {title}
+          </h3>
+          <small>{head.head}</small>
+        </span>
+        {head.tag}
+        <button type="button" class="cp-tp-x" aria-label={`Cerrar ${title}`} onClick={onClose}>
+          <Icon name="close" size={18} />
         </button>
-      </h3>
-      <div
-        class="cp-fc-b"
-        id={`cp-fl-${def.id}`}
-        role="region"
-        aria-labelledby={`cp-fc-t-${def.id}`}
-        hidden={!open}
-      >
-        {open && children}
-      </div>
+      </header>
+      <div class="cp-tp-b">{children}</div>
     </section>
   );
 }
@@ -194,18 +170,21 @@ function StrategyPending({ ran }: { readonly ran: RanBrief }) {
 }
 
 export function DetailCards(props: Props) {
-  const all = allOpen(props.open);
-  const [phases, setPhases] = useState<Readonly<Record<string, boolean>>>({});
+  const [phases, setPhases] = useState<Flags>({});
   const setPhase = (id: string, open: boolean) => {
     setPhases((p) => ({ ...p, [id]: open }));
   };
   const toMap = () => {
     props.onOpen('eco');
   };
+  const toDif = () => {
+    props.onOpen('dif');
+  };
+  const audience = (props.ran.det?.['audience'] as string | undefined) ?? '';
   const body = (id: CardId): ComponentChildren => {
     switch (id) {
-      case 'mkt':
-        return <MarketCard flow={props.flow} onChange={props.onMarket} onReset={props.onMarketReset} />;
+      case 'comp':
+        return <CompetitionBlock analysis={analyzeCompetition(props.flow, props.niche, audience)} />;
       case 'real':
         return <RealCompetitors niche={props.niche} ran={props.ran} hits={props.hits} />;
       case 'eco':
@@ -214,22 +193,28 @@ export function DetailCards(props: Props) {
             flow={props.flow}
             niche={props.niche}
             selected={props.selected}
-            onSelect={(id) => void selectRival(id)}
+            onSelect={(rival) => void selectRival(rival)}
             onAdd={addRival}
-            onMove={(id, change) => void moveRival(id, change)}
+            onMove={(rival, change) => void moveRival(rival, change)}
             onRemove={(comp) => void removeRival(comp.id, comp.name)}
           />
         );
-      case 'est':
-        return <StrategyPending ran={props.ran} />;
+      case 'alt':
+        return <SectorAlternatives flow={props.flow} />;
+      case 'dif':
+        return (
+          <Proposals
+            rep={props.flow.rep}
+            adopt={props.adopt}
+            onAdopt={(prop, done) => void toggleChoice('adopt', prop, done)}
+          />
+        );
       case 'chain':
         return (
           <ChainCard
             flow={props.flow}
             star={props.star}
-            adopt={props.adopt}
-            onStar={(id) => void toggleChoice('star', id)}
-            onAdopt={(id, done) => void toggleChoice('adopt', id, done)}
+            onStar={(rec) => void toggleChoice('star', rec)}
             onPhase={(phase) => {
               setPhase(phase, true);
               props.onOpen('plan');
@@ -240,6 +225,7 @@ export function DetailCards(props: Props) {
               }, 150);
             }}
             onMap={toMap}
+            onDif={toDif}
           />
         );
       case 'plan':
@@ -249,48 +235,47 @@ export function DetailCards(props: Props) {
             road={props.road}
             openPhases={phases}
             onPhaseToggle={setPhase}
-            onRoad={(id) => void toggleChoice('road', id)}
+            onRoad={(ms) => void toggleChoice('road', ms)}
             onMap={toMap}
-            onProposals={() => {
-              props.onOpen('chain');
-              // Después de que se abra la tarjeta (y de que `openCard` lleve a su cabecera).
-              window.setTimeout(() => {
-                document.getElementById('cp-bo')?.scrollIntoView({ block: 'start' });
-              }, 150);
+            onProposals={toDif}
+          />
+        );
+      case 'mkt':
+        return <MarketCard flow={props.flow} onChange={props.onMarket} onReset={props.onMarketReset} />;
+      case 'viab':
+        return (
+          <Summary
+            flow={props.flow}
+            score={props.score}
+            det={props.ran.det}
+            onFix={props.onFix}
+            onSources={() => {
+              props.onOpen('src');
             }}
           />
         );
+      case 'est':
+        return <StrategyPending ran={props.ran} />;
       case 'src':
         return <Sources flow={props.flow} />;
     }
   };
+  const all = heads(props);
+  const shown = CARD_IDS.filter((id) => props.open[id]);
   return (
-    <section class="cp-detail" aria-labelledby="cp-fc-bar-t">
-      <div class="cp-fc-bar">
-        <div>
-          <h2 id="cp-fc-bar-t" class="card-title">
-            Detalle por áreas
-          </h2>
-          <p class="muted">Todo el análisis, por áreas. Abre solo lo que te interese.</p>
-        </div>
-        <button type="button" class="btn btn--small btn--ghost" aria-pressed={all} onClick={props.onAll}>
-          {all ? 'Plegar todo' : 'Abrir todo'}
-        </button>
-      </div>
-      <div class="cp-fc-l">
-        {cards(props.flow, props.niche, props.road).map((def) => (
-          <Card
-            key={def.id}
-            def={def}
-            open={!!props.open[def.id]}
-            onToggle={() => {
-              props.onToggle(def.id);
-            }}
-          >
-            {body(def.id)}
-          </Card>
-        ))}
-      </div>
-    </section>
+    <div class="cp-panels">
+      {shown.map((id) => (
+        <Panel
+          key={id}
+          id={id}
+          head={all[id]}
+          onClose={() => {
+            props.onClose(id);
+          }}
+        >
+          {body(id)}
+        </Panel>
+      ))}
+    </div>
   );
 }

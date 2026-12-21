@@ -1317,3 +1317,103 @@
     transition: none;
   }
 }
+
+/* Herramientas de competencia: cada una se enciende y se apaga sola, sin orden. */
+.cp-tools {
+  display: grid;
+  gap: 12px;
+}
+
+.cp-tools-hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.cp-tools-t {
+  font-size: 1rem;
+}
+
+.cp-tools-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cp-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition:
+    background 0.15s var(--ease),
+    color 0.15s var(--ease),
+    border-color 0.15s var(--ease);
+}
+
+.cp-tool:hover {
+  border-color: var(--red-ink);
+  color: var(--text);
+}
+
+.cp-tool[aria-pressed='true'] {
+  border-color: var(--red);
+  background: var(--maroon);
+  color: var(--white);
+}
+
+.cp-tools-ft {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cp-live-state {
+  margin-right: auto;
+}
+
+@media (width <= 560px) {
+  /* En el móvil la fila de herramientas se desliza de lado para no ocupar media pantalla. */
+  .cp-tools-row {
+    flex-wrap: nowrap;
+    margin-inline: -4px;
+    padding: 2px 4px 6px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .cp-tool {
+    flex: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-tool {
+    transition: none;
+  }
+}
+
+.cp-recap-more > summary {
+  color: var(--red-ink);
+  cursor: pointer;
+}
+
+.cp-recap-more[open] > summary {
+  margin-bottom: 10px;
+}
+
+.cp-tools-ft .btn {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 0.875rem;
+}

@@ -1,6 +1,6 @@
 /**
- * Compite: describes tu idea, se analiza y ves el resumen, los competidores reales y de dónde sale cada
- * cifra. Lee y guarda tus datos compartidos con la clásica (lo mismo que ella, con copia y «Deshacer»).
+ * Compite: un espacio de trabajo, no un recorrido. Escribes tu idea, el análisis se actualiza solo, y
+ * abres y cierras las herramientas de competencia que quieras, en el orden que quieras. Lee y guarda tus datos compartidos con la clásica (lo mismo que ella, con copia y «Deshacer»).
  * Se descarga aparte, solo al abrir Compite.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -18,7 +18,6 @@ import {
   ranAnalysis,
   userRivals,
   readBrief,
-  runSteps,
   withAdjust,
   withBriefText,
   type BriefAdjust,
@@ -45,14 +44,23 @@ import {
 import { reportError } from '../../state/errors';
 import { showToast } from '../../state/toasts';
 import { once } from '../../ui/LazyView';
+import { Icon } from '../../ui/Icon';
 import { Skeleton } from '../../ui/Skeleton';
 import { ModelSheet } from '../proyecto/ModelSheet';
 import { BriefEdit, BriefRecap } from './BriefCard';
 import { SimulationNote } from './common';
 import type { DetailCards as DetailCardsView } from './DetailCards';
-import { CARD_IDS, DEFAULT_OPEN, allOpen, toggleCard, type CardId, type OpenCards } from './detailState';
-import { RunProgress } from './RunProgress';
-import { Summary } from './Summary';
+import {
+  allOpen,
+  rememberCards,
+  rememberedCards,
+  toggleAll,
+  toggleCard,
+  withCard,
+  type CardId,
+  type OpenCards,
+} from './detailState';
+import { TOOLS } from './tools';
 import './compite.css';
 
 /** El «Detalle por áreas» se descarga aparte, a la vez que se ve el resumen. */
@@ -60,6 +68,8 @@ const loadDetail = once(() => import('./DetailCards').then((m) => m.DetailCards)
 
 const TOO_SHORT = 'Cuéntanos tu idea con al menos una frase: qué ofreces y a quién.';
 const SAVE_DELAY_MS = 500;
+/** Tras dejar de escribir, cuánto se espera para actualizar el análisis solo. */
+const LIVE_DELAY_MS = 900;
 
 const reducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** El presupuesto que escribiste en «Ajusta tu análisis», como texto. */
@@ -74,12 +84,6 @@ const fieldsOf = (panel: PanelObject) => ({
 });
 const flags = (value: unknown): Record<string, boolean> =>
   value && typeof value === 'object' ? (value as Record<string, boolean>) : {};
-
-interface Running {
-  readonly name: string;
-  readonly steps: readonly (readonly [string, string])[];
-  readonly i: number;
-}
 
 /** Guarda con un pequeño retraso lo que escribes (y deja forzarlo al analizar). */
 function useDelayedSave<T>(save: (value: T) => Promise<boolean>) {
@@ -123,10 +127,19 @@ export function CompiteScreen() {
   const [fields, setFields] = useState(() => fieldsOf(full));
   const [editing, setEditing] = useState(false);
   const [focusText, setFocusText] = useState(0);
-  const [running, setRunning] = useState<Running | null>(null);
+  const [applying, setApplying] = useState(false);
+  /** Has escrito o ajustado algo en esta visita (solo entonces se actualiza solo). */
+  const [touched, setTouched] = useState(false);
   const [error, setError] = useState('');
   const [adjOpen, setAdjOpen] = useState(false);
-  const [openCards, setOpenCards] = useState<OpenCards>(DEFAULT_OPEN);
+  const [openCards, setOpenState] = useState<OpenCards>(rememberedCards);
+  const setOpenCards = (next: OpenCards | ((open: OpenCards) => OpenCards)) => {
+    setOpenState((open) => {
+      const value = typeof next === 'function' ? next(open) : next;
+      rememberCards(value);
+      return value;
+    });
+  };
   const [Detail, setDetail] = useState<typeof DetailCardsView | null>(null);
   const [detailFailed, setDetailFailed] = useState(false);
   /** Lo que marcan los deslizadores del mercado mientras se guarda (para verlo al momento). */
@@ -189,74 +202,60 @@ export function CompiteScreen() {
   const adopt = flags(compite['adopt']);
   const score = flow ? withAdopt(flow.rep, adopt) : null;
   const niche = ran ? nicheForRan(ran) : null;
-  const summaryHeading = useRef<HTMLElement | null>(null);
+  const editMode = !ran || editing;
 
-  const editMode = !ran || editing || running !== null;
-
-  function runAnalysis() {
-    if (running) return;
+  /** Actualiza el análisis con lo que ves (sin animación ni pasos: al momento). */
+  async function applyNow(quiet: boolean) {
+    if (applying) return;
     if (draft.trim().length < 12) {
-      setError(TOO_SHORT);
-      setEditing(true);
-      setFocusText((n) => n + 1);
+      if (!quiet) {
+        setError(TOO_SHORT);
+        setFocusText((n) => n + 1);
+      }
       return;
     }
     setError('');
-    const next = buildFlow(analyze(reading.inp));
-    const steps = runSteps(next, reading);
-    setRunning({ name: reading.inp.name, steps, i: 0 });
-    const fast = reducedMotion();
-    let i = 0;
-    const tick = () => {
-      i++;
-      setRunning((r) => (r ? { ...r, i } : r));
-      if (i < steps.length) window.setTimeout(tick, fast ? 60 : 170 + (i % 4) * 25);
-      else window.setTimeout(() => void finish(next.rep.viab), fast ? 50 : 200);
-    };
-    window.setTimeout(tick, fast ? 60 : 170);
-  }
-
-  async function finish(viability: number) {
+    setApplying(true);
     try {
       // Primero lo pendiente de escribir, para que el análisis guarde justo lo que ves.
-      void textSave.flush();
-      void fieldSave.flush();
-      if (draft !== stored) void saveBriefText(draft);
-      const ok = await saveAnalysis(viability);
-      if (ok) {
-        setEditing(false);
-        setAdjOpen(false);
-        setOpenCards(DEFAULT_OPEN);
-        requestAnimationFrame(() => {
-          summaryHeading.current?.closest('section')?.scrollIntoView({
-            block: 'start',
-            behavior: reducedMotion() ? 'auto' : 'smooth',
-          });
-          summaryHeading.current?.focus({ preventScroll: true });
-        });
-      }
+      await textSave.flush();
+      await fieldSave.flush();
+      if (draft !== briefText(classic.value.panel)) await saveBriefText(draft);
+      await saveAnalysis(buildFlow(analyze(reading.inp)).rep.viab, new Date(), quiet);
     } catch (err) {
       reportError(err, 'analizar tu idea');
     } finally {
-      setRunning(null);
+      setApplying(false);
     }
   }
+
+  // Sin botón de «Analizar»: cuando dejas de escribir (o cambias un ajuste), se actualiza solo.
+  // Solo con lo que cambias tú aquí: abrir la pantalla nunca reescribe tus datos.
+  const needsUpdate = touched && (!ran || stale) && draft.trim().length >= 12;
+  useEffect(() => {
+    if (!needsUpdate || applying) return;
+    const timer = window.setTimeout(() => void applyNow(true), LIVE_DELAY_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [needsUpdate, applying, draft, fields, panel]);
 
   /** Lleva a una tarjeta del detalle, abriéndola (`Aa()` de la clásica). */
   function scrollToCard(id: CardId, focus: boolean) {
     requestAnimationFrame(() => {
       const card = document.getElementById(`cp-fc-${id}`);
       card?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
-      if (focus) card?.querySelector<HTMLElement>('.cp-fc-h')?.focus({ preventScroll: true });
+      if (focus) card?.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
     });
   }
 
   function openCard(id: CardId) {
-    setOpenCards((open) => (open[id] ? open : toggleCard(open, id)));
+    setOpenCards((open) => withCard(open, id));
     scrollToCard(id, true);
   }
 
   function addStem(key: StemKey) {
+    setTouched(true);
     const next = appendStem(draft, key);
     setDraft(next);
     textSave.schedule(next);
@@ -264,6 +263,7 @@ export function CompiteScreen() {
   }
 
   function changeAdjust(change: BriefAdjust) {
+    setTouched(true);
     if (change.budget !== undefined || change.name !== undefined) {
       const budget =
         change.budget !== undefined ? change.budget.replace(/\D/g, '').slice(0, 8) : fields.budget;
@@ -297,7 +297,11 @@ export function CompiteScreen() {
     <div class="section-inner cp">
       <header class="section-head">
         <p class="eyebrow">Compite</p>
-        <h2 class="section-title">Descubre si tu idea tiene mercado y quién compite contigo</h2>
+        <h2 class="section-title">Tu competencia, a tu manera</h2>
+        <p class="muted">
+          Escribe tu idea y elige qué quieres ver: abre y cierra cada herramienta cuando quieras, en el orden
+          que quieras. Todo se actualiza solo.
+        </p>
       </header>
 
       {editMode ? (
@@ -308,7 +312,7 @@ export function CompiteScreen() {
             MODELS[model.key]?.hero ?? 'Qué ofreces, a quién, cuánto cobrarías y con cuánto empiezas'
           }
           hasRan={ran !== null}
-          stale={stale}
+          applying={applying || needsUpdate}
           error={error}
           focus={focusText}
           adjust={{
@@ -332,11 +336,18 @@ export function CompiteScreen() {
           }}
           onDraft={(text) => {
             setDraft(text);
+            // Mientras escribes, la caja sigue abierta aunque el análisis se actualice solo.
+            setEditing(true);
+            setTouched(true);
             if (error && text.trim().length >= 12) setError('');
             textSave.schedule(text);
           }}
           onAdd={addStem}
-          onRun={runAnalysis}
+          onRun={() => void applyNow(false)}
+          onDone={() => {
+            void applyNow(true);
+            setEditing(false);
+          }}
           onDiscard={() => {
             // Lo escrito sin guardar se olvida; los datos vuelven a los del último análisis.
             textSave.cancel();
@@ -356,70 +367,61 @@ export function CompiteScreen() {
         <BriefRecap
           ran={ran}
           stale={stale}
+          onUpdate={() => void applyNow(false)}
           onEdit={() => {
             setEditing(true);
             setFocusText((n) => n + 1);
           }}
-          onRun={runAnalysis}
         />
       )}
 
-      {running ? (
-        <RunProgress name={running.name} steps={running.steps} index={running.i} />
-      ) : flow && score && ran ? (
+      {flow && score && ran ? (
         <>
-          <div
-            ref={(el) => {
-              summaryHeading.current = el?.querySelector('h2') ?? null;
+          <Toolbar
+            open={openCards}
+            onToggle={(id) => {
+              const opening = !openCards[id];
+              setOpenCards(toggleCard(openCards, id));
+              if (opening) scrollToCard(id, false);
             }}
-          >
-            <Summary
-              flow={flow}
-              score={score}
-              det={ran.det}
-              niche={niche}
-              onFix={() => {
-                setEditing(true);
-                setAdjOpen(true);
-              }}
-              onSources={() => {
-                openCard('src');
-              }}
-              onCopy={() => {
-                const r = report();
-                if (!r) return;
-                void copyText(r.text).then((ok) => {
-                  showToast(ok ? 'Informe copiado como texto' : 'No se pudo copiar. Prueba con Descargar.', {
-                    tone: ok ? 'info' : 'error',
-                  });
+            onAll={() => {
+              setOpenCards(toggleAll(openCards));
+            }}
+            onCopy={() => {
+              const r = report();
+              if (!r) return;
+              void copyText(r.text).then((ok) => {
+                showToast(ok ? 'Informe copiado como texto' : 'No se pudo copiar. Prueba con Descargar.', {
+                  tone: ok ? 'info' : 'error',
                 });
-              }}
-              onDownload={() => {
-                const r = report();
-                if (!r) return;
-                try {
-                  downloadText(r.file, r.text, 'text/markdown');
-                  showToast('Informe descargado', { tone: 'info' });
-                } catch (err) {
-                  reportError(err, 'descargar el informe');
-                }
-              }}
-            />
-          </div>
+              });
+            }}
+            onDownload={() => {
+              const r = report();
+              if (!r) return;
+              try {
+                downloadText(r.file, r.text, 'text/markdown');
+                showToast('Informe descargado', { tone: 'info' });
+              } catch (err) {
+                reportError(err, 'descargar el informe');
+              }
+            }}
+          />
           {Detail ? (
             <Detail
               flow={flow}
               ran={ran}
               niche={niche}
               hits={(ran.det?.['niche'] as { hits?: string[] } | null | undefined)?.hits ?? []}
+              score={score}
               open={openCards}
-              onToggle={(id) => {
-                const opening = !openCards[id];
+              onClose={(id) => {
                 setOpenCards(toggleCard(openCards, id));
-                if (opening) scrollToCard(id, false);
               }}
-              onAll={() => {
-                setOpenCards(allOpen(openCards) ? {} : Object.fromEntries(CARD_IDS.map((id) => [id, true])));
+              onFix={() => {
+                setEditing(true);
+                setAdjOpen(true);
+                setFocusText((n) => n + 1);
               }}
               onMarket={(change) => {
                 const next = { ...mktDraft, ...change };
@@ -439,7 +441,7 @@ export function CompiteScreen() {
             />
           ) : detailFailed ? (
             <div class="note">
-              No he podido cargar el detalle por áreas. ¿Tienes conexión?{' '}
+              No he podido cargar las herramientas. ¿Tienes conexión?{' '}
               <button
                 type="button"
                 class="btn btn--small"
@@ -451,7 +453,7 @@ export function CompiteScreen() {
               </button>
             </div>
           ) : (
-            <Skeleton lines={3} label="Cargando el detalle por áreas…" />
+            <Skeleton lines={3} label="Cargando las herramientas…" />
           )}
           <SimulationNote />
         </>
@@ -466,5 +468,56 @@ export function CompiteScreen() {
         }}
       />
     </div>
+  );
+}
+
+interface ToolbarProps {
+  readonly open: OpenCards;
+  readonly onToggle: (id: CardId) => void;
+  readonly onAll: () => void;
+  readonly onCopy: () => void;
+  readonly onDownload: () => void;
+}
+
+/** La barra de herramientas: cada botón enciende o apaga su panel, sin orden ni pasos. */
+function Toolbar({ open, onToggle, onAll, onCopy, onDownload }: ToolbarProps) {
+  const count = TOOLS.filter((t) => open[t.id]).length;
+  return (
+    <section class="card cp-tools" aria-labelledby="cp-tools-t">
+      <div class="cp-tools-hd">
+        <h2 id="cp-tools-t" class="cp-tools-t">
+          Herramientas de competencia
+        </h2>
+        <span class="fine" aria-live="polite">
+          {count} de {TOOLS.length} abiertas
+        </span>
+      </div>
+      <div class="cp-tools-row" role="group" aria-label="Abre o cierra cada herramienta">
+        {TOOLS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            class="cp-tool"
+            aria-pressed={open[t.id] ? 'true' : 'false'}
+            onClick={() => {
+              onToggle(t.id);
+            }}
+          >
+            <Icon name={t.icon} size={16} /> {t.label}
+          </button>
+        ))}
+      </div>
+      <div class="cp-tools-ft">
+        <button type="button" class="btn btn--small btn--ghost" onClick={onAll}>
+          {allOpen(open) ? 'Cerrar todas' : 'Abrir todas'}
+        </button>
+        <button type="button" class="btn btn--small" onClick={onCopy}>
+          <Icon name="copy" size={16} /> Copiar informe
+        </button>
+        <button type="button" class="btn btn--small" onClick={onDownload}>
+          <Icon name="download" size={16} /> Descargar
+        </button>
+      </div>
+    </section>
   );
 }

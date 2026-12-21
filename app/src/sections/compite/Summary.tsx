@@ -1,18 +1,14 @@
 /**
- * El resumen del análisis (`ye()` de la clásica): la nota de viabilidad, las cuatro cifras clave,
- * lo que tienes a favor, lo que más te frena y qué hacer primero, con de dónde sale cada cifra.
+ * La herramienta «Viabilidad» (lo que en la clásica era el resumen, `ye()`): la nota, las cifras
+ * clave, lo que tienes a favor y lo que más te frena, con de dónde sale cada cifra.
  */
-import { useId } from 'preact/hooks';
 import type { Datum } from '../../data/market.types';
 import type { Adoption } from '../../domain/compite/analyze';
 import { pitchOf } from '../../domain/compite/brief';
 import type { Flow } from '../../domain/compite/market';
 import { formatMoney } from '../../domain/compite/market';
-import type { NicheEntry } from '../../data/market.types';
 import { eur } from '../../domain/compite/shared';
 import { Icon } from '../../ui/Icon';
-import { analyzeCompetition } from '../../domain/compite/competition';
-import { CompetitionBlock } from './CompetitionBlock';
 
 /** La explicación de una cifra al pasar por encima o al tocarla (`f()` de la clásica). */
 export function datumTip(d: Pick<Datum, 't' | 'src' | 'y' | 'm' | 'nota'>): string {
@@ -176,15 +172,12 @@ interface SummaryProps {
   readonly flow: Flow;
   readonly score: Adoption;
   readonly det: Record<string, unknown> | undefined;
-  readonly niche: NicheEntry | null;
   readonly onFix: () => void;
   readonly onSources: () => void;
-  readonly onCopy: () => void;
-  readonly onDownload: () => void;
 }
 
-export function Summary({ flow, score, det, niche, onFix, onSources, onCopy, onDownload }: SummaryProps) {
-  const titleId = useId();
+/** La herramienta «Viabilidad»: puntuación, cifras clave, a tu favor y lo que te frena. */
+export function Summary({ flow, score, det, onFix, onSources }: SummaryProps) {
   const rep = flow.rep;
   const market = flow.market;
   const ads = flow.ads;
@@ -198,15 +191,11 @@ export function Summary({ flow, score, det, niche, onFix, onSources, onCopy, onD
         : 'Apóyate en canales gratuitos';
   const assumed = assumptions(det);
   const som = formatMoney(market.som);
-  const competition = analyzeCompetition(flow, niche, (det?.['audience'] as string | undefined) ?? '');
   return (
-    <section class="card cp-sum" aria-labelledby={titleId}>
+    <div class="cp-sum">
       <div class="cp-sum-top">
         <Gauge value={score.viab} base={score.n ? rep.viab : null} tone={score.band.cls} />
         <div class="cp-sum-hd">
-          <h2 id={titleId} tabIndex={-1} class="cp-sum-name">
-            {rep.name}
-          </h2>
           <div class="cp-chips">
             <span class={`cp-tag cp-tag--big cp-tag--${score.band.cls}`}>{score.band.l}</span>
             {score.n > 0 && (
@@ -243,7 +232,6 @@ export function Summary({ flow, score, det, niche, onFix, onSources, onCopy, onD
           </span>
         </div>
       )}
-      <CompetitionBlock analysis={competition} />
       <h3 class="cp-ks-t">Cifras clave</h3>
       <div class="cp-ks">
         <Tile
@@ -328,15 +316,7 @@ export function Summary({ flow, score, det, niche, onFix, onSources, onCopy, onD
             Ver de dónde sale cada cifra
           </button>
         </div>
-        <div class="cp-acts">
-          <button type="button" class="btn btn--small" onClick={onCopy}>
-            <Icon name="copy" size={16} /> Copiar informe
-          </button>
-          <button type="button" class="btn btn--small" onClick={onDownload}>
-            <Icon name="download" size={16} /> Descargar
-          </button>
-        </div>
       </div>
-    </section>
+    </div>
   );
 }

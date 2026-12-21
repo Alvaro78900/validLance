@@ -427,14 +427,11 @@ function Notes({ items, icon }: { readonly items: readonly string[]; readonly ic
 }
 
 /** Las alternativas típicas del sector, en texto: qué son, cuánto pesan, dónde flojean y cómo aprovecharlo. */
-function SectorAlternatives({ flow }: { readonly flow: Flow }) {
+export function SectorAlternatives({ flow }: { readonly flow: Flow }) {
   const comps = flow.eco.comps.filter((c) => !c.user).sort((a, b) => b.share - a.share);
   const alts = flow.eco.alts.map((a) => a.name.toLowerCase());
   return (
     <div class="cp-eco-share">
-      <h4 id="cp-alt-t" class="cp-sub-t">
-        Alternativas que ya existen en tu sector
-      </h4>
       <p class="fine">
         Son tipos de alternativa, no empresas concretas: una estimación por sector para que sepas con qué te
         comparan tus clientes.
@@ -542,7 +539,6 @@ export function EcoCard({ flow, niche, selected, onSelect, onAdd, onMove, onRemo
         )}
         <AddRival count={yours.length} suggestions={suggestions} onAdd={onAdd} />
       </div>
-      <SectorAlternatives flow={flow} />
     </div>
   );
 }

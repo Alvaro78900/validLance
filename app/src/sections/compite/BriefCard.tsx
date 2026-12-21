@@ -390,19 +390,22 @@ interface EditProps {
   readonly reading: BriefReading;
   readonly placeholder: string;
   readonly hasRan: boolean;
-  readonly stale: boolean;
+  /** Se está actualizando el análisis con lo que escribes. */
+  readonly applying: boolean;
   readonly error: string;
   readonly adjust: Omit<AdjustProps, 'reading'>;
   readonly onDraft: (text: string) => void;
   readonly onAdd: (key: StemKey) => void;
   readonly onRun: () => void;
+  /** «Listo»: cierra la edición (el análisis ya va al día). */
+  readonly onDone: () => void;
   readonly onDiscard: () => void;
   /** Cada vez que cambia este número (y no es 0), el cursor va a la caja de texto. */
   readonly focus: number;
 }
 
 export function BriefEdit(props: EditProps) {
-  const { draft, reading, hasRan, stale, error } = props;
+  const { draft, reading, hasRan, applying, error } = props;
   const area = useRef<HTMLTextAreaElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -415,11 +418,13 @@ export function BriefEdit(props: EditProps) {
     <section class="card card--hero cp-brief" aria-labelledby={titleId}>
       <div class="cp-brief-head">
         <h2 id={titleId} class="card-title">
-          Describe tu idea de negocio
+          Tu idea de negocio
         </h2>
         <span class="cp-tag cp-tag--gold">Datos de {MKT.corte}</span>
       </div>
-      <p class="muted">Una frase o un párrafo, con tus palabras. Del resto nos encargamos nosotros.</p>
+      <p class="muted">
+        Una frase o un párrafo, con tus palabras. Las herramientas se actualizan solas mientras escribes.
+      </p>
       <form
         class="stack"
         noValidate
@@ -433,7 +438,7 @@ export function BriefEdit(props: EditProps) {
           class="idea-input cp-text"
           rows={4}
           maxLength={1500}
-          aria-labelledby={titleId}
+          aria-label="Tu idea de negocio"
           aria-describedby={`${titleId}-note`}
           placeholder={props.placeholder}
           value={draft}
@@ -451,14 +456,23 @@ export function BriefEdit(props: EditProps) {
           {error}
         </p>
         <div class="cp-brief-actions">
-          {hasRan && (
-            <button type="button" class="btn btn--ghost" onClick={props.onDiscard}>
-              Descartar cambios
+          <span class="fine cp-live-state" aria-live="polite">
+            {applying ? 'Actualizando…' : hasRan ? 'Al día' : ''}
+          </span>
+          {hasRan ? (
+            <>
+              <button type="button" class="btn btn--ghost" onClick={props.onDiscard}>
+                Descartar cambios
+              </button>
+              <button type="button" class="btn btn--primary" onClick={props.onDone}>
+                Listo
+              </button>
+            </>
+          ) : (
+            <button type="submit" class="btn btn--primary">
+              Ver mi competencia
             </button>
           )}
-          <button type="submit" class={`btn btn--primary${stale || !hasRan ? ' cp-pulse' : ''}`}>
-            {hasRan ? 'Volver a analizar' : 'Analizar mi idea'}
-          </button>
         </div>
         <p class="fine" id={`${titleId}-note`}>
           Cuanto mejor y más detallada sea la información que des sobre tu idea, más preciso, profundo y
@@ -501,13 +515,14 @@ export function BriefEdit(props: EditProps) {
 
 interface RecapProps {
   readonly ran: RanBrief;
+  /** Tu idea cambió fuera de aquí (en la clásica o en otra pestaña) desde este análisis. */
   readonly stale: boolean;
+  readonly onUpdate: () => void;
   readonly onEdit: () => void;
-  readonly onRun: () => void;
 }
 
 /** La ficha en pequeño con el análisis guardado. */
-export function BriefRecap({ ran, stale, onEdit, onRun }: RecapProps) {
+export function BriefRecap({ ran, stale, onUpdate, onEdit }: RecapProps) {
   const det = ran.det as Parameters<typeof understoodItems>[0] | undefined;
   return (
     <section class="card cp-recap" aria-label="La idea que analizaste">
@@ -520,15 +535,18 @@ export function BriefRecap({ ran, stale, onEdit, onRun }: RecapProps) {
           <Icon name="pen" size={16} /> Editar idea
         </button>
       </div>
-      {det ? <UnderstoodList items={understoodItems(det)} /> : null}
+      {det ? (
+        <details class="cp-recap-more">
+          <summary>Lo que entendemos de tu idea</summary>
+          <UnderstoodList items={understoodItems(det)} />
+        </details>
+      ) : null}
       {stale && (
         <div class="cp-stale">
           <Icon name="refresh" size={18} />
-          <span>
-            <b>Has cambiado datos de la idea o del modelo.</b> Este informe es de la versión anterior.
-          </span>
-          <button type="button" class="btn btn--small btn--primary" onClick={onRun}>
-            Actualizar análisis
+          <span>Tu idea ha cambiado desde este análisis.</span>
+          <button type="button" class="btn btn--small btn--primary" onClick={onUpdate}>
+            Poner al día
           </button>
         </div>
       )}
