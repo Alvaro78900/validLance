@@ -9,7 +9,7 @@ import { formatMoney, formatNumber } from '../../domain/compite/market';
 import { datumText } from '../../domain/compite/report';
 import { eur } from '../../domain/compite/shared';
 import { Icon } from '../../ui/Icon';
-import { ExternalLink } from './RealCompetitors';
+import { ExternalLink } from './common';
 import { Provenance } from './Summary';
 
 /** Cifra estimada por nosotros, con su método (`T()` de la clásica). */

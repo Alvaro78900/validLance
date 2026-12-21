@@ -43,21 +43,19 @@ import {
 } from '../../state/compite';
 import { reportError } from '../../state/errors';
 import { showToast } from '../../state/toasts';
+import { once } from '../../ui/LazyView';
+import { Skeleton } from '../../ui/Skeleton';
 import { ModelSheet } from '../proyecto/ModelSheet';
 import { BriefEdit, BriefRecap } from './BriefCard';
-import {
-  DEFAULT_OPEN,
-  DetailCards,
-  allOpen,
-  CARD_IDS,
-  toggleCard,
-  type CardId,
-  type OpenCards,
-} from './DetailCards';
-import { SimulationNote } from './RealCompetitors';
+import { SimulationNote } from './common';
+import type { DetailCards as DetailCardsView } from './DetailCards';
+import { CARD_IDS, DEFAULT_OPEN, allOpen, toggleCard, type CardId, type OpenCards } from './detailState';
 import { RunProgress } from './RunProgress';
 import { Summary } from './Summary';
 import './compite.css';
+
+/** El «Detalle por áreas» se descarga aparte, a la vez que se ve el resumen. */
+const loadDetail = once(() => import('./DetailCards').then((m) => m.DetailCards));
 
 const TOO_SHORT = 'Cuéntanos tu idea con al menos una frase: qué ofreces y a quién.';
 const SAVE_DELAY_MS = 500;
@@ -128,6 +126,8 @@ export function CompiteScreen() {
   const [error, setError] = useState('');
   const [adjOpen, setAdjOpen] = useState(false);
   const [openCards, setOpenCards] = useState<OpenCards>(DEFAULT_OPEN);
+  const [Detail, setDetail] = useState<typeof DetailCardsView | null>(null);
+  const [detailFailed, setDetailFailed] = useState(false);
   /** Lo que marcan los deslizadores del mercado mientras se guarda (para verlo al momento). */
   const [mktDraft, setMktDraft] = useState<MarketAdjust | null>(null);
   const [modelOpen, setModelOpen] = useState(false);
@@ -159,6 +159,24 @@ export function CompiteScreen() {
   );
   const reading = useMemo(() => readBrief(live), [live]);
   const stale = ran ? isStale(live) : false;
+  // El detalle se pide en cuanto hay un análisis que enseñar (o al pulsar «Reintentar»).
+  const hasRan = ran !== null;
+  useEffect(() => {
+    if (!hasRan || Detail || detailFailed) return;
+    let alive = true;
+    loadDetail()
+      .then((view) => {
+        if (alive) setDetail(() => view);
+      })
+      .catch((error: unknown) => {
+        reportError(error, 'cargar el detalle de Compite', { notify: false });
+        if (alive) setDetailFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [hasRan, Detail, detailFailed]);
+
   const flow = useMemo(
     () =>
       ran ? buildFlow(ranAnalysis(ran), { ...marketAdjust(panel), ...mktDraft }, userRivals(panel)) : null,
@@ -387,31 +405,48 @@ export function CompiteScreen() {
               }}
             />
           </div>
-          <DetailCards
-            flow={flow}
-            ran={ran}
-            niche={niche}
-            hits={(ran.det?.['niche'] as { hits?: string[] } | null | undefined)?.hits ?? []}
-            open={openCards}
-            onToggle={(id) => {
-              const opening = !openCards[id];
-              setOpenCards(toggleCard(openCards, id));
-              if (opening) scrollToCard(id, false);
-            }}
-            onAll={() => {
-              setOpenCards(allOpen(openCards) ? {} : Object.fromEntries(CARD_IDS.map((id) => [id, true])));
-            }}
-            onMarket={(change) => {
-              const next = { ...mktDraft, ...change };
-              setMktDraft(next);
-              marketSave.schedule(next);
-            }}
-            onMarketReset={() => {
-              marketSave.cancel();
-              setMktDraft(null);
-              void resetMarket();
-            }}
-          />
+          {Detail ? (
+            <Detail
+              flow={flow}
+              ran={ran}
+              niche={niche}
+              hits={(ran.det?.['niche'] as { hits?: string[] } | null | undefined)?.hits ?? []}
+              open={openCards}
+              onToggle={(id) => {
+                const opening = !openCards[id];
+                setOpenCards(toggleCard(openCards, id));
+                if (opening) scrollToCard(id, false);
+              }}
+              onAll={() => {
+                setOpenCards(allOpen(openCards) ? {} : Object.fromEntries(CARD_IDS.map((id) => [id, true])));
+              }}
+              onMarket={(change) => {
+                const next = { ...mktDraft, ...change };
+                setMktDraft(next);
+                marketSave.schedule(next);
+              }}
+              onMarketReset={() => {
+                marketSave.cancel();
+                setMktDraft(null);
+                void resetMarket();
+              }}
+            />
+          ) : detailFailed ? (
+            <div class="note">
+              No he podido cargar el detalle por áreas. ¿Tienes conexión?{' '}
+              <button
+                type="button"
+                class="btn btn--small"
+                onClick={() => {
+                  setDetailFailed(false);
+                }}
+              >
+                Reintentar
+              </button>
+            </div>
+          ) : (
+            <Skeleton lines={3} label="Cargando el detalle por áreas…" />
+          )}
           <SimulationNote />
         </>
       ) : null}

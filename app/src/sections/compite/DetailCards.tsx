@@ -11,12 +11,7 @@ import { NICHE_STAMP } from '../../domain/compite/niches';
 import { Icon, type IconName } from '../../ui/Icon';
 import { MarketCard } from './MarketCard';
 import { RealCompetitors, Sources } from './RealCompetitors';
-
-export type CardId = 'mkt' | 'real' | 'est' | 'src';
-export type OpenCards = Readonly<Partial<Record<CardId, true>>>;
-
-/** Al analizar, como en la clásica, solo queda abierta «Competidores reales». */
-export const DEFAULT_OPEN: OpenCards = { real: true };
+import { allOpen, type CardId, type OpenCards } from './detailState';
 
 interface CardDef {
   readonly id: CardId;
@@ -36,15 +31,6 @@ interface Props {
   readonly onAll: () => void;
   readonly onMarket: (change: MarketAdjust) => void;
   readonly onMarketReset: () => void;
-}
-
-export const CARD_IDS: readonly CardId[] = ['mkt', 'real', 'est', 'src'];
-export const allOpen = (open: OpenCards): boolean => CARD_IDS.every((id) => open[id]);
-
-/** Lo que pasa al tocar una tarjeta: abrirla (cerrando las demás si no está todo abierto) o cerrarla. */
-export function toggleCard(open: OpenCards, id: CardId): OpenCards {
-  if (open[id]) return Object.fromEntries(Object.entries(open).filter(([key]) => key !== id));
-  return allOpen(open) ? open : { [id]: true };
 }
 
 function cards(flow: Flow, niche: NicheEntry | null): readonly CardDef[] {

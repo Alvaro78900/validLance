@@ -7,26 +7,9 @@ import { MKT } from '../../data/market.generated';
 import type { Flow } from '../../domain/compite/market';
 import { NICHE_SOURCES, NICHE_STAMP, searchLinks } from '../../domain/compite/niches';
 import { Icon } from '../../ui/Icon';
+import { ExternalLink } from './common';
 import { Provenance, datumTip } from './Summary';
 import { datumText } from '../../domain/compite/report';
-
-export function ExternalLink({
-  href,
-  children,
-  title,
-}: {
-  readonly href: string;
-  readonly children: preact.ComponentChildren;
-  readonly title?: string;
-}) {
-  return (
-    <a class="cp-src" href={href} target="_blank" rel="noopener noreferrer" title={title}>
-      {children}
-      <Icon name="external" size={12} />
-      <span class="sr-only">(se abre en otra pestaña)</span>
-    </a>
-  );
-}
 
 function SourceCite({ index }: { readonly index: number }) {
   const src: SourceRef | undefined = NICHE_SOURCES[index];
@@ -187,15 +170,3 @@ export function Sources({ flow }: { readonly flow: Flow }) {
 }
 
 /** Aviso del final (`B()` de la clásica). */
-export function SimulationNote() {
-  return (
-    <p class="cp-note">
-      <Icon name="alert" size={18} />
-      <span>
-        <b>Simulación con datos de mercado.</b> Mezcla cifras publicadas (con enlace) y estimaciones
-        (marcadas). No sustituye un estudio de mercado ni asesoramiento legal, fiscal o financiero. Para
-        confirmar la demanda, valida con clientes reales: usa Valida y Genera.
-      </span>
-    </p>
-  );
-}

@@ -7,10 +7,12 @@ import type { Datum } from '../../data/market.types';
 import type { Adoption } from '../../domain/compite/analyze';
 import { pitchOf } from '../../domain/compite/brief';
 import type { Flow } from '../../domain/compite/market';
-import { formatMoney, formatNumber } from '../../domain/compite/market';
+import { formatMoney } from '../../domain/compite/market';
 import type { NicheEntry } from '../../data/market.types';
 import { eur } from '../../domain/compite/shared';
 import { Icon } from '../../ui/Icon';
+import { analyzeCompetition } from '../../domain/compite/competition';
+import { CompetitionBlock } from './CompetitionBlock';
 
 /** La explicación de una cifra al pasar por encima o al tocarla (`f()` de la clásica). */
 export function datumTip(d: Pick<Datum, 't' | 'src' | 'y' | 'm' | 'nota'>): string {
@@ -127,32 +129,6 @@ function Funnel({ market }: { readonly market: Flow['market'] }) {
   );
 }
 
-/** Barra con la cuota de los cinco mayores competidores (granates de más a menos intenso). */
-function ShareBar({ flow }: { readonly flow: Flow }) {
-  const top = flow.eco.comps
-    .filter((c) => !c.user)
-    .sort((a, b) => b.share - a.share)
-    .slice(0, 5);
-  const pct = (v: number) => formatNumber(v, v % 1 ? 1 : 0);
-  return (
-    <div
-      class="cp-share"
-      role="img"
-      aria-label={`Cuota de los mayores competidores: ${top.map((c) => `${c.name} ${pct(c.share)} por ciento`).join(', ')}`}
-    >
-      {top.map((c, i) => (
-        <i
-          key={c.id}
-          class={`cp-share-${String(i)}`}
-          style={{ flex: c.share }}
-          title={`${c.name}: ${pct(c.share)} % ${flow.eco.shareOf}`}
-        />
-      ))}
-      <i class="cp-share-free" style={{ flex: Math.max(flow.eco.rest, 1) }} />
-    </div>
-  );
-}
-
 interface TileProps {
   readonly kind: string;
   readonly label: string;
@@ -222,6 +198,7 @@ export function Summary({ flow, score, det, niche, onFix, onSources, onCopy, onD
         : 'Apóyate en canales gratuitos';
   const assumed = assumptions(det);
   const som = formatMoney(market.som);
+  const competition = analyzeCompetition(flow, niche, (det?.['audience'] as string | undefined) ?? '');
   return (
     <section class="card cp-sum" aria-labelledby={titleId}>
       <div class="cp-sum-top">
@@ -266,14 +243,16 @@ export function Summary({ flow, score, det, niche, onFix, onSources, onCopy, onD
           </span>
         </div>
       )}
+      <CompetitionBlock analysis={competition} />
+      <h3 class="cp-ks-t">Cifras clave</h3>
       <div class="cp-ks">
         <Tile
           kind="mk"
-          label="Mercado total en España"
+          label="Gasto anual del sector en España"
           value={formatMoney(market.tamV)}
           note={
             market.clients > 0
-              ? `Puedes captar ${som.startsWith('<') ? '' : '≈ '}${som} el primer año`
+              ? `Todo ${rep.sector.label.toLowerCase()}, no solo tu nicho. Tú podrías captar ${som.startsWith('<') ? '' : '≈ '}${som} el primer año`
               : rep.budget === 0
                 ? 'Con 0 €: solo canales gratuitos; tu parte depende de tu tiempo'
                 : 'Indica un presupuesto para estimar tu parte'
@@ -281,30 +260,6 @@ export function Summary({ flow, score, det, niche, onFix, onSources, onCopy, onD
           extra={<Funnel market={market} />}
           datum={market.tam}
         />
-        {niche ? (
-          <Tile
-            kind="co"
-            label="Competidores reales"
-            value={`${String(niche.c.length)} verificados`}
-            note={`P. ej. ${niche.c
-              .slice(0, 2)
-              .map((c) => c.n)
-              .join(' y ')} · lista con precios más abajo`}
-            extra={
-              <span class="cp-tag cp-tag--ok">
-                <Icon name="check" size={12} /> Reales
-              </span>
-            }
-          />
-        ) : (
-          <Tile
-            kind="co"
-            label="Competencia"
-            value={`${String(flow.eco.comps.filter((c) => !c.user).length)} tipos`}
-            note={`Estimado por sector: busca los reales con un clic más abajo · hueco: precio ${flow.eco.gap.pl}`}
-            extra={<ShareBar flow={flow} />}
-          />
-        )}
         <Tile
           kind="pr"
           label="Precio de partida"
@@ -349,24 +304,6 @@ export function Summary({ flow, score, det, niche, onFix, onSources, onCopy, onD
               </li>
             ))}
           </ul>
-        </div>
-        <div class="cp-col cp-col--nxt">
-          <h3>
-            <Icon name="trend" size={16} /> Haz esto primero
-          </h3>
-          <ol>
-            {flow.chain.recs.slice(0, 3).map((r) => (
-              <li key={r.id}>
-                <span class="cp-n" aria-hidden="true">
-                  {r.n}
-                </span>
-                <span>
-                  <b>{r.t}</b>
-                  <small class="fine">{r.eff}</small>
-                </span>
-              </li>
-            ))}
-          </ol>
         </div>
       </div>
       {rep.sector.id === 'inversion' && (

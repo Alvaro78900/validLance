@@ -516,43 +516,6 @@
   background: var(--red);
 }
 
-/* Cuota de mercado: granates del más intenso al más claro, con huecos de 2 px */
-.cp-share {
-  display: flex;
-  gap: 2px;
-  height: 12px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-}
-
-.cp-share > i {
-  min-width: 2px;
-}
-
-.cp-share-0 {
-  background: #e05a70;
-}
-
-.cp-share-1 {
-  background: #c41e3a;
-}
-
-.cp-share-2 {
-  background: #9b2335;
-}
-
-.cp-share-3 {
-  background: #6e1423;
-}
-
-.cp-share-4 {
-  background: #4a0d18;
-}
-
-.cp-share-free {
-  background: var(--surface-3);
-}
-
 /* Procedencia del dato: publicado o estimado */
 .cp-bd {
   display: inline-flex;
@@ -568,6 +531,11 @@
 .cp-bd--p {
   background: rgb(127 209 166 / 14%);
   color: var(--cp-ok);
+}
+
+.cp-bd--u {
+  background: rgb(255 255 255 / 10%);
+  color: var(--text);
 }
 
 .cp-bd--e {
@@ -594,10 +562,6 @@
 
 .cp-col--frn {
   border-top-color: var(--red);
-}
-
-.cp-col--nxt {
-  border-top-color: var(--white);
 }
 
 .cp-col ul,
@@ -719,6 +683,236 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 16px;
+}
+
+/* Análisis de competencia */
+.cp-comp {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--cp-risk);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.cp-comp--warn {
+  border-left-color: var(--cp-warn);
+}
+
+.cp-comp--ok {
+  border-left-color: var(--cp-ok);
+}
+
+.cp-comp-hd {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.cp-comp-hd .eyebrow {
+  grid-column: 1 / -1;
+}
+
+.cp-comp-t {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.cp-comp-t .muted {
+  display: block;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.cp-lv-track {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 10px;
+}
+
+.cp-lv-z {
+  border-radius: 2px;
+}
+
+.cp-lv-z--baja {
+  flex: 45;
+  background: rgb(127 209 166 / 45%);
+}
+
+.cp-lv-z--media {
+  flex: 21;
+  background: rgb(240 194 106 / 50%);
+}
+
+.cp-lv-z--alta {
+  flex: 34;
+  background: rgb(196 30 58 / 70%);
+}
+
+.cp-lv-mark {
+  position: absolute;
+  top: -5px;
+  width: 4px;
+  height: 20px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--white);
+  box-shadow: 0 0 0 2px var(--surface-2);
+}
+
+.cp-lv-l {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--faint);
+  font-size: 0.75rem;
+}
+
+.cp-fac {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-fac li {
+  display: grid;
+  gap: 4px;
+}
+
+.cp-fac-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.cp-fac-h span:first-child {
+  flex: 1;
+}
+
+.cp-fac-b {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+}
+
+.cp-fac-b > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--maroon);
+}
+
+.cp-comp-sec {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.cp-comp-sec h4 {
+  font-size: 1rem;
+}
+
+.cp-rivals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-rival {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 0.875rem;
+}
+
+.cp-alts {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.cp-alts li {
+  display: grid;
+  gap: 2px;
+}
+
+.cp-gap svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.cp-gap {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--maroon-soft);
+  font-size: 0.875rem;
+}
+
+.cp-play {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-play li {
+  display: flex;
+  gap: 10px;
+}
+
+.cp-play li > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+
+.cp-play small {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.cp-avoid {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid rgb(255 138 156 / 25%);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+}
+
+.cp-avoid > b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cp-risk);
+}
+
+.cp-avoid ul {
+  display: grid;
+  gap: 4px;
+  padding-left: 18px;
+}
+
+.cp-ks-t {
+  font-size: 1rem;
 }
 
 /* Detalle por áreas: tarjetas plegables */

@@ -55,8 +55,8 @@ export function LazyView({ load, label }: LazyViewProps) {
 }
 
 /** Guarda la descarga de un módulo; si falla, la olvida para poder reintentar. */
-export function once(importer: () => Promise<ComponentType>): () => Promise<ComponentType> {
-  let pending: Promise<ComponentType> | null = null;
+export function once<T>(importer: () => Promise<T>): () => Promise<T> {
+  let pending: Promise<T> | null = null;
   return () => {
     pending ??= importer();
     pending.catch(() => {

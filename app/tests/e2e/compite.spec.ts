@@ -36,7 +36,23 @@ test('Compite: escribir la idea, analizarla y ver el resumen guardado como en la
   await expect(page.getByText(/Análisis listo: viabilidad \d+ sobre 100/)).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole('img', { name: /Puntuación de viabilidad: \d+ sobre 100/ })).toBeVisible();
   await expect(page.getByText('A tu favor')).toBeVisible();
-  await expect(page.getByText('Haz esto primero')).toBeVisible();
+  // El análisis de competencia: nivel, quién compite (real, de su nicho) y cómo plantear el servicio.
+  const level = page.getByRole('heading', { name: /^Competencia (alta|media|baja) en clases particulares/ });
+  await expect(level).toBeVisible();
+  const name = /Competencia (alta|media|baja)/.exec((await level.textContent()) ?? '')?.[1] ?? '';
+  await expect(
+    page.getByRole('img', { name: new RegExp(`Presión competitiva: \\d+ sobre 100, competencia ${name}`) }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quién compite contigo', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Superprof/ }).first()).toHaveAttribute(
+    'href',
+    'https://www.superprof.es',
+  );
+  await expect(
+    page.getByRole('heading', { name: `Cómo plantear tu servicio con competencia ${name}` }),
+  ).toBeVisible();
+  await page.getByText(`Por qué la competencia es ${name}`).click();
+  await expect(page.getByText('Competidores directos verificados')).toBeVisible();
   await expect(page.getByRole('region', { name: 'La idea que analizaste' })).toContainText(
     'Clases particulares',
   );
