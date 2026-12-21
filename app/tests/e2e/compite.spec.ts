@@ -164,3 +164,73 @@ test('Compite: «Atrás» vuelve a Valida', async ({ page }) => {
   await page.getByRole('button', { name: /Atrás|Volver/ }).click();
   await expect(page.getByRole('heading', { name: 'Valida tu idea antes de gastar' })).toBeVisible();
 });
+
+test('Compite: tu mapa de la competencia, riesgos y estrategia, propuestas y plan de acción', async ({
+  page,
+}) => {
+  await openCompite(page);
+  await page.getByRole('textbox', { name: 'Describe tu idea de negocio' }).fill(IDEA);
+  await page.getByRole('button', { name: 'Analizar mi idea' }).click();
+  await expect(page.getByRole('img', { name: /Puntuación de viabilidad/ })).toBeVisible({ timeout: 10_000 });
+  const compite = async () => (await panelOf(page))['compite'] ?? {};
+
+  // Sin gráficos ni mapas hechos de antemano: el mapa lo monta la persona.
+  await page.getByRole('button', { name: /Tu mapa de la competencia/ }).click();
+  await expect(page.getByText('Tu mapa está vacío.')).toBeVisible();
+  await expect(page.getByRole('group', { name: /mapa de la competencia|Lienzo/i })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Alternativas que ya existen en tu sector' })).toBeVisible();
+
+  // Una sugerencia rellena el formulario; decides tú dónde va y lo añades (`compite.rivals`).
+  await page.getByRole('button', { name: 'Añadir mi primer competidor' }).click();
+  await page.getByRole('button', { name: 'Añadir', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('Escribe el nombre del competidor');
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await page.locator('.cp-sugg').getByRole('button').first().click();
+  const name = page.getByRole('textbox', { name: 'Nombre' });
+  await expect(name).not.toHaveValue('');
+  const picked = await name.inputValue();
+  await page.getByRole('slider', { name: /Especialización/ }).fill('8');
+  await page.getByRole('button', { name: 'Añadir', exact: true }).click();
+  await expect(page.getByText('Añadido al mapa')).toBeVisible();
+  const rivals = async () => (await compite())['rivals'] as { name: string; x: number; y: number }[];
+  await expect.poll(async () => (await rivals()).map((r) => [r.name, r.y])).toEqual([[picked, 8]]);
+  const map = page.getByRole('group', { name: /Tu mapa de la competencia/ });
+  await expect(map.getByRole('button', { name: new RegExp(picked) })).toHaveAttribute('aria-pressed', 'true');
+
+  // Recolocarlo: se guarda al momento, como en la clásica.
+  await page
+    .getByRole('list', { name: 'Tus competidores' })
+    .getByRole('slider', { name: /Precio/ })
+    .fill('2');
+  await expect.poll(async () => (await rivals())[0]?.x).toBe(2);
+  await page.getByRole('button', { name: /Quitar/ }).click();
+  await expect.poll(rivals).toEqual([]);
+
+  // Riesgos y estrategia: abrir un riesgo y marcar una prioridad (`compite.star`).
+  await page.getByRole('button', { name: /Riesgos y estrategia/ }).click();
+  await expect(page.getByRole('heading', { name: /Riesgos/ }).first()).toBeVisible();
+  await expect(page.getByText('0 de 3 prioridades marcadas')).toBeVisible();
+  const star = page.getByRole('button', { name: /^Marcar como prioridad/ }).first();
+  await star.click();
+  await expect(page.getByText('1 de 3 prioridades marcadas')).toBeVisible();
+  await expect.poll(async () => Object.keys((await compite())['star'] as object).length).toBe(1);
+
+  // Aplicar una propuesta cambia la viabilidad y lo avisa (`compite.adopt`).
+  const apply = page.getByRole('button', { name: 'Aplicar a mi estrategia' }).first();
+  await apply.click();
+  await expect(page.getByText(/Propuesta aplicada: la viabilidad pasa de \d+ a \d+/)).toBeVisible();
+  await expect.poll(async () => Object.keys((await compite())['adopt'] as object).length).toBe(1);
+
+  // Plan de acción: marcar el primer hito (`compite.road`).
+  await page.getByRole('button', { name: /Plan de acción/ }).click();
+  await page.getByRole('button', { name: 'Ver fase' }).click();
+  const first = page.getByRole('checkbox').first();
+  await first.click();
+  await expect(first).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(async () => Object.keys((await compite())['road'] as object).length).toBe(1);
+  await expect(page.locator('.cp-pl-k', { hasText: 'hitos hechos' })).toContainText(/^1\/\d+/);
+
+  await page.getByRole('button', { name: 'Abrir todo' }).click();
+  const axe = await new AxeBuilder({ page }).include('main').analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+});

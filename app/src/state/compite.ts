@@ -13,6 +13,17 @@ import {
   withMarketAdjust,
   type BriefAdjust,
 } from '../domain/compite/brief';
+import {
+  rivalId,
+  withRival,
+  withRivalChange,
+  withSelected,
+  withToggled,
+  withoutRival,
+  type ChoiceList,
+  type NewRival,
+  type RivalChange,
+} from '../domain/compite/choices';
 import type { MarketAdjust } from '../domain/compite/market';
 import { fromPanel, writeClassic } from './classic';
 
@@ -74,5 +85,50 @@ export function resetMarket(): Promise<boolean> {
   return writeClassic(
     fromPanel((panel) => withMarketAdjust(panel, { geo: null, seg: null })),
     { done: 'Valores calculados restaurados', where: 'volver a los valores calculados del mercado' },
+  );
+}
+
+const CHOICE_WHERE: Readonly<Record<ChoiceList, string>> = {
+  road: 'marcar un hito del plan',
+  star: 'marcar una prioridad',
+  adopt: 'aplicar una propuesta',
+};
+
+/** Marca o desmarca un hito, una prioridad o una propuesta (cambio pequeño; el aviso lo pone quien llama). */
+export function toggleChoice(list: ChoiceList, id: string, done = ''): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withToggled(panel, list, id)),
+    { done, where: CHOICE_WHERE[list], small: !done },
+  );
+}
+
+/** Pulsar un círculo del mapa. */
+export function selectRival(id: string): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withSelected(panel, id)),
+    { done: '', where: 'elegir un competidor del mapa', small: true },
+  );
+}
+
+/** Añadir tu competidor al mapa (el mismo aviso que la clásica). */
+export function addRival(rival: NewRival): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withRival(panel, rival, rivalId())),
+    { done: 'Añadido al mapa', where: 'añadir un competidor al mapa' },
+  );
+}
+
+export function removeRival(id: string, name: string): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withoutRival(panel, id)),
+    { done: `«${name}» quitado del mapa`, where: 'quitar un competidor del mapa' },
+  );
+}
+
+/** Recolocar uno de tus competidores (cambio pequeño, sin aviso). */
+export function moveRival(id: string, change: RivalChange): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withRivalChange(panel, id, change)),
+    { done: '', where: 'recolocar un competidor del mapa', small: true },
   );
 }

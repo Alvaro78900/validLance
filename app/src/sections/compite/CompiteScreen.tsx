@@ -24,6 +24,7 @@ import {
   type BriefAdjust,
 } from '../../domain/compite/brief';
 import type { StemKey } from '../../domain/compite/intake';
+import { selectedRival } from '../../domain/compite/choices';
 import { buildFlow, type MarketAdjust } from '../../domain/compite/market';
 import { nicheForRan } from '../../domain/compite/niches';
 import { reportFileName, reportText, type SavedReading } from '../../domain/compite/report';
@@ -430,6 +431,11 @@ export function CompiteScreen() {
                 setMktDraft(null);
                 void resetMarket();
               }}
+              road={flags(compite['road'])}
+              star={flags(compite['star'])}
+              adopt={adopt}
+              selected={selectedRival(panel)}
+              onOpen={openCard}
             />
           ) : detailFailed ? (
             <div class="note">
