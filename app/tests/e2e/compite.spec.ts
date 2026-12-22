@@ -68,7 +68,9 @@ test('Compite: escribes la idea y el análisis se actualiza solo, sin pasos', as
   expect(ran?.det).toBeTruthy();
 
   const axe = await new AxeBuilder({ page }).include('main').analyze();
-  expect(axe.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual(
+    [],
+  );
 
   // «Listo» recoge la idea en pequeño.
   await page.getByRole('button', { name: 'Listo' }).click();
@@ -131,11 +133,13 @@ test('Compite: abrir y cerrar herramientas libremente, mercado y fuentes', async
 
   // «Abrir todas» y «Cerrar todas».
   await page.getByRole('button', { name: 'Abrir todas' }).click();
-  await expect(page.getByText('11 de 11 abiertas')).toBeVisible();
+  await expect(page.getByText('12 de 12 abiertas')).toBeVisible();
   const axe = await new AxeBuilder({ page }).include('main').analyze();
-  expect(axe.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual(
+    [],
+  );
   await page.getByRole('button', { name: 'Cerrar todas' }).click();
-  await expect(page.getByText('2 de 11 abiertas')).toBeVisible();
+  await expect(page.getByText('2 de 12 abiertas')).toBeVisible();
 });
 
 test('Compite: «Atrás» vuelve a Valida', async ({ page }) => {
@@ -211,5 +215,63 @@ test('Compite: tu mapa de la competencia, riesgos y estrategia, propuestas y pla
 
   await page.getByRole('button', { name: 'Abrir todas' }).click();
   const axe = await new AxeBuilder({ page }).include('main').analyze();
-  expect(axe.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual(
+    [],
+  );
+});
+
+test('Compite: tu precio y tu público, aconsejados por la competencia pero decididos por ti', async ({
+  page,
+}) => {
+  await openCompite(page);
+  await writeIdea(page);
+  const compite = async () => (await panelOf(page))['compite'] ?? {};
+
+  // Precio: sin decidir, nada se aplica solo.
+  await tool(page, 'Tu precio').click();
+  const panel = page.getByRole('region', { name: 'Tu precio' });
+  await expect(panel.getByText(/el precio final lo decides tú/)).toBeVisible();
+  await expect(panel.getByText('Te lo aconsejamos')).toHaveCount(1);
+  expect((await compite())['price']).toBeUndefined();
+
+  // Apuntas precios de tu competencia: con 2 ya hay una banda tuya.
+  const ref = panel.getByRole('textbox', { name: /Precio de un competidor/ });
+  await ref.fill('15');
+  await panel.getByRole('button', { name: 'Apuntar' }).click();
+  await ref.fill('25');
+  await panel.getByRole('button', { name: 'Apuntar' }).click();
+  await expect(panel.getByText('Tu banda:')).toBeVisible();
+  await expect
+    .poll(async () => ((await compite())['price'] as { refs?: number[] } | undefined)?.refs)
+    .toEqual([15, 25]);
+
+  // Escribes tu precio y ves dónde queda frente a tu competencia.
+  await panel.getByRole('textbox', { name: 'Precio', exact: true }).fill('21');
+  await expect(panel.locator('.cp-pr-verdict')).toContainText('Precio de mercado');
+  await expect.poll(async () => ((await compite())['price'] as { v?: number } | undefined)?.v).toBe(21);
+
+  // Público: eliges uno de los perfiles (o lo escribes), se guarda en idea.audience como en la clásica.
+  await tool(page, 'Tu público').click();
+  const aud = page.getByRole('region', { name: 'Tu público' });
+  await expect(aud.getByText(/El público lo eliges tú/)).toBeVisible();
+  await expect(aud.getByText(/Muy disputado|Disputado|Con hueco/).first()).toBeVisible();
+  await aud.getByRole('button', { name: 'Elegir este público' }).first().click();
+  await expect(page.getByText('Público guardado')).toBeVisible();
+  await expect(aud.getByRole('button', { name: 'Es tu público' })).toHaveAttribute('aria-pressed', 'true');
+  const idea = async () => ((await panelOf(page))['idea'] as { audience?: string }).audience;
+  await expect.poll(idea).toMatch(/\S/);
+
+  await aud
+    .getByRole('textbox', { name: /Escríbelo con tus palabras/ })
+    .fill('Padres de alumnos de ESO en Madrid');
+  await expect.poll(idea).toBe('Padres de alumnos de ESO en Madrid');
+
+  // La viabilidad enseña tu precio.
+  await tool(page, 'Viabilidad').click();
+  await expect(page.getByRole('button', { name: 'Revisar mi precio' })).toBeVisible();
+
+  const axe = await new AxeBuilder({ page }).include('main').analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual(
+    [],
+  );
 });

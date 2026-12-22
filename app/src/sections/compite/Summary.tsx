@@ -174,10 +174,14 @@ interface SummaryProps {
   readonly det: Record<string, unknown> | undefined;
   readonly onFix: () => void;
   readonly onSources: () => void;
+  /** Tu precio decidido en «Tu precio», en texto («25 €/h · Precio de mercado»), o vacío. */
+  readonly price: string;
+  /** Abre «Tu precio». */
+  readonly onPrice: () => void;
 }
 
 /** La herramienta «Viabilidad»: puntuación, cifras clave, a tu favor y lo que te frena. */
-export function Summary({ flow, score, det, onFix, onSources }: SummaryProps) {
+export function Summary({ flow, score, det, onFix, onSources, price, onPrice }: SummaryProps) {
   const rep = flow.rep;
   const market = flow.market;
   const ads = flow.ads;
@@ -250,9 +254,14 @@ export function Summary({ flow, score, det, onFix, onSources }: SummaryProps) {
         />
         <Tile
           kind="pr"
-          label="Precio de partida"
-          value="—"
-          note="Abre «Precio y público» para elegir tu modelo"
+          label="Tu precio"
+          value={price ? (price.split(' · ')[0] ?? price) : '—'}
+          note={price ? (price.split(' · ')[1] ?? 'Decidido por ti') : 'Aún sin decidir'}
+          extra={
+            <button type="button" class="text-link" onClick={onPrice}>
+              {price ? 'Revisar mi precio' : 'Decidir mi precio'}
+            </button>
+          }
         />
         <Tile
           kind="ca"

@@ -5,18 +5,37 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { NicheEntry } from '../../data/market.types';
-import { classicUrl } from '../../app/router';
 import type { Adoption } from '../../domain/compite/analyze';
 import { pitchOf, type RanBrief } from '../../domain/compite/brief';
 import { analyzeCompetition } from '../../domain/compite/competition';
+import { personasFor } from '../../domain/compite/audience';
+import type { PriceDecision } from '../../domain/compite/decisions';
+import {
+  bandFor,
+  bandPos,
+  presetBand,
+  presetFits,
+  presetName,
+  priceAdvice,
+  tierOf,
+} from '../../domain/compite/pricing';
 import { formatMoney, type Flow, type MarketAdjust } from '../../domain/compite/market';
 import { NICHE_STAMP } from '../../domain/compite/niches';
 import { Icon } from '../../ui/Icon';
-import { addRival, moveRival, removeRival, selectRival, toggleChoice } from '../../state/compite';
+import {
+  addRival,
+  moveRival,
+  removeRival,
+  saveAudience,
+  savePrice,
+  selectRival,
+  toggleChoice,
+} from '../../state/compite';
 import { ChainCard, Proposals } from './ChainCard';
 import { CompetitionBlock } from './CompetitionBlock';
 import { EcoCard, SectorAlternatives } from './EcoCard';
 import { MarketCard } from './MarketCard';
+import { AudienceTool, PriceTool, priceText, startUnit } from './PriceAudience';
 import { PlanCard, planProgress } from './PlanCard';
 import { RealCompetitors, Sources } from './RealCompetitors';
 import { Summary } from './Summary';
@@ -46,12 +65,53 @@ interface Props {
   readonly adopt: Flags;
   /** El competidor que miras en tu mapa (`compite.sel`). */
   readonly selected: string | null;
+  /** Tu precio y los de tu competencia que apuntaste (`compite.price`). */
+  readonly price: PriceDecision;
+  /** Tu público (`idea.audience`). */
+  readonly audience: string;
 }
 
 interface Head {
   readonly head: string;
   readonly tag?: ComponentChildren;
 }
+
+interface IdeaReading {
+  readonly model: string;
+  readonly modelLabel: string;
+  readonly preset: string | null;
+  readonly price: { readonly v: number; readonly per?: string } | null;
+  readonly audience: string;
+}
+
+/** Lo que se entendió de tu idea y hace falta para el precio y el público. */
+function ideaReading(ran: RanBrief): IdeaReading {
+  const det = (ran.det ?? {}) as {
+    model?: { id?: string; label?: string; preset?: string | null };
+    price?: { v?: number; per?: string } | null;
+    audience?: string;
+  };
+  const price = det.price && typeof det.price.v === 'number' ? det.price : null;
+  const preset = det.model?.preset ?? null;
+  return {
+    model: det.model?.id ?? 'serv',
+    modelLabel: det.model?.label ?? 'tu tipo de negocio',
+    // Solo si el oficio encaja de verdad con tu idea (si no, su banda de precios confundiría).
+    preset: presetFits(preset, ran.text) ? preset : null,
+    price: price ? { v: price.v ?? 0, ...(price.per ? { per: price.per } : {}) } : null,
+    audience: det.audience ?? '',
+  };
+}
+
+/** El tramo de tu precio frente a tu competencia (o nada, si no hay con qué comparar). */
+function priceTier(props: Props, idea: IdeaReading) {
+  if (props.price.v === null) return null;
+  const unit = startUnit(props.price, presetBand(idea.preset), idea.price?.per);
+  return tierOf(bandPos(props.price.v, bandFor(idea.preset, props.price.refs, unit)));
+}
+
+const isDifferentiated = (props: Props): boolean =>
+  props.flow.rep.props.some((p) => props.adopt[p.id] && !p.have);
 
 function heads(props: Props): Readonly<Record<CardId, Head>> {
   const { flow, niche, road, adopt, score } = props;
@@ -61,6 +121,11 @@ function heads(props: Props): Readonly<Record<CardId, Head>> {
   const sector = flow.eco.comps.length - yours;
   const applied = flow.rep.props.filter((p) => adopt[p.id] && !p.have).length;
   const comp = analyzeCompetition(flow, niche);
+  const idea = ideaReading(props.ran);
+  const tier = priceTier(props, idea);
+  const unit = startUnit(props.price, presetBand(idea.preset), idea.price?.per);
+  const rec = priceAdvice(null, comp.level, isDifferentiated(props)).options.find((o) => o.recommended);
+  const personas = personasFor(idea.model).length;
   return {
     comp: { head: `${comp.label} · ${String(comp.score)}/100 · cómo plantear tu servicio` },
     real: {
@@ -107,7 +172,19 @@ function heads(props: Props): Readonly<Record<CardId, Head>> {
       ),
     },
     viab: { head: `${String(score.viab)}/100 · ${score.band.l}` },
-    est: { head: 'Elige tu tipo de negocio y prueba tu precio' },
+    est: {
+      head:
+        props.price.v !== null
+          ? `${priceText(props.price.v, unit)}${tier ? ` · ${tier.l}` : ''}`
+          : `Sin decidir · te aconsejamos «${rec?.title ?? 'Precio de mercado'}»`,
+      ...(props.price.v !== null ? { tag: <span class="cp-tag cp-tag--ok">Decidido</span> } : {}),
+    },
+    aud: {
+      head: props.audience
+        ? `Tu público: ${props.audience}`
+        : `Sin decidir · ${String(personas)} públicos posibles analizados`,
+      ...(props.audience ? { tag: <span class="cp-tag cp-tag--ok">Decidido</span> } : {}),
+    },
     src: {
       head: `${String(flow.prov.p)} datos publicados · ${String(flow.prov.e)} estimados · con fuente y método`,
     },
@@ -149,26 +226,6 @@ function Panel({
   );
 }
 
-/** Mientras «Precio y público» llega a la versión nueva, se abre en la clásica con tus datos. */
-function StrategyPending({ ran }: { readonly ran: RanBrief }) {
-  return (
-    <div class="cp-area">
-      <p class="muted">
-        Aquí eliges tu tipo de negocio, pruebas tu precio y ves a qué público te diriges
-        {ran.text ? ` con «${pitchOf(ran.text, 60)}»` : ''}.
-      </p>
-      <p class="note">
-        <span class="badge">Muy pronto aquí</span> De momento se abre en la versión clásica, con tus mismos
-        datos.
-      </p>
-      <a class="btn btn--small" href={classicUrl('compite')}>
-        Abrir «Precio y público» <Icon name="external" size={16} />
-        <span class="sr-only">(se abre en la versión clásica)</span>
-      </a>
-    </div>
-  );
-}
-
 export function DetailCards(props: Props) {
   const [phases, setPhases] = useState<Flags>({});
   const setPhase = (id: string, open: boolean) => {
@@ -180,11 +237,12 @@ export function DetailCards(props: Props) {
   const toDif = () => {
     props.onOpen('dif');
   };
-  const audience = (props.ran.det?.['audience'] as string | undefined) ?? '';
+  const audienceText = (props.ran.det?.['audience'] as string | undefined) ?? '';
+  const idea = ideaReading(props.ran);
   const body = (id: CardId): ComponentChildren => {
     switch (id) {
       case 'comp':
-        return <CompetitionBlock analysis={analyzeCompetition(props.flow, props.niche, audience)} />;
+        return <CompetitionBlock analysis={analyzeCompetition(props.flow, props.niche, audienceText)} />;
       case 'real':
         return <RealCompetitors niche={props.niche} ran={props.ran} hits={props.hits} />;
       case 'eco':
@@ -252,10 +310,40 @@ export function DetailCards(props: Props) {
             onSources={() => {
               props.onOpen('src');
             }}
+            price={all.est.tag ? all.est.head : ''}
+            onPrice={() => {
+              props.onOpen('est');
+            }}
           />
         );
-      case 'est':
-        return <StrategyPending ran={props.ran} />;
+      case 'est': {
+        const comp = analyzeCompetition(props.flow, props.niche, audienceText);
+        return (
+          <PriceTool
+            level={comp.level}
+            levelLabel={comp.label}
+            differentiated={isDifferentiated(props)}
+            preset={idea.preset}
+            presetName={presetName(idea.preset)}
+            ideaPrice={idea.price}
+            niche={props.niche}
+            decision={props.price}
+            onSave={(change) => void savePrice(change)}
+          />
+        );
+      }
+      case 'aud':
+        return (
+          <AudienceTool
+            model={idea.model}
+            modelLabel={idea.modelLabel}
+            rivals={props.flow.eco.comps.filter((c) => c.user).map((c) => ({ name: c.name, x: c.x, y: c.y }))}
+            audience={props.audience}
+            detected={idea.audience}
+            tier={priceTier(props, idea)?.id ?? null}
+            onSave={(text, done) => void saveAudience(text, done)}
+          />
+        );
       case 'src':
         return <Sources flow={props.flow} />;
     }

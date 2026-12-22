@@ -925,3 +925,233 @@
 .cp-tp .cp-comp-hd .eyebrow {
   display: none;
 }
+
+/* Tu precio y tu público */
+.cp-pr-sec {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.cp-pr-sec > h4 {
+  font-size: 1rem;
+}
+
+.cp-pr-band {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.cp-pr-pub {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.cp-pr-refs {
+  display: grid;
+  gap: 8px;
+}
+
+.cp-pr-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
+}
+
+.cp-pr-del {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -8px -6px 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--faint);
+  cursor: pointer;
+}
+
+.cp-pr-del:hover {
+  color: var(--text);
+}
+
+.cp-pr-add {
+  display: grid;
+  gap: 4px;
+}
+
+.cp-pr-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.cp-pr-row .input {
+  flex: 1;
+  min-width: 0;
+  max-width: 220px;
+}
+
+.cp-pr-fld {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 120px;
+  max-width: 220px;
+}
+
+.cp-pr-fld .input {
+  max-width: none;
+}
+
+.cp-pr-fld span {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.cp-pr-unit {
+  max-width: 160px;
+}
+
+.cp-pr-opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-pr-opt {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.cp-pr-opt.is-rec {
+  border-color: var(--red);
+}
+
+.cp-pr-opt-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cp-pr-range {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.cp-pr-opt .btn {
+  justify-self: start;
+}
+
+.cp-pr-verdict {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--maroon);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--surface-2);
+}
+
+.cp-au-lbl {
+  display: grid;
+  gap: 6px;
+}
+
+.cp-au-in {
+  resize: vertical;
+}
+
+.cp-au-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-au {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.cp-au.is-on {
+  border-color: var(--red);
+}
+
+.cp-au-h {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cp-au-h h5 {
+  font-size: 1rem;
+}
+
+.cp-au-fit {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.cp-au-fit--ok {
+  color: var(--ok);
+}
+
+.cp-au-fit--warn {
+  color: var(--warn);
+}
+
+.cp-au-more > summary {
+  color: var(--red-ink);
+  cursor: pointer;
+}
+
+.cp-au-more ul {
+  margin: 4px 0 8px;
+  padding-left: 18px;
+}
+
+.cp-au .btn {
+  justify-self: start;
+}
+
+.cp-pr-sec > h4,
+.cp-au-h h5,
+.cp-au-h p {
+  margin: 0;
+}
+
+.cp-pr .chip,
+.cp-au-w .chip {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  text-align: left;
+}

@@ -5,7 +5,7 @@
  */
 
 export type CardId =
-  'comp' | 'real' | 'eco' | 'alt' | 'dif' | 'chain' | 'plan' | 'mkt' | 'viab' | 'est' | 'src';
+  'comp' | 'real' | 'eco' | 'alt' | 'est' | 'aud' | 'dif' | 'chain' | 'plan' | 'mkt' | 'viab' | 'src';
 export type OpenCards = Readonly<Partial<Record<CardId, true>>>;
 
 /** Las herramientas, en el orden en que se muestran. */
@@ -14,12 +14,13 @@ export const CARD_IDS: readonly CardId[] = [
   'real',
   'eco',
   'alt',
+  'est',
+  'aud',
   'dif',
   'chain',
   'plan',
   'mkt',
   'viab',
-  'est',
   'src',
 ];
 

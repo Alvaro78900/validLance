@@ -13,12 +13,13 @@ export const TOOLS: readonly ToolDef[] = [
   { id: 'real', label: 'Competidores reales', icon: 'people' },
   { id: 'eco', label: 'Tu mapa', icon: 'eye' },
   { id: 'alt', label: 'Alternativas del sector', icon: 'project' },
+  { id: 'est', label: 'Tu precio', icon: 'euro' },
+  { id: 'aud', label: 'Tu público', icon: 'target' },
   { id: 'dif', label: 'Diferénciate', icon: 'star' },
   { id: 'chain', label: 'Riesgos y estrategia', icon: 'alert' },
   { id: 'plan', label: 'Plan de acción', icon: 'route' },
   { id: 'mkt', label: 'Mercado y captación', icon: 'trend' },
   { id: 'viab', label: 'Viabilidad', icon: 'valida' },
-  { id: 'est', label: 'Precio y público', icon: 'euro' },
   { id: 'src', label: 'Fuentes', icon: 'external' },
 ];
 

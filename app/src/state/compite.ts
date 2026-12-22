@@ -24,6 +24,7 @@ import {
   type NewRival,
   type RivalChange,
 } from '../domain/compite/choices';
+import { withAudience, withPrice, type PriceChange } from '../domain/compite/decisions';
 import type { MarketAdjust } from '../domain/compite/market';
 import { fromPanel, writeClassic } from './classic';
 
@@ -131,5 +132,21 @@ export function moveRival(id: string, change: RivalChange): Promise<boolean> {
   return writeClassic(
     fromPanel((panel) => withRivalChange(panel, id, change)),
     { done: '', where: 'recolocar un competidor del mapa', small: true },
+  );
+}
+
+/** Tu precio, su unidad o los precios de tu competencia que apuntas (cambio pequeño, sin aviso). */
+export function savePrice(change: PriceChange): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withPrice(panel, change)),
+    { done: '', where: 'guardar tu precio', small: true },
+  );
+}
+
+/** Tu público objetivo (`idea.audience`). `done`: el aviso, si lo eliges de la lista. */
+export function saveAudience(text: string, done = ''): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withAudience(panel, text)),
+    { done, where: 'guardar tu público', small: !done },
   );
 }

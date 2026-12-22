@@ -24,7 +24,8 @@ import {
 } from '../../domain/compite/brief';
 import type { StemKey } from '../../domain/compite/intake';
 import { selectedRival } from '../../domain/compite/choices';
-import { buildFlow, type MarketAdjust } from '../../domain/compite/market';
+import { audienceOf, priceDecision, type PriceDecision } from '../../domain/compite/decisions';
+import { buildFlow, formatNumber, type MarketAdjust } from '../../domain/compite/market';
 import { nicheForRan } from '../../domain/compite/niches';
 import { reportFileName, reportText, type SavedReading } from '../../domain/compite/report';
 import { pickableFrom } from '../../domain/idea/businessModel';
@@ -82,6 +83,21 @@ const fieldsOf = (panel: PanelObject) => ({
   budget: budgetText(panel),
   name: textAt(recordAt(panel, 'idea'), 'name'),
 });
+/** Tu precio y tu público para el informe (solo si los has decidido). */
+function decisionsText(price: PriceDecision, audience: string): string {
+  if (price.v === null && !audience) return '';
+  const lines = ['## Tu precio y tu público (decididos por ti)'];
+  if (price.v !== null)
+    lines.push(`- Tu precio: ${formatNumber(price.v, price.v % 1 ? 2 : 0)} ${price.u || '€'}`);
+  if (price.refs.length)
+    lines.push(
+      `- Precios de tu competencia que apuntaste: ${price.refs
+        .map((r) => `${formatNumber(r, r % 1 ? 2 : 0)} ${price.u || '€'}`)
+        .join(', ')}`,
+    );
+  if (audience) lines.push(`- Tu público: ${audience}`);
+  return lines.join('\n');
+}
 const flags = (value: unknown): Record<string, boolean> =>
   value && typeof value === 'object' ? (value as Record<string, boolean>) : {};
 
@@ -285,6 +301,7 @@ export function CompiteScreen() {
         star: flags(compite['star']),
         ran: { text: ran.text, det: (ran.det as SavedReading | undefined) ?? null },
         niche,
+        strategy: decisionsText(priceDecision(panel), audienceOf(panel)),
       }),
       file: reportFileName(flow.rep.name),
     };
@@ -437,6 +454,8 @@ export function CompiteScreen() {
               star={flags(compite['star'])}
               adopt={adopt}
               selected={selectedRival(panel)}
+              price={priceDecision(panel)}
+              audience={audienceOf(panel)}
               onOpen={openCard}
             />
           ) : detailFailed ? (
