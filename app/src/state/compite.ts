@@ -34,6 +34,7 @@ import {
   withoutMyRival,
   type MyRivalChange,
 } from '../domain/compite/myRivals';
+import { withCriterion, withLight, withPhrase, withPromise, type Light } from '../domain/compite/express';
 import type { MarketAdjust } from '../domain/compite/market';
 import { analyzeCompetition } from '../domain/compite/competition';
 import { nicheForRan } from '../domain/compite/niches';
@@ -197,5 +198,33 @@ export function saveEdge(value: string): Promise<boolean> {
   return writeClassic(
     fromPanel((panel) => withEdge(panel, value)),
     { done: '', where: 'guardar tu diferencia', small: true },
+  );
+}
+
+export function toggleCriterion(name: string): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withCriterion(panel, name)),
+    { done: '', where: 'elegir un criterio del semáforo', small: true },
+  );
+}
+
+export function setLight(criterion: string, who: string, light: Light): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withLight(panel, criterion, who, light)),
+    { done: '', where: 'marcar el semáforo', small: true },
+  );
+}
+
+export function savePromise(value: string): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withPromise(panel, value)),
+    { done: '', where: 'guardar tu propuesta', small: true },
+  );
+}
+
+export function savePhrase(value: string): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withPhrase(panel, value)),
+    { done: 'Frase guardada en tu proyecto', where: 'guardar tu frase' },
   );
 }

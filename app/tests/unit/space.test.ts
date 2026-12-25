@@ -10,6 +10,17 @@ import {
 import { summaryLine } from '../../src/domain/project/competitionLine';
 import { nicheForRan } from '../../src/domain/compite/niches';
 import { overview } from '../../src/domain/compite/overview';
+import {
+  ME,
+  advantages,
+  hookIdeas,
+  lightsOf,
+  mainRival,
+  phrase,
+  withCriterion,
+  withLight,
+} from '../../src/domain/compite/express';
+import { myRivals } from '../../src/domain/compite/myRivals';
 import { audienceSheet, missingData, priceSheet, withSummary } from '../../src/domain/compite/space';
 
 const IDEA =
@@ -62,5 +73,42 @@ describe('visión general', () => {
     for (const g of o.gauges) expect(g.value).not.toBe('');
     expect(o.moves.map((m) => m.area)).toContain('Precio');
     for (const m of o.moves) expect(m.why).not.toBe('');
+  });
+});
+
+describe('análisis exprés', () => {
+  const rival = (id: string, bad = '', type = '') => ({ id, name: `R${id}`, bad, type, billing: '' });
+  const panel = { compite: { sheet: [rival('1', 'Tardan mucho en contestar', 'direct'), rival('2')] } };
+
+  it('el semáforo marca donde ganas solo si algún rival está valorado y ninguno en verde', () => {
+    let p = withCriterion(panel, 'Precio');
+    p = withLight(p, 'Precio', ME, 'g');
+    expect(advantages(lightsOf(p), myRivals(p))).toEqual([]);
+    p = withLight(p, 'Precio', '1', 'r');
+    expect(advantages(lightsOf(p), myRivals(p))).toEqual(['Precio']);
+    p = withLight(p, 'Precio', '2', 'g');
+    expect(advantages(lightsOf(p), myRivals(p))).toEqual([]);
+    // Pulsar el mismo color lo quita.
+    expect(lightsOf(withLight(p, 'Precio', '2', 'g')).marks['Precio']).toEqual({ [ME]: 'g', '1': 'r' });
+  });
+
+  it('no pasa de cinco criterios', () => {
+    let p = {} as ReturnType<typeof withCriterion>;
+    for (const c of ['a', 'b', 'c', 'd', 'e', 'f']) p = withCriterion(p, c);
+    expect(lightsOf(p).criteria).toHaveLength(5);
+  });
+
+  it('las ideas salen de las quejas y sin quejas no hay ideas', () => {
+    expect(hookIdeas(myRivals(panel)).length).toBeGreaterThanOrEqual(2);
+    expect(hookIdeas(myRivals({ compite: { sheet: [rival('9')] } }))).toEqual([]);
+  });
+
+  it('la frase solo sale cuando está todo, y dice lo que falta', () => {
+    const r = mainRival(myRivals(panel), '');
+    expect(phrase(r, '', '').text).toBe('');
+    expect(phrase(r, '', '').missing).toHaveLength(2);
+    expect(phrase(r, 'Rapidez', 'Respuesta el mismo día.').text).toBe(
+      'Frente a R1, nuestro hueco está en rapidez, resolviendo «tardan mucho en contestar» mediante respuesta el mismo día.',
+    );
   });
 });

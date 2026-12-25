@@ -19,6 +19,7 @@ import { reportError } from '../../state/errors';
 import { once } from '../../ui/LazyView';
 import { Skeleton } from '../../ui/Skeleton';
 import type { CardId } from './detailState';
+import { Express } from './space/Express';
 import { Overview } from './space/Overview';
 import { Question } from './space/Question';
 import type { SpaceTool as SpaceToolView } from './space/SpaceTool';
@@ -260,6 +261,7 @@ export function SpaceScreen() {
 
       {done && (
         <>
+          <Express panel={panel} />
           <Overview data={overview(panel, ran, flow, nicheForRan(ran))} onOpen={setTool} />
           <Toolbox
             active={tool}

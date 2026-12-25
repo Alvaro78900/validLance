@@ -488,3 +488,202 @@
 .sp-dial--flat .sp-ring-v {
   white-space: nowrap;
 }
+
+/* Análisis exprés */
+.ex-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ex-step {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: rgb(20 11 13 / 88%);
+  color: var(--text);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.ex-step small {
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+.ex-step[aria-expanded='true'] {
+  border-color: var(--red);
+  background: var(--maroon-deep);
+}
+
+.ex-n {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--maroon);
+  color: var(--white);
+  font-weight: 800;
+}
+
+.ex-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.ex-card,
+.ex-ideas,
+.ex-phrase {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: rgb(20 11 13 / 92%);
+}
+
+.ex h4,
+.ex-card p,
+.ex-card ul,
+.ex-phrase p {
+  margin: 0;
+}
+
+.ex-card header,
+.ex-add {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ex-add .text-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ex-x {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.ex .cp-mr-f {
+  display: grid;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+
+.ex-set {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ex-set legend {
+  padding: 0 0 4px;
+  font-size: 0.875rem;
+}
+
+.ex-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ex-chip,
+.ex-idea {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.ex-idea {
+  border-radius: var(--radius);
+  text-align: left;
+}
+
+.ex-chip[aria-pressed='true'],
+.ex-idea[aria-pressed='true'] {
+  border-color: var(--red);
+  background: var(--maroon);
+  color: var(--white);
+}
+
+.ex-chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ex-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 44px);
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.ex-light {
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--light);
+  border-radius: 50%;
+  background: none;
+  color: var(--light);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ex-light--g {
+  --light: #3ecf6e;
+}
+
+.ex-light--y {
+  --light: #f2c14e;
+}
+
+.ex-light--r {
+  --light: #ff5a6e;
+}
+
+.ex-light[aria-pressed='true'] {
+  background: var(--light);
+  box-shadow: 0 0 12px var(--light);
+  color: #000;
+}
+
+.ex-card--win {
+  border-color: #3ecf6e;
+}
+
+.ex-win {
+  color: #3ecf6e;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.ex-phrase {
+  border-color: var(--red);
+  font-size: 1.0625rem;
+}

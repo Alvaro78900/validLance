@@ -23,7 +23,7 @@ describe('mis competidores', () => {
   it('añadir, editar y quitar sin tocar el mapa', () => {
     const one = withMyRival(panel, '  Super   Profe ', 'a');
     expect(myRivals(one)).toEqual([
-      { id: 'a', name: 'Super Profe', price: null, good: '', bad: '', web: '' },
+      { id: 'a', name: 'Super Profe', price: null, good: '', bad: '', web: '', type: '', billing: '' },
     ]);
     const two = withMyRivalChange(one, 'a', { price: 18, bad: 'No da seguimiento' });
     expect(myRivals(two)[0]).toMatchObject({ price: 18, bad: 'No da seguimiento' });

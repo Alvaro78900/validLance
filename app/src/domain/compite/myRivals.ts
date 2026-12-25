@@ -9,6 +9,23 @@ import { cleanPrice } from './decisions';
 
 export const MAX_SHEET = 10;
 
+export const RIVAL_TYPES = [
+  { id: 'direct', label: 'Directo', help: 'Vende lo mismo que tú al mismo cliente.' },
+  { id: 'indirect', label: 'Indirecto', help: 'Resuelve el mismo problema de otra forma.' },
+  { id: 'substitute', label: 'Sustituto', help: 'Lo que hace el cliente si no compra a nadie como tú.' },
+] as const;
+
+export const BILLING = [
+  { id: 'sub', label: 'Suscripción' },
+  { id: 'once', label: 'Pago único' },
+  { id: 'free', label: 'Gratis o freemium' },
+  { id: 'fee', label: 'Comisión' },
+  { id: 'unknown', label: 'No sé' },
+] as const;
+
+export type RivalType = (typeof RIVAL_TYPES)[number]['id'];
+export type Billing = (typeof BILLING)[number]['id'];
+
 export interface MyRival {
   readonly id: string;
   readonly name: string;
@@ -17,6 +34,9 @@ export interface MyRival {
   readonly good: string;
   readonly bad: string;
   readonly web: string;
+  /** Vacío mientras no lo elijas. */
+  readonly type: RivalType | '';
+  readonly billing: Billing | '';
 }
 
 export type MyRivalChange = Partial<Omit<MyRival, 'id'>>;
@@ -27,6 +47,9 @@ const WEB_MAX = 200;
 
 const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.slice(0, max) : '');
 
+const oneOf = <T extends string>(options: readonly { readonly id: T }[], value: unknown): T | '' =>
+  options.find((o) => o.id === value)?.id ?? '';
+
 const clean = (raw: Readonly<Record<string, unknown>>): MyRival => ({
   id: text(raw['id'], 40),
   name: text(raw['name'], NAME_MAX),
@@ -34,6 +57,8 @@ const clean = (raw: Readonly<Record<string, unknown>>): MyRival => ({
   good: text(raw['good'], NOTE_MAX),
   bad: text(raw['bad'], NOTE_MAX),
   web: text(raw['web'], WEB_MAX),
+  type: oneOf(RIVAL_TYPES, raw['type']),
+  billing: oneOf(BILLING, raw['billing']),
 });
 
 const compiteOf = (panel: PanelObject) => recordAt(panel, 'compite');

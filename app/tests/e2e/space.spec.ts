@@ -102,3 +102,47 @@ test('Compite: lo que ya dices en la idea no se vuelve a preguntar', async ({ pa
   await page.getByRole('button', { name: 'Seguir' }).click();
   await expect(page.getByText('Toca una estrella para ver más')).toBeVisible();
 });
+
+test('Análisis exprés: rival, queja, semáforo y frase guardada', async ({ page }) => {
+  await page.goto('./#/valida/compite');
+  await page.getByRole('button', { name: 'Analizar mi competencia' }).click({ force: true });
+  await page
+    .getByRole('textbox')
+    .fill(
+      'Clases particulares de matemáticas online para alumnos de ESO. Mi cliente ideal son padres preocupados. Cobraría 20 € la hora.',
+    );
+  await page.getByRole('button', { name: 'Seguir' }).click();
+  const express = page.getByRole('region', { name: /Análisis exprés/ });
+  await express.getByRole('button', { name: /Rivales/ }).click();
+  await express.getByRole('textbox', { name: 'Nombre del rival' }).fill('Academia Norte');
+  await express.getByRole('button', { name: 'Sumar rival' }).click();
+  await express.getByRole('button', { name: 'Directo', exact: true }).click();
+  await express.getByRole('button', { name: 'Suscripción' }).click();
+  expect(await violations(page)).toEqual([]);
+
+  await express.getByRole('button', { name: /Quejas/ }).click();
+  await express.getByRole('textbox', { name: /De qué se quejan/ }).fill('Tardan mucho en contestar');
+  await express.getByRole('textbox', { name: /De qué se quejan/ }).blur();
+  await express
+    .getByRole('button', { name: 'Plazo claro por escrito y, si no se cumple, no lo cobras' })
+    .click();
+
+  await express.getByRole('button', { name: /Semáforo/ }).click();
+  await express.getByRole('button', { name: 'Rapidez' }).click();
+  await express.getByRole('button', { name: 'Tu idea en Rapidez: bien' }).click();
+  await express.getByRole('button', { name: 'Academia Norte en Rapidez: mal' }).click();
+  await expect(express.getByText('Aquí ganas')).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+
+  await express.getByRole('button', { name: /Tu frase/ }).click();
+  await expect(express.getByText(/Frente a Academia Norte, nuestro hueco está en rapidez/)).toBeVisible();
+  await express.getByRole('button', { name: 'Guardar en el proyecto' }).click();
+  await expect(express.getByRole('status')).toHaveText('Guardada.');
+
+  await page.goto('./#/proyecto');
+  await expect(page.locator('.hub-card').getByText(/Frente a Academia Norte/)).toBeVisible();
+  await page.goto('./#/valida/compite');
+  await page.reload();
+  await page.getByRole('button', { name: /Tu frase/ }).click();
+  await expect(express.getByText(/Frente a Academia Norte/)).toBeVisible();
+});
