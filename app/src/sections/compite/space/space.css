@@ -105,8 +105,8 @@
 }
 
 .sp-star .sp-disc {
-  width: 72px;
-  height: 72px;
+  width: 86px;
+  height: 86px;
   margin-bottom: 18px;
   transition:
     width 0.35s var(--ease),
@@ -115,8 +115,8 @@
 }
 
 .sp-star[aria-pressed='true'] .sp-disc {
-  width: 86px;
-  height: 86px;
+  width: 100px;
+  height: 100px;
   margin-block: -7px 11px;
 }
 
@@ -754,4 +754,38 @@
   border-left: 3px solid var(--red);
   background: rgb(20 11 13 / 92%);
   font-weight: 700;
+}
+
+/* Tu decisión, dentro de cada ficha */
+.dc {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: rgb(0 0 0 / 45%);
+}
+
+.dc-now {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.dc-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+}
+
+.dc .cp-mr-f {
+  display: grid;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+
+.dc .cp-mr-f .text-input {
+  width: 100%;
+  min-width: 0;
 }

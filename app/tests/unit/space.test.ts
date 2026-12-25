@@ -21,6 +21,7 @@ import {
   withLight,
 } from '../../src/domain/compite/express';
 import { boardGap, boardOf, withAxis, withPoint } from '../../src/domain/compite/board';
+import { priceFromCost, whyOf, withWhy } from '../../src/domain/compite/decide';
 import { myRivals } from '../../src/domain/compite/myRivals';
 import { audienceSheet, missingData, priceSheet, withSummary } from '../../src/domain/compite/space';
 
@@ -125,5 +126,20 @@ describe('mapa de dos ejes', () => {
     expect(boardGap(boardOf(p), 'me', ['1'])).toBe('más rapidez y menos precio');
     expect(boardGap(boardOf(withPoint(p, '1', { x: 90, y: 10 })), 'me', ['1'])).toBe('');
     expect(boardOf(withAxis(p, 'x', 'Calidad')).points).toEqual({});
+  });
+});
+
+describe('decidir precio y público', () => {
+  it('saca un precio del coste y el margen, o nada si faltan datos', () => {
+    expect(priceFromCost('10', '50')).toBe(20);
+    expect(priceFromCost('7,5', '0')).toBe(7.5);
+    expect(priceFromCost('10', '')).toBeNull();
+    expect(priceFromCost('', '30')).toBeNull();
+    expect(priceFromCost('10', '95')).toBeNull();
+  });
+
+  it('guarda el porqué de cada decisión por separado', () => {
+    const p = withWhy(withWhy({}, 'price', 'a'), 'audience', 'b');
+    expect([whyOf(p, 'price'), whyOf(p, 'audience')]).toEqual(['a', 'b']);
   });
 });

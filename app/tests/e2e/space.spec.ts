@@ -55,7 +55,7 @@ test('Compite: tocas la esfera, contestas lo que falta y salen Público y Precio
   await page.getByRole('button', { name: /^Precio/ }).click();
   const price = page.getByRole('region', { name: 'Precio', exact: true });
   await expect(price.getByRole('heading', { name: 'Dónde colocar el tuyo' })).toBeVisible();
-  await expect(price.getByText('Aún no has puesto tu precio')).toBeVisible();
+  await expect(price.getByText('Tu precio: sin decidir.')).toBeVisible();
   expect(await violations(page)).toEqual([]);
 
   // Al volver, ya está analizado.
@@ -69,10 +69,17 @@ test('Compite: tocas la esfera, contestas lo que falta y salen Público y Precio
   await expect(page.getByText('Toca una estrella para ver más')).toBeVisible();
 
   await page.getByRole('button', { name: /^Precio/ }).click();
-  await page
-    .getByRole('region', { name: 'Precio', exact: true })
-    .getByRole('button', { name: 'Poner mi precio' })
-    .click();
+  // El precio se decide en la propia ficha: con tus costes, y con su porqué.
+  const decide = page.getByRole('region', { name: 'Precio', exact: true });
+  await decide.getByRole('button', { name: 'Según mis costes' }).click();
+  await decide.getByRole('textbox', { name: /Te cuesta cada venta/ }).fill('10');
+  await decide.getByRole('textbox', { name: /Margen que quieres/ }).fill('60');
+  await decide.getByRole('button', { name: /^Usar 25/ }).click();
+  await decide.getByRole('button', { name: 'Cubre mis costes y me deja margen' }).click();
+  await expect(decide.getByRole('status')).toContainText('Cubre mis costes');
+  await expect(decide.getByRole('status')).toContainText('25');
+  expect(await violations(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Mi precio', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Mi precio' })).toBeVisible();
 
   // Las herramientas viven aquí mismo: se cambia de una a otra sin salir del espacio.

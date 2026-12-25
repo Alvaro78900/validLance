@@ -107,6 +107,7 @@ export interface PriceSheet {
   readonly band: PriceBand | null;
   readonly bandSources: readonly { readonly n: string; readonly u: string }[];
   readonly position: PriceOption | null;
+  readonly options: readonly PriceOption[];
   readonly why: string;
   readonly yours: number | null;
   readonly unit: string;
@@ -171,6 +172,7 @@ export function priceSheet(
     band,
     bandSources: (band?.src ?? []).map(sourceOf).filter((s) => s !== null),
     position: advice.options.find((o) => o.recommended) ?? null,
+    options: advice.options,
     why: advice.why,
     yours: decision.v,
     unit,

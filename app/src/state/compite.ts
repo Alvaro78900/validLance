@@ -34,6 +34,7 @@ import {
   withoutMyRival,
   type MyRivalChange,
 } from '../domain/compite/myRivals';
+import { withWhy, type Decision } from '../domain/compite/decide';
 import { withAxis, withMove, withPoint, type Point } from '../domain/compite/board';
 import { withCriterion, withLight, withPhrase, withPromise, type Light } from '../domain/compite/express';
 import type { MarketAdjust } from '../domain/compite/market';
@@ -248,5 +249,12 @@ export function nudgeOnBoard(id: string, dx: number, dy: number): Promise<boolea
   return writeClassic(
     fromPanel((panel) => withMove(panel, id, dx, dy)),
     { done: '', where: 'mover una ficha en el mapa', small: true },
+  );
+}
+
+export function saveWhy(decision: Decision, text: string): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withWhy(panel, decision, text)),
+    { done: '', where: 'guardar por qué lo decides', small: true },
   );
 }

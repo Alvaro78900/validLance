@@ -7,6 +7,7 @@ import { formatNumber, type Flow } from '../../../domain/compite/market';
 import { audienceSheet, priceSheet, type CompetitorPrice } from '../../../domain/compite/space';
 import { ExternalLink } from '../common';
 import type { CardId } from '../detailState';
+import { AudienceDecide, PriceDecide } from './Decide';
 
 const money = (v: number, unit: string): string => `${formatNumber(v, v % 1 ? 2 : 0)} ${unit}`;
 
@@ -17,20 +18,12 @@ interface SheetProps {
   readonly onOpen: (card: CardId) => void;
 }
 
-export function AudienceCard({ panel, ran, flow, onOpen }: SheetProps) {
+export function AudienceCard({ panel, ran, flow }: SheetProps) {
   const s = audienceSheet(panel, ran, flow);
   return (
     <section class="sp-sheet sp-sheet--audience" aria-labelledby="sp-aud-t">
       <h3 id="sp-aud-t">Público</h3>
-      <p class="fine">
-        {s.yours ? (
-          <>
-            Tu público: <b>{s.yours}</b>
-          </>
-        ) : (
-          'Aún no has puesto tu público.'
-        )}
-      </p>
+      <AudienceDecide panel={panel} sheet={s} />
 
       <h4>
         A quién le venden <span class="sp-tag">Estimado</span>
@@ -85,15 +78,6 @@ export function AudienceCard({ panel, ran, flow, onOpen }: SheetProps) {
             ? `Ninguno está libre. El menos disputado es «${s.closest.persona.n}».`
             : 'No tengo un dato fiable.'}
       </p>
-      <button
-        type="button"
-        class="btn"
-        onClick={() => {
-          onOpen('aud');
-        }}
-      >
-        Elegir mi público
-      </button>
     </section>
   );
 }
@@ -118,6 +102,8 @@ export function PriceCard({
   return (
     <section class="sp-sheet sp-sheet--price" aria-labelledby="sp-pri-t">
       <h3 id="sp-pri-t">Precio</h3>
+
+      <PriceDecide panel={panel} sheet={s} />
 
       <h4>Qué cobra la competencia y qué incluye</h4>
       {s.competitors.length === 0 && <p>No tengo un dato fiable de sus precios.</p>}
@@ -158,26 +144,7 @@ export function PriceCard({
           ))}
         </p>
       )}
-      <p>
-        {s.yours === null ? (
-          'Aún no has puesto tu precio: lo decides tú.'
-        ) : (
-          <>
-            Tu precio: <b>{money(s.yours, s.unit)}</b>
-            {s.verdict?.tier ? ` · ${s.verdict.tier.l}` : ''}
-          </>
-        )}
-      </p>
       <div class="sp-actions">
-        <button
-          type="button"
-          class="btn"
-          onClick={() => {
-            onOpen('est');
-          }}
-        >
-          Poner mi precio
-        </button>
         <button
           type="button"
           class="btn btn--ghost"
