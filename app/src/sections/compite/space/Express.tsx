@@ -4,6 +4,7 @@
  */
 import { useState } from 'preact/hooks';
 import type { PanelObject } from '../../../classic/panel';
+import { boardGap, boardOf } from '../../../domain/compite/board';
 import {
   CRITERIA,
   EXPRESS_RIVALS,
@@ -31,8 +32,9 @@ import {
 } from '../../../state/compite';
 import { Icon } from '../../../ui/Icon';
 import { Field } from '../Field';
+import { BoardStep } from './BoardStep';
 
-type Step = 'rivals' | 'complaints' | 'lights' | 'phrase';
+type Step = 'rivals' | 'complaints' | 'map' | 'lights' | 'phrase';
 
 const LIGHTS: readonly { readonly id: Light; readonly label: string; readonly mark: string }[] = [
   { id: 'g', label: 'bien', mark: '✓' },
@@ -286,7 +288,13 @@ function Sentence({
   const lights = lightsOf(panel);
   const wins = advantages(lights, rivals);
   const rival = mainRival(rivals, chosen);
-  const gap = wins.includes(picked) ? picked : (wins[0] ?? '');
+  const fromMap = boardGap(
+    boardOf(panel),
+    ME,
+    rivals.map((r) => r.id),
+  );
+  const gaps = [...wins, ...(fromMap ? [fromMap] : [])];
+  const gap = gaps.includes(picked) ? picked : (gaps[0] ?? '');
   const result = phrase(rival, gap, promiseOf(panel));
   const saved = phraseOf(panel);
   const copy = (value: string) => {
@@ -311,10 +319,10 @@ function Sentence({
           }}
         />
       )}
-      {wins.length > 1 && (
+      {gaps.length > 1 && (
         <Choices
           legend="Tu hueco"
-          options={wins.map((w) => ({ id: w, label: w }))}
+          options={gaps.map((g) => ({ id: g, label: g }))}
           value={gap}
           onPick={setPicked}
         />
@@ -369,6 +377,7 @@ export function Express({ panel }: { readonly panel: PanelObject | null }) {
       title: 'Quejas',
       state: `${String(rivals.filter((r) => r.bad.trim()).length)} apuntadas`,
     },
+    { id: 'map', title: 'Mapa', state: `${String(Object.keys(boardOf(panel).points).length)} puestas` },
     { id: 'lights', title: 'Semáforo', state: `${String(lights.criteria.length)} criterios` },
     { id: 'phrase', title: 'Tu frase', state: phraseOf(panel) ? 'guardada' : 'pendiente' },
   ];
@@ -396,6 +405,7 @@ export function Express({ panel }: { readonly panel: PanelObject | null }) {
       </ol>
       {step === 'rivals' && <Rivals rivals={rivals} />}
       {step === 'complaints' && <Complaints rivals={rivals} promise={promiseOf(panel)} />}
+      {step === 'map' && <BoardStep panel={panel} rivals={rivals} />}
       {step === 'lights' && <Traffic panel={panel} rivals={rivals} />}
       {step === 'phrase' && <Sentence panel={panel} rivals={rivals} />}
     </section>

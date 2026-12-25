@@ -164,7 +164,7 @@ export function phrase(rival: MyRival | null, gap: string, promise: string): Phr
   const missing: string[] = [];
   if (!rival) missing.push('un rival (paso 1)');
   if (rival && !complaint) missing.push(`la queja sobre ${rival.name} (paso 2)`);
-  if (!tidy(gap)) missing.push('un criterio donde ganes (paso 3)');
+  if (!tidy(gap)) missing.push('un hueco: en el mapa (paso 3) o en el semáforo (paso 4)');
   if (!tidy(promise)) missing.push('tu propuesta (paso 2)');
   if (!rival || missing.length) return { text: '', missing };
   return {

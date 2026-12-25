@@ -492,8 +492,8 @@
 /* Análisis exprés */
 .ex-steps {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -686,4 +686,72 @@
 .ex-phrase {
   border-color: var(--red);
   font-size: 1.0625rem;
+}
+
+/* Mapa de dos ejes */
+.bd-axis {
+  display: grid;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+
+.bd {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  margin-inline: auto;
+  aspect-ratio: 1;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(var(--line-strong), var(--line-strong)) center / 1px 100% no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) center / 100% 1px no-repeat,
+    rgb(20 11 13 / 92%);
+  cursor: crosshair;
+}
+
+.bd-token {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  background: var(--maroon);
+  color: var(--white);
+  font-weight: 800;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  touch-action: none;
+}
+
+.bd-token--me {
+  background: var(--red);
+  box-shadow: 0 0 14px var(--red);
+}
+
+.bd-token[aria-pressed='true'] {
+  outline: 3px solid var(--red-ink);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+.bd-x,
+.bd-y {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.bd-x {
+  text-align: right;
+}
+
+.bd-gap {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--red);
+  background: rgb(20 11 13 / 92%);
+  font-weight: 700;
 }

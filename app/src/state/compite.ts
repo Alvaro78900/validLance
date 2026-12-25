@@ -34,6 +34,7 @@ import {
   withoutMyRival,
   type MyRivalChange,
 } from '../domain/compite/myRivals';
+import { withAxis, withMove, withPoint, type Point } from '../domain/compite/board';
 import { withCriterion, withLight, withPhrase, withPromise, type Light } from '../domain/compite/express';
 import type { MarketAdjust } from '../domain/compite/market';
 import { analyzeCompetition } from '../domain/compite/competition';
@@ -226,5 +227,26 @@ export function savePhrase(value: string): Promise<boolean> {
   return writeClassic(
     fromPanel((panel) => withPhrase(panel, value)),
     { done: 'Frase guardada en tu proyecto', where: 'guardar tu frase' },
+  );
+}
+
+export function setAxis(axis: 'x' | 'y', name: string): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withAxis(panel, axis, name)),
+    { done: '', where: 'elegir un eje del mapa', small: true },
+  );
+}
+
+export function placeOnBoard(id: string, point: Point): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withPoint(panel, id, point)),
+    { done: '', where: 'colocar una ficha en el mapa', small: true },
+  );
+}
+
+export function nudgeOnBoard(id: string, dx: number, dy: number): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withMove(panel, id, dx, dy)),
+    { done: '', where: 'mover una ficha en el mapa', small: true },
   );
 }

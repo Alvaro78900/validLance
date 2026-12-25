@@ -20,6 +20,7 @@ import {
   withCriterion,
   withLight,
 } from '../../src/domain/compite/express';
+import { boardGap, boardOf, withAxis, withPoint } from '../../src/domain/compite/board';
 import { myRivals } from '../../src/domain/compite/myRivals';
 import { audienceSheet, missingData, priceSheet, withSummary } from '../../src/domain/compite/space';
 
@@ -110,5 +111,19 @@ describe('análisis exprés', () => {
     expect(phrase(r, 'Rapidez', 'Respuesta el mismo día.').text).toBe(
       'Frente a R1, nuestro hueco está en rapidez, resolviendo «tardan mucho en contestar» mediante respuesta el mismo día.',
     );
+  });
+});
+
+describe('mapa de dos ejes', () => {
+  it('solo hay hueco si nadie más está en tu zona; cambiar un eje vacía las fichas', () => {
+    let p = withAxis({}, 'x', 'Rapidez');
+    p = withAxis(p, 'y', 'Precio');
+    p = withPoint(p, 'me', { x: 130, y: 20 });
+    expect(boardOf(p).points['me']).toEqual({ x: 100, y: 20 });
+    expect(boardGap(boardOf(p), 'me', ['1'])).toBe('');
+    p = withPoint(p, '1', { x: 20, y: 80 });
+    expect(boardGap(boardOf(p), 'me', ['1'])).toBe('más rapidez y menos precio');
+    expect(boardGap(boardOf(withPoint(p, '1', { x: 90, y: 10 })), 'me', ['1'])).toBe('');
+    expect(boardOf(withAxis(p, 'x', 'Calidad')).points).toEqual({});
   });
 });

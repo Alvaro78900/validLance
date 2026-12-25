@@ -127,6 +127,32 @@ test('Análisis exprés: rival, queja, semáforo y frase guardada', async ({ pag
     .getByRole('button', { name: 'Plazo claro por escrito y, si no se cumple, no lo cobras' })
     .click();
 
+  await express.getByRole('button', { name: /Mapa/ }).click();
+  await express.getByRole('combobox', { name: 'Eje horizontal' }).selectOption('Rapidez');
+  await express.getByRole('combobox', { name: 'Eje vertical' }).selectOption('Precio');
+  const board = express.locator('.bd');
+  await board.scrollIntoViewIfNeeded();
+  const size = (await board.boundingBox())?.width ?? 0;
+  // Tu ficha, tocando el mapa (abajo a la derecha); el rival, arriba a la izquierda.
+  await board.click({ position: { x: size * 0.8, y: size * 0.8 } });
+  await express.getByRole('button', { name: /1 Academia Norte/ }).click();
+  await board.click({ position: { x: size * 0.2, y: size * 0.2 } });
+  await expect(express.getByRole('status')).toContainText('más rapidez y menos precio');
+  // Arrastrar y mover con el teclado.
+  const token = express.getByRole('button', { name: /^1\. Academia Norte: Rapidez/ });
+  await token.scrollIntoViewIfNeeded();
+  const from = await token.boundingBox();
+  if (!from) throw new Error('sin ficha');
+  await page.mouse.move(from.x + 22, from.y + 22);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 22 + size * 0.2, from.y + 22, { steps: 5 });
+  await page.mouse.up();
+  await expect(token).toHaveAccessibleName(/Rapidez (39|40|41) de 100/);
+  await token.press('ArrowRight');
+  await expect(token).toHaveAccessibleName(/Rapidez (49|50|51) de 100/);
+  await token.press('ArrowLeft');
+  expect(await violations(page)).toEqual([]);
+
   await express.getByRole('button', { name: /Semáforo/ }).click();
   await express.getByRole('button', { name: 'Rapidez' }).click();
   await express.getByRole('button', { name: 'Tu idea en Rapidez: bien' }).click();
