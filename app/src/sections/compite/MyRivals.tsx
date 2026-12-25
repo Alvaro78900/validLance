@@ -171,7 +171,12 @@ export function MyRivals({ rivals, edge, niche, onAdd, onChange, onRemove, onEdg
             return (
               <li key={r.id} class="cp-mr-card">
                 <div class="cp-au-h">
-                  <h4>{r.name}</h4>
+                  <div class="cp-mr-name">
+                    <span class="cp-mr-av" aria-hidden="true">
+                      {r.name.slice(0, 1).toUpperCase()}
+                    </span>
+                    <h4>{r.name}</h4>
+                  </div>
                   <button
                     type="button"
                     class="cp-tp-x"

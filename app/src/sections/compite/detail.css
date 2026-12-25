@@ -1206,3 +1206,47 @@
 .cp-hint {
   text-align: center;
 }
+
+/* Cabecera de cada apartado abierto */
+.cp-tp {
+  overflow: hidden;
+}
+
+.cp-tp-h {
+  border-bottom: 1px solid var(--line);
+  background:
+    linear-gradient(90deg, var(--red), transparent 70%) top / 100% 2px no-repeat,
+    linear-gradient(90deg, var(--maroon-soft), transparent 75%);
+}
+
+.cp-tp-h h3 {
+  letter-spacing: 0.04em;
+}
+
+.cp-tp-b {
+  padding-top: 14px;
+}
+
+.cp-mr-av {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--red);
+  border-radius: 8px;
+  background: var(--maroon);
+  color: var(--white);
+  font-weight: 700;
+}
+
+.cp-mr-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cp-mr-card {
+  border-color: rgb(196 30 58 / 30%);
+}

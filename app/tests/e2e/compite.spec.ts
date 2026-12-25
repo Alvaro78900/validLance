@@ -18,7 +18,8 @@ async function openCompite(page: Page): Promise<void> {
 }
 
 const tools = (page: Page) => page.getByRole('group', { name: 'Abre o cierra cada herramienta' });
-const tool = (page: Page, name: string) => tools(page).getByRole('button', { name, exact: true });
+// Las tres principales dicen además su estado («Mi precio 21 €/h»): se buscan por cómo empiezan.
+const tool = (page: Page, name: string) => tools(page).getByRole('button', { name: new RegExp(`^${name}`) });
 
 /** Enseña las herramientas de «Más análisis». */
 async function more(page: Page): Promise<void> {

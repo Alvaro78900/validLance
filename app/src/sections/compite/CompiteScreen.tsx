@@ -415,6 +415,7 @@ export function CompiteScreen() {
         <>
           <Toolbar
             open={openCards}
+            status={toolStatus(panel)}
             onToggle={(id) => {
               const opening = !openCards[id];
               setOpenCards(toggleCard(openCards, id));
@@ -512,6 +513,7 @@ export function CompiteScreen() {
 }
 
 interface ToolbarProps {
+  readonly status: ToolStatus;
   readonly open: OpenCards;
   readonly onToggle: (id: CardId) => void;
   readonly onAll: () => void;
@@ -519,31 +521,67 @@ interface ToolbarProps {
   readonly onDownload: () => void;
 }
 
-/** Tres herramientas a la vista; el resto, en «Más análisis». Nada viene abierto. */
-function Toolbar({ open, onToggle, onAll, onCopy, onDownload }: ToolbarProps) {
+/** Lo que llevas puesto en cada una de las tres principales (vacío hasta que tú pongas algo). */
+type ToolStatus = Partial<Record<CardId, string>>;
+
+function toolStatus(panel: PanelObject | null): ToolStatus {
+  const rivals = myRivals(panel).length;
+  const price = panel ? priceDecision(panel) : null;
+  const audience = panel ? audienceOf(panel) : '';
+  return {
+    ...(rivals ? { mine: `${String(rivals)} ${rivals === 1 ? 'apuntado' : 'apuntados'}` } : {}),
+    ...(price && price.v !== null
+      ? { est: `${formatNumber(price.v, price.v % 1 ? 2 : 0)} ${price.u || '€'}` }
+      : {}),
+    ...(audience ? { aud: audience } : {}),
+  };
+}
+
+/** Panel de fichas: tres principales con su estado; el resto, en «Más análisis». Nada viene abierto. */
+function Toolbar({ open, status, onToggle, onAll, onCopy, onDownload }: ToolbarProps) {
   const extraOpen = TOOLS.some((t) => !MAIN_TOOLS.has(t.id) && open[t.id]);
   const [more, setMore] = useState(extraOpen);
   const showMore = more || extraOpen;
-  const button = (t: (typeof TOOLS)[number]) => (
-    <button
-      key={t.id}
-      type="button"
-      class="cp-tool"
-      aria-pressed={open[t.id] ? 'true' : 'false'}
-      onClick={() => {
-        onToggle(t.id);
-      }}
-    >
-      <Icon name={t.icon} size={16} /> {t.label}
-    </button>
-  );
+  const done = [...MAIN_TOOLS].filter((id) => status[id]).length;
+  const tile = (t: (typeof TOOLS)[number]) => {
+    const main = MAIN_TOOLS.has(t.id);
+    const value = status[t.id];
+    return (
+      <button
+        key={t.id}
+        type="button"
+        class={`cp-tool${main ? ' cp-tool--main' : ''}${value ? ' has-data' : ''}`}
+        aria-pressed={open[t.id] ? 'true' : 'false'}
+        onClick={() => {
+          onToggle(t.id);
+        }}
+      >
+        <span class="cp-tool-i">
+          <Icon name={t.icon} size={main ? 24 : 20} />
+        </span>
+        <span class="cp-tool-l">{t.label}</span>
+        {main && ' '}
+        {main && <span class="cp-tool-s">{value ?? 'Sin datos'}</span>}
+      </button>
+    );
+  };
   return (
     <section class="card cp-tools" aria-labelledby="cp-tools-t">
-      <h2 id="cp-tools-t" class="cp-tools-t">
-        ¿Qué quieres hacer?
-      </h2>
+      <div class="cp-tools-hd">
+        <h2 id="cp-tools-t" class="cp-tools-t">
+          Tu panel
+        </h2>
+        <span class="cp-tools-n">
+          {done}/{MAIN_TOOLS.size} con datos
+        </span>
+      </div>
+      <div class="cp-meter" aria-hidden="true">
+        {[...MAIN_TOOLS].map((id) => (
+          <i key={id} class={status[id] ? 'on' : ''} />
+        ))}
+      </div>
       <div role="group" aria-label="Abre o cierra cada herramienta" class="cp-tools-w">
-        <div class="cp-tools-row cp-tools-main">{TOOLS.filter((t) => MAIN_TOOLS.has(t.id)).map(button)}</div>
+        <div class="cp-tools-main">{TOOLS.filter((t) => MAIN_TOOLS.has(t.id)).map(tile)}</div>
         <button
           type="button"
           class="btn btn--small btn--ghost cp-more"
@@ -552,9 +590,9 @@ function Toolbar({ open, onToggle, onAll, onCopy, onDownload }: ToolbarProps) {
             setMore(!showMore);
           }}
         >
-          Más análisis
+          <Icon name={showMore ? 'close' : 'plus'} size={16} /> Más análisis
         </button>
-        {showMore && <div class="cp-tools-row">{TOOLS.filter((t) => !MAIN_TOOLS.has(t.id)).map(button)}</div>}
+        {showMore && <div class="cp-tools-extra">{TOOLS.filter((t) => !MAIN_TOOLS.has(t.id)).map(tile)}</div>}
       </div>
       <div class="cp-tools-ft">
         {showMore && (
