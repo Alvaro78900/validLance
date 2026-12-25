@@ -10,6 +10,7 @@ import { pitchOf, type RanBrief } from '../../domain/compite/brief';
 import { analyzeCompetition } from '../../domain/compite/competition';
 import { personasFor } from '../../domain/compite/audience';
 import type { PriceDecision } from '../../domain/compite/decisions';
+import { comparePrices, type MyRival } from '../../domain/compite/myRivals';
 import {
   bandFor,
   bandPos,
@@ -23,7 +24,11 @@ import { formatMoney, type Flow, type MarketAdjust } from '../../domain/compite/
 import { NICHE_STAMP } from '../../domain/compite/niches';
 import { Icon } from '../../ui/Icon';
 import {
+  addMyRival,
   addRival,
+  changeMyRival,
+  removeMyRival,
+  saveEdge,
   moveRival,
   removeRival,
   saveAudience,
@@ -35,6 +40,7 @@ import { ChainCard, Proposals } from './ChainCard';
 import { CompetitionBlock } from './CompetitionBlock';
 import { EcoCard, SectorAlternatives } from './EcoCard';
 import { MarketCard } from './MarketCard';
+import { MyRivals } from './MyRivals';
 import { AudienceTool, PriceTool, priceText, startUnit } from './PriceAudience';
 import { PlanCard, planProgress } from './PlanCard';
 import { RealCompetitors, Sources } from './RealCompetitors';
@@ -67,6 +73,9 @@ interface Props {
   readonly selected: string | null;
   /** Tu precio y los de tu competencia que apuntaste (`compite.price`). */
   readonly price: PriceDecision;
+  /** Tus fichas de competidores y en qué vas a ser mejor. */
+  readonly rivals: readonly MyRival[];
+  readonly edge: string;
   /** Tu público (`idea.audience`). */
   readonly audience: string;
 }
@@ -107,7 +116,9 @@ function ideaReading(ran: RanBrief): IdeaReading {
 function priceTier(props: Props, idea: IdeaReading) {
   if (props.price.v === null) return null;
   const unit = startUnit(props.price, presetBand(idea.preset), idea.price?.per);
-  return tierOf(bandPos(props.price.v, bandFor(idea.preset, props.price.refs, unit)));
+  return tierOf(
+    bandPos(props.price.v, bandFor(idea.preset, comparePrices(props.price.refs, props.rivals), unit)),
+  );
 }
 
 const isDifferentiated = (props: Props): boolean =>
@@ -127,6 +138,11 @@ function heads(props: Props): Readonly<Record<CardId, Head>> {
   const rec = priceAdvice(null, comp.level, isDifferentiated(props)).options.find((o) => o.recommended);
   const personas = personasFor(idea.model).length;
   return {
+    mine: {
+      head: props.rivals.length
+        ? `${String(props.rivals.length)} ${props.rivals.length === 1 ? 'apuntado' : 'apuntados'}: ${props.rivals.map((r) => r.name).join(', ')}`
+        : 'Aún no has apuntado ninguno',
+    },
     comp: { head: `${comp.label} · ${String(comp.score)}/100 · cómo plantear tu servicio` },
     real: {
       head: niche
@@ -241,6 +257,18 @@ export function DetailCards(props: Props) {
   const idea = ideaReading(props.ran);
   const body = (id: CardId): ComponentChildren => {
     switch (id) {
+      case 'mine':
+        return (
+          <MyRivals
+            rivals={props.rivals}
+            edge={props.edge}
+            niche={props.niche}
+            onAdd={addMyRival}
+            onChange={(id, change) => void changeMyRival(id, change)}
+            onRemove={(r) => void removeMyRival(r.id, r.name)}
+            onEdge={(value) => void saveEdge(value)}
+          />
+        );
       case 'comp':
         return <CompetitionBlock analysis={analyzeCompetition(props.flow, props.niche, audienceText)} />;
       case 'real':
@@ -328,6 +356,10 @@ export function DetailCards(props: Props) {
             ideaPrice={idea.price}
             niche={props.niche}
             decision={props.price}
+            compare={comparePrices(props.price.refs, props.rivals)}
+            onRivals={() => {
+              props.onOpen('mine');
+            }}
             onSave={(change) => void savePrice(change)}
           />
         );
@@ -352,6 +384,7 @@ export function DetailCards(props: Props) {
   const shown = CARD_IDS.filter((id) => props.open[id]);
   return (
     <div class="cp-panels">
+      {!shown.length && <p class="muted cp-hint">Elige arriba por dónde empezar.</p>}
       {shown.map((id) => (
         <Panel
           key={id}

@@ -24,6 +24,7 @@ import {
 } from '../../domain/compite/brief';
 import type { StemKey } from '../../domain/compite/intake';
 import { selectedRival } from '../../domain/compite/choices';
+import { edgeOf, myRivals, type MyRival } from '../../domain/compite/myRivals';
 import { audienceOf, priceDecision, type PriceDecision } from '../../domain/compite/decisions';
 import { buildFlow, formatNumber, type MarketAdjust } from '../../domain/compite/market';
 import { nicheForRan } from '../../domain/compite/niches';
@@ -61,7 +62,7 @@ import {
   type CardId,
   type OpenCards,
 } from './detailState';
-import { TOOLS } from './tools';
+import { MAIN_TOOLS, TOOLS } from './tools';
 import './compite.css';
 
 /** El «Detalle por áreas» se descarga aparte, a la vez que se ve el resumen. */
@@ -96,6 +97,22 @@ function decisionsText(price: PriceDecision, audience: string): string {
         .join(', ')}`,
     );
   if (audience) lines.push(`- Tu público: ${audience}`);
+  return lines.join('\n');
+}
+/** Tus fichas de competidores para el informe (solo si has apuntado algo). */
+function sheetText(rivals: readonly MyRival[], edge: string): string {
+  if (!rivals.length && !edge) return '';
+  const lines = ['## Mis competidores (apuntados por ti)'];
+  for (const r of rivals) {
+    const parts = [
+      r.price === null ? '' : `precio: ${formatNumber(r.price, r.price % 1 ? 2 : 0)}`,
+      r.good && `hace bien: ${r.good}`,
+      r.bad && `flojea en: ${r.bad}`,
+      r.web && `web: ${r.web}`,
+    ].filter(Boolean);
+    lines.push(`- ${r.name}${parts.length ? ` — ${parts.join('; ')}` : ''}`);
+  }
+  if (edge) lines.push('', `En qué voy a ser mejor: ${edge}`);
   return lines.join('\n');
 }
 const flags = (value: unknown): Record<string, boolean> =>
@@ -301,7 +318,12 @@ export function CompiteScreen() {
         star: flags(compite['star']),
         ran: { text: ran.text, det: (ran.det as SavedReading | undefined) ?? null },
         niche,
-        strategy: decisionsText(priceDecision(panel), audienceOf(panel)),
+        strategy: [
+          sheetText(myRivals(panel), edgeOf(panel)),
+          decisionsText(priceDecision(panel), audienceOf(panel)),
+        ]
+          .filter(Boolean)
+          .join('\n\n'),
       }),
       file: reportFileName(flow.rep.name),
     };
@@ -314,11 +336,8 @@ export function CompiteScreen() {
     <div class="section-inner cp">
       <header class="section-head">
         <p class="eyebrow">Compite</p>
-        <h2 class="section-title">Tu competencia, a tu manera</h2>
-        <p class="muted">
-          Escribe tu idea y elige qué quieres ver: abre y cierra cada herramienta cuando quieras, en el orden
-          que quieras. Todo se actualiza solo.
-        </p>
+        <h2 class="section-title">Tu competencia</h2>
+        <p class="muted">Escribe tu idea y apunta lo que sabes. Tú decides.</p>
       </header>
 
       {editMode ? (
@@ -455,6 +474,8 @@ export function CompiteScreen() {
               adopt={adopt}
               selected={selectedRival(panel)}
               price={priceDecision(panel)}
+              rivals={myRivals(panel)}
+              edge={edgeOf(panel)}
               audience={audienceOf(panel)}
               onOpen={openCard}
             />
@@ -498,38 +519,49 @@ interface ToolbarProps {
   readonly onDownload: () => void;
 }
 
-/** La barra de herramientas: cada botón enciende o apaga su panel, sin orden ni pasos. */
+/** Tres herramientas a la vista; el resto, en «Más análisis». Nada viene abierto. */
 function Toolbar({ open, onToggle, onAll, onCopy, onDownload }: ToolbarProps) {
-  const count = TOOLS.filter((t) => open[t.id]).length;
+  const extraOpen = TOOLS.some((t) => !MAIN_TOOLS.has(t.id) && open[t.id]);
+  const [more, setMore] = useState(extraOpen);
+  const showMore = more || extraOpen;
+  const button = (t: (typeof TOOLS)[number]) => (
+    <button
+      key={t.id}
+      type="button"
+      class="cp-tool"
+      aria-pressed={open[t.id] ? 'true' : 'false'}
+      onClick={() => {
+        onToggle(t.id);
+      }}
+    >
+      <Icon name={t.icon} size={16} /> {t.label}
+    </button>
+  );
   return (
     <section class="card cp-tools" aria-labelledby="cp-tools-t">
-      <div class="cp-tools-hd">
-        <h2 id="cp-tools-t" class="cp-tools-t">
-          Herramientas de competencia
-        </h2>
-        <span class="fine" aria-live="polite">
-          {count} de {TOOLS.length} abiertas
-        </span>
-      </div>
-      <div class="cp-tools-row" role="group" aria-label="Abre o cierra cada herramienta">
-        {TOOLS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            class="cp-tool"
-            aria-pressed={open[t.id] ? 'true' : 'false'}
-            onClick={() => {
-              onToggle(t.id);
-            }}
-          >
-            <Icon name={t.icon} size={16} /> {t.label}
-          </button>
-        ))}
+      <h2 id="cp-tools-t" class="cp-tools-t">
+        ¿Qué quieres hacer?
+      </h2>
+      <div role="group" aria-label="Abre o cierra cada herramienta" class="cp-tools-w">
+        <div class="cp-tools-row cp-tools-main">{TOOLS.filter((t) => MAIN_TOOLS.has(t.id)).map(button)}</div>
+        <button
+          type="button"
+          class="btn btn--small btn--ghost cp-more"
+          aria-expanded={showMore ? 'true' : 'false'}
+          onClick={() => {
+            setMore(!showMore);
+          }}
+        >
+          Más análisis
+        </button>
+        {showMore && <div class="cp-tools-row">{TOOLS.filter((t) => !MAIN_TOOLS.has(t.id)).map(button)}</div>}
       </div>
       <div class="cp-tools-ft">
-        <button type="button" class="btn btn--small btn--ghost" onClick={onAll}>
-          {allOpen(open) ? 'Cerrar todas' : 'Abrir todas'}
-        </button>
+        {showMore && (
+          <button type="button" class="btn btn--small btn--ghost" onClick={onAll}>
+            {allOpen(open) ? 'Cerrar todas' : 'Abrir todas'}
+          </button>
+        )}
         <button type="button" class="btn btn--small" onClick={onCopy}>
           <Icon name="copy" size={16} /> Copiar informe
         </button>

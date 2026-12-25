@@ -9,9 +9,13 @@ import {
 } from '../../src/sections/compite/detailState';
 
 describe('herramientas de competencia abiertas', () => {
+  it('al entrar no hay nada abierto', () => {
+    expect(DEFAULT_OPEN).toEqual({});
+  });
+
   it('abrir una no cierra las demás (no es un recorrido)', () => {
     const open = toggleCard(DEFAULT_OPEN, 'eco');
-    expect(open).toEqual({ comp: true, real: true, eco: true });
+    expect(open).toEqual({ eco: true });
   });
 
   it('cerrar una deja las demás como estaban', () => {
@@ -28,6 +32,6 @@ describe('herramientas de competencia abiertas', () => {
     const all = toggleAll(DEFAULT_OPEN);
     expect(allOpen(all)).toBe(true);
     expect(CARD_IDS.every((id) => all[id])).toBe(true);
-    expect(toggleAll(all)).toEqual(DEFAULT_OPEN);
+    expect(toggleAll(all)).toEqual({});
   });
 });

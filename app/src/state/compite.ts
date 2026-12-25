@@ -25,6 +25,13 @@ import {
   type RivalChange,
 } from '../domain/compite/choices';
 import { withAudience, withPrice, type PriceChange } from '../domain/compite/decisions';
+import {
+  withEdge,
+  withMyRival,
+  withMyRivalChange,
+  withoutMyRival,
+  type MyRivalChange,
+} from '../domain/compite/myRivals';
 import type { MarketAdjust } from '../domain/compite/market';
 import { fromPanel, writeClassic } from './classic';
 
@@ -148,5 +155,34 @@ export function saveAudience(text: string, done = ''): Promise<boolean> {
   return writeClassic(
     fromPanel((panel) => withAudience(panel, text)),
     { done, where: 'guardar tu público', small: !done },
+  );
+}
+
+/** Tus fichas de competidores (`compite.sheet`). */
+export function addMyRival(name: string): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withMyRival(panel, name, rivalId())),
+    { done: 'Competidor añadido', where: 'añadir un competidor' },
+  );
+}
+
+export function changeMyRival(id: string, change: MyRivalChange): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withMyRivalChange(panel, id, change)),
+    { done: '', where: 'guardar la ficha de un competidor', small: true },
+  );
+}
+
+export function removeMyRival(id: string, name: string): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withoutMyRival(panel, id)),
+    { done: `«${name}» quitado`, where: 'quitar un competidor' },
+  );
+}
+
+export function saveEdge(value: string): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withEdge(panel, value)),
+    { done: '', where: 'guardar tu diferencia', small: true },
   );
 }

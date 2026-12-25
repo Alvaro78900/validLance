@@ -20,6 +20,12 @@ async function openCompite(page: Page): Promise<void> {
 const tools = (page: Page) => page.getByRole('group', { name: 'Abre o cierra cada herramienta' });
 const tool = (page: Page, name: string) => tools(page).getByRole('button', { name, exact: true });
 
+/** Enseña las herramientas de «Más análisis». */
+async function more(page: Page): Promise<void> {
+  const button = tools(page).getByRole('button', { name: 'Más análisis' });
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+}
+
 /** Escribe la idea y espera a que las herramientas aparezcan solas (sin botón de analizar). */
 async function writeIdea(page: Page, text = IDEA): Promise<void> {
   await page.getByRole('textbox', { name: 'Tu idea de negocio' }).fill(text);
@@ -43,10 +49,12 @@ test('Compite: escribes la idea y el análisis se actualiza solo, sin pasos', as
   await expect(box).toBeVisible();
   await expect(page.getByText('Al día')).toBeVisible();
 
-  // Al entrar están abiertas «Nivel de competencia» y «Competidores reales»; el resto, cuando quieras.
-  await expect(tool(page, 'Nivel de competencia')).toHaveAttribute('aria-pressed', 'true');
-  await expect(tool(page, 'Competidores reales')).toHaveAttribute('aria-pressed', 'true');
-  await expect(tool(page, 'Viabilidad')).toHaveAttribute('aria-pressed', 'false');
+  // Nada viene abierto: la persona elige.
+  await expect(page.getByText('Elige arriba por dónde empezar.')).toBeVisible();
+  await expect(tool(page, 'Mis competidores')).toHaveAttribute('aria-pressed', 'false');
+  await more(page);
+  await tool(page, 'Nivel de competencia').click();
+  await tool(page, 'Competidores reales').click();
   const level = page.getByRole('heading', { name: /^Competencia (alta|media|baja) en clases particulares/ });
   await expect(level).toBeVisible();
   const name = /Competencia (alta|media|baja)/.exec((await level.textContent()) ?? '')?.[1] ?? '';
@@ -106,6 +114,8 @@ test('Compite: abrir y cerrar herramientas libremente, mercado y fuentes', async
   await writeIdea(page);
 
   // Abrir una no cierra las demás: no es un recorrido.
+  await more(page);
+  await tool(page, 'Competidores reales').click();
   await tool(page, 'Mercado y captación').click();
   await expect(tool(page, 'Mercado y captación')).toHaveAttribute('aria-pressed', 'true');
   await expect(tool(page, 'Competidores reales')).toHaveAttribute('aria-pressed', 'true');
@@ -133,13 +143,13 @@ test('Compite: abrir y cerrar herramientas libremente, mercado y fuentes', async
 
   // «Abrir todas» y «Cerrar todas».
   await page.getByRole('button', { name: 'Abrir todas' }).click();
-  await expect(page.getByText('12 de 12 abiertas')).toBeVisible();
+  await expect(page.locator('.cp-tp')).toHaveCount(13);
   const axe = await new AxeBuilder({ page }).include('main').analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual(
     [],
   );
   await page.getByRole('button', { name: 'Cerrar todas' }).click();
-  await expect(page.getByText('2 de 12 abiertas')).toBeVisible();
+  await expect(page.locator('.cp-tp')).toHaveCount(0);
 });
 
 test('Compite: «Atrás» vuelve a Valida', async ({ page }) => {
@@ -156,7 +166,8 @@ test('Compite: tu mapa de la competencia, riesgos y estrategia, propuestas y pla
   const compite = async () => (await panelOf(page))['compite'] ?? {};
 
   // Sin gráficos ni mapas hechos de antemano: el mapa lo monta la persona.
-  await tool(page, 'Tu mapa').click();
+  await more(page);
+  await tool(page, 'Mapa').click();
   await expect(page.getByText('Tu mapa está vacío.')).toBeVisible();
   await expect(page.getByRole('group', { name: /mapa de la competencia|Lienzo/i })).toHaveCount(0);
   await tool(page, 'Alternativas del sector').click();
@@ -228,21 +239,27 @@ test('Compite: tu precio y tu público, aconsejados por la competencia pero deci
   const compite = async () => (await panelOf(page))['compite'] ?? {};
 
   // Precio: sin decidir, nada se aplica solo.
-  await tool(page, 'Tu precio').click();
-  const panel = page.getByRole('region', { name: 'Tu precio' });
+  await tool(page, 'Mi precio').click();
+  const panel = page.getByRole('region', { name: 'Mi precio' });
   await expect(panel.getByText(/el precio final lo decides tú/)).toBeVisible();
   await expect(panel.getByText('Te lo aconsejamos')).toHaveCount(1);
   expect((await compite())['price']).toBeUndefined();
 
-  // Apuntas precios de tu competencia: con 2 ya hay una banda tuya.
-  const ref = panel.getByRole('textbox', { name: /Precio de un competidor/ });
-  await ref.fill('15');
-  await panel.getByRole('button', { name: 'Apuntar' }).click();
-  await ref.fill('25');
-  await panel.getByRole('button', { name: 'Apuntar' }).click();
+  // Los precios salen de tus fichas de competidores: con 2 ya hay una banda tuya.
+  await panel.getByRole('button', { name: /Apuntar precios/ }).click();
+  const mine = page.getByRole('region', { name: 'Mis competidores' });
+  for (const [name, price] of [
+    ['Academia Norte', '15'],
+    ['Profe Sur', '25'],
+  ] as const) {
+    await mine.getByRole('textbox', { name: /Nombre del competidor/ }).fill(name);
+    await mine.getByRole('button', { name: 'Añadir', exact: true }).click();
+    const card = mine.getByRole('listitem').filter({ hasText: name });
+    await card.getByRole('textbox', { name: /Lo que cobra/ }).fill(price);
+  }
   await expect(panel.getByText('Tu banda:')).toBeVisible();
   await expect
-    .poll(async () => ((await compite())['price'] as { refs?: number[] } | undefined)?.refs)
+    .poll(async () => ((await compite())['sheet'] as { price?: number }[] | undefined)?.map((r) => r.price))
     .toEqual([15, 25]);
 
   // Escribes tu precio y ves dónde queda frente a tu competencia.
@@ -251,8 +268,9 @@ test('Compite: tu precio y tu público, aconsejados por la competencia pero deci
   await expect.poll(async () => ((await compite())['price'] as { v?: number } | undefined)?.v).toBe(21);
 
   // Público: eliges uno de los perfiles (o lo escribes), se guarda en idea.audience como en la clásica.
-  await tool(page, 'Tu público').click();
-  const aud = page.getByRole('region', { name: 'Tu público' });
+  await tool(page, 'Mi público').click();
+  const aud = page.getByRole('region', { name: 'Mi público' });
+  await aud.getByText('Ver ideas de público y su competencia').click();
   await expect(aud.getByText(/El público lo eliges tú/)).toBeVisible();
   await expect(aud.getByText(/Muy disputado|Disputado|Con hueco/).first()).toBeVisible();
   await aud.getByRole('button', { name: 'Elegir este público' }).first().click();
@@ -267,6 +285,7 @@ test('Compite: tu precio y tu público, aconsejados por la competencia pero deci
   await expect.poll(idea).toBe('Padres de alumnos de ESO en Madrid');
 
   // La viabilidad enseña tu precio.
+  await more(page);
   await tool(page, 'Viabilidad').click();
   await expect(page.getByRole('button', { name: 'Revisar mi precio' })).toBeVisible();
 

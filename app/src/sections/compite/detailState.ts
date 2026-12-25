@@ -5,17 +5,30 @@
  */
 
 export type CardId =
-  'comp' | 'real' | 'eco' | 'alt' | 'est' | 'aud' | 'dif' | 'chain' | 'plan' | 'mkt' | 'viab' | 'src';
+  | 'mine'
+  | 'comp'
+  | 'real'
+  | 'eco'
+  | 'alt'
+  | 'est'
+  | 'aud'
+  | 'dif'
+  | 'chain'
+  | 'plan'
+  | 'mkt'
+  | 'viab'
+  | 'src';
 export type OpenCards = Readonly<Partial<Record<CardId, true>>>;
 
 /** Las herramientas, en el orden en que se muestran. */
 export const CARD_IDS: readonly CardId[] = [
+  'mine',
+  'est',
+  'aud',
   'comp',
   'real',
   'eco',
   'alt',
-  'est',
-  'aud',
   'dif',
   'chain',
   'plan',
@@ -24,8 +37,8 @@ export const CARD_IDS: readonly CardId[] = [
   'src',
 ];
 
-/** Al entrar: el nivel de competencia y quién compite contigo. */
-export const DEFAULT_OPEN: OpenCards = { comp: true, real: true };
+/** Al entrar no hay nada abierto: tú eliges. */
+export const DEFAULT_OPEN: OpenCards = {};
 
 export const allOpen = (open: OpenCards): boolean => CARD_IDS.every((id) => open[id]);
 

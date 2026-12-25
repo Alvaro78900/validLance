@@ -1417,3 +1417,36 @@
   padding: 6px 12px;
   font-size: 0.875rem;
 }
+
+.cp-tools-w {
+  display: grid;
+  gap: 8px;
+}
+
+.cp-tools-main {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.cp-tools-main .cp-tool {
+  justify-content: center;
+  min-height: 48px;
+  font-size: 1rem;
+}
+
+.cp-more {
+  justify-self: start;
+}
+
+@media (width <= 560px) {
+  .cp-tools-row {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+@media (width <= 560px) {
+  .cp-tools-main {
+    grid-template-columns: 1fr;
+  }
+}

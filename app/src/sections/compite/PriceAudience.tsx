@@ -20,7 +20,6 @@ import {
 import type { CompetitionLevel } from '../../domain/compite/competition';
 import {
   AUDIENCE_MAX,
-  MAX_REFS,
   cleanPrice,
   type PriceChange,
   type PriceDecision,
@@ -75,6 +74,9 @@ interface PriceProps {
   readonly ideaPrice: { readonly v: number; readonly per?: string } | null;
   readonly niche: NicheEntry | null;
   readonly decision: PriceDecision;
+  /** Precios de tu competencia (tus fichas y los sueltos). */
+  readonly compare: readonly number[];
+  readonly onRivals: () => void;
   readonly onSave: (change: PriceChange) => void;
 }
 
@@ -101,36 +103,20 @@ function BandLine({ band, title }: { readonly band: PriceBand; readonly title: s
   );
 }
 
-/** Los precios de tu competencia que apuntas tú (con 2 ya hay una banda tuya). */
+/** Los precios sueltos que ya apuntaste (los nuevos van en la ficha de cada competidor). */
 function OwnRefs({
   refs,
   unit,
   onChange,
+  onRivals,
 }: {
   readonly refs: readonly number[];
   readonly unit: string;
   readonly onChange: (refs: readonly number[]) => void;
+  readonly onRivals: () => void;
 }) {
-  const id = useId();
-  const [value, setValue] = useState('');
-  const [error, setError] = useState('');
-  const add = () => {
-    const v = cleanPrice(value);
-    if (v === null) {
-      setError('Escribe un precio mayor que 0');
-      return;
-    }
-    setError('');
-    setValue('');
-    onChange([...refs, v]);
-  };
   return (
     <div class="cp-pr-refs">
-      <p class="cp-sub-t">Apunta lo que cobran tus competidores</p>
-      <p class="fine">
-        Mira 3 o 4 competidores y escribe su precio por lo mismo que ofreces tú. Con 2 precios ya te
-        comparamos con tus propios datos.
-      </p>
       {refs.length > 0 && (
         <ul class="cp-chips" aria-label="Precios que has apuntado">
           {refs.map((r, i) => (
@@ -150,40 +136,9 @@ function OwnRefs({
           ))}
         </ul>
       )}
-      {refs.length < MAX_REFS ? (
-        <form
-          class="cp-pr-add"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            add();
-          }}
-        >
-          <label for={`${id}-ref`}>Precio de un competidor ({unit})</label>
-          <div class="cp-pr-row">
-            <input
-              id={`${id}-ref`}
-              class="input"
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              value={value}
-              aria-describedby={`${id}-err`}
-              onInput={(event) => {
-                setValue(event.currentTarget.value);
-              }}
-            />
-            <button type="submit" class="btn btn--small">
-              <Icon name="plus" size={16} /> Apuntar
-            </button>
-          </div>
-          <p class="form-error" id={`${id}-err`} role="alert">
-            {error}
-          </p>
-        </form>
-      ) : (
-        <p class="fine">Has apuntado {MAX_REFS}: suficientes para compararte.</p>
-      )}
+      <button type="button" class="btn btn--small" onClick={onRivals}>
+        <Icon name="plus" size={16} /> Apuntar precios en «Mis competidores»
+      </button>
     </div>
   );
 }
@@ -193,7 +148,7 @@ export function PriceTool(props: PriceProps) {
   const { decision, level } = props;
   const market = presetBand(props.preset);
   const unit = startUnit(decision, market, props.ideaPrice?.per);
-  const own = userBand(decision.refs, unit);
+  const own = userBand(props.compare, unit);
   const band = activeBand(own, market);
   const advice = priceAdvice(band, level, props.differentiated);
   const published = (props.niche?.c ?? []).filter((c) => c.price);
@@ -271,6 +226,7 @@ export function PriceTool(props: PriceProps) {
           onChange={(refs) => {
             props.onSave({ refs, u: unitDraft });
           }}
+          onRivals={props.onRivals}
         />
         {own && <BandLine band={own} title="Tu banda" />}
       </div>
@@ -323,7 +279,7 @@ export function PriceTool(props: PriceProps) {
             <span>Precio</span>
             <input
               id={`${id}-v`}
-              class="input"
+              class="text-input"
               type="text"
               inputMode="decimal"
               autoComplete="off"
@@ -340,7 +296,7 @@ export function PriceTool(props: PriceProps) {
             <span>Unidad</span>
             <input
               id={`${id}-u`}
-              class="input"
+              class="text-input"
               type="text"
               maxLength={24}
               autoComplete="off"
@@ -565,7 +521,7 @@ export function AudienceTool(props: AudienceProps) {
           <span class="fine">Escríbelo con tus palabras (a quién vendes, con qué problema)</span>
           <textarea
             id={`${id}-aud`}
-            class="input cp-au-in"
+            class="text-input cp-au-in"
             rows={2}
             maxLength={AUDIENCE_MAX}
             placeholder="Aún sin decidir"
@@ -596,8 +552,8 @@ export function AudienceTool(props: AudienceProps) {
       </div>
 
       {list.length > 0 ? (
-        <div class="cp-pr-sec" aria-labelledby={`${id}-list-t`}>
-          <h4 id={`${id}-list-t`}>Públicos posibles y su competencia</h4>
+        <details class="cp-pr-sec cp-au-ideas">
+          <summary>Ver ideas de público y su competencia</summary>
           <p class="fine">
             <span class="cp-tag cp-tag--warn">Estimado</span> Contamos cuántos tipos de competidor (y
             competidores de tu mapa) venden en la zona de precio que busca cada público.
@@ -620,7 +576,7 @@ export function AudienceTool(props: AudienceProps) {
               );
             })}
           </ul>
-        </div>
+        </details>
       ) : (
         <p class="fine">Para este tipo de negocio no tenemos perfiles de público: escríbelo tú arriba.</p>
       )}
