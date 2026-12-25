@@ -62,15 +62,3 @@ export const rememberedCards = (): OpenCards => remembered;
 export const rememberCards = (open: OpenCards): void => {
   remembered = open;
 };
-
-/** El apartado al que hay que ir al abrir el análisis completo (desde una estrella). */
-let pending: CardId | null = null;
-export const askFor = (id: CardId): void => {
-  pending = id;
-  remembered = withCard(remembered, id);
-};
-export const takeAsked = (): CardId | null => {
-  const id = pending;
-  pending = null;
-  return id;
-};

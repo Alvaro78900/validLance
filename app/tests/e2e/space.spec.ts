@@ -46,14 +46,14 @@ test('Compite: tocas la esfera, contestas lo que falta y salen Público y Precio
   expect(panel['compite']['summary']).toBeTruthy();
   expect(panel['idea']['audience']).toBe('Padres de ESO');
 
-  await page.getByRole('button', { name: 'Público' }).click();
-  const audience = page.getByRole('region', { name: 'Público' });
+  await page.getByRole('button', { name: /^Público/ }).click();
+  const audience = page.getByRole('region', { name: 'Público', exact: true });
   await expect(audience.getByRole('heading', { name: /A quién le venden/ })).toBeVisible();
   await expect(audience.getByText('No tengo opiniones reales')).toBeVisible();
   expect(await violations(page)).toEqual([]);
 
-  await page.getByRole('button', { name: 'Precio' }).click();
-  const price = page.getByRole('region', { name: 'Precio' });
+  await page.getByRole('button', { name: /^Precio/ }).click();
+  const price = page.getByRole('region', { name: 'Precio', exact: true });
   await expect(price.getByRole('heading', { name: 'Dónde colocar el tuyo' })).toBeVisible();
   await expect(price.getByText('Aún no has puesto tu precio')).toBeVisible();
   expect(await violations(page)).toEqual([]);
@@ -68,9 +68,28 @@ test('Compite: tocas la esfera, contestas lo que falta y salen Público y Precio
   await page.getByRole('button', { name: 'Volver' }).click();
   await expect(page.getByText('Toca una estrella para ver más')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Precio' }).click();
-  await page.getByRole('button', { name: 'Poner mi precio' }).click();
+  await page.getByRole('button', { name: /^Precio/ }).click();
+  await page
+    .getByRole('region', { name: 'Precio', exact: true })
+    .getByRole('button', { name: 'Poner mi precio' })
+    .click();
   await expect(page.getByRole('region', { name: 'Mi precio' })).toBeVisible();
+
+  // Las herramientas viven aquí mismo: se cambia de una a otra sin salir del espacio.
+  await expect(page.getByRole('heading', { name: 'Tu mercado de un vistazo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Cómo adaptarte' })).toBeVisible();
+  await page.getByRole('button', { name: 'Mis competidores', exact: true }).click();
+  const mine = page.getByRole('region', { name: 'Mis competidores' });
+  await mine.getByRole('textbox', { name: /Nombre del competidor/ }).fill('Academia Norte');
+  await mine.getByRole('button', { name: 'Añadir', exact: true }).click();
+  await expect(mine.getByRole('heading', { name: 'Academia Norte' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Mi precio' })).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/valida\/compite$/);
+  expect(await violations(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Riesgos y estrategia' }).click();
+  await expect(page.getByRole('region', { name: 'Riesgos y estrategia' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cerrar Riesgos y estrategia' }).click();
+  await expect(page.getByRole('region', { name: 'Riesgos y estrategia' })).toHaveCount(0);
 });
 
 test('Compite: lo que ya dices en la idea no se vuelve a preguntar', async ({ page }) => {

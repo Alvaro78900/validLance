@@ -9,6 +9,7 @@ import {
 } from '../../src/domain/compite/brief';
 import { summaryLine } from '../../src/domain/project/competitionLine';
 import { nicheForRan } from '../../src/domain/compite/niches';
+import { overview } from '../../src/domain/compite/overview';
 import { audienceSheet, missingData, priceSheet, withSummary } from '../../src/domain/compite/space';
 
 const IDEA =
@@ -47,5 +48,19 @@ describe('pantalla del espacio', () => {
     expect(audience.profiles.length).toBeGreaterThan(0);
     expect(audience.weakMine).toEqual([]);
     for (const u of audience.unattended) expect(u.dispute).toBe('bajo');
+  });
+});
+
+describe('visión general', () => {
+  it('cuatro medidas y jugadas con su herramienta', () => {
+    const panel = analyzed();
+    const ran = ranBrief(panel);
+    const flow = ranFlow(panel);
+    if (!ran || !flow) throw new Error('sin análisis');
+    const o = overview(panel, ran, flow, nicheForRan(ran));
+    expect(o.gauges.map((g) => g.title)).toEqual(['Competencia', 'Viabilidad', 'Mercado', 'Rivales']);
+    for (const g of o.gauges) expect(g.value).not.toBe('');
+    expect(o.moves.map((m) => m.area)).toContain('Precio');
+    for (const m of o.moves) expect(m.why).not.toBe('');
   });
 });

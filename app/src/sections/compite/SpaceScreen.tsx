@@ -11,12 +11,18 @@ import { briefText, isStale, ranBrief, ranFlow, readBrief } from '../../domain/c
 import { cleanPrice } from '../../domain/compite/decisions';
 import { buildFlow } from '../../domain/compite/market';
 import { nicheForRan } from '../../domain/compite/niches';
+import { overview } from '../../domain/compite/overview';
 import { MIN_IDEA, missingData, type QuestionId } from '../../domain/compite/space';
 import { classic } from '../../state/classic';
 import { saveAnalysis, saveAudience, saveBriefText, savePrice } from '../../state/compite';
 import { reportError } from '../../state/errors';
-import { askFor, type CardId } from './detailState';
+import { once } from '../../ui/LazyView';
+import { Skeleton } from '../../ui/Skeleton';
+import type { CardId } from './detailState';
+import { Overview } from './space/Overview';
 import { Question } from './space/Question';
+import type { SpaceTool as SpaceToolView } from './space/SpaceTool';
+import { Toolbox } from './space/Toolbox';
 import { AudienceCard, PriceCard } from './space/Sheets';
 import { PURPLE, RED } from './space/colors';
 import type { Scene } from './space/scene';
@@ -24,6 +30,9 @@ import './space/space.css';
 
 type Star = 'audience' | 'price';
 type Phase = 'idle' | 'asking' | 'analyzing' | 'error';
+
+/** Las herramientas se descargan al abrir la primera. */
+const loadTool = once(() => import('./space/SpaceTool').then((m) => m.SpaceTool));
 
 /** Lo mínimo que se ve la energía acelerada (el cálculo en sí es casi instantáneo). */
 const ANALYZE_MS = 2200;
@@ -38,6 +47,8 @@ export function SpaceScreen() {
   const [phase, setPhase] = useState<Phase>('idle');
   const [questions, setQuestions] = useState<readonly QuestionId[]>([]);
   const [star, setStar] = useState<Star | null>(null);
+  const [tool, setTool] = useState<CardId | null>(null);
+  const [Tool, setToolView] = useState<typeof SpaceToolView | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const orb = useRef<HTMLSpanElement>(null);
   const audience = useRef<HTMLSpanElement>(null);
@@ -120,8 +131,29 @@ export function SpaceScreen() {
     if (!rest.length) void run();
   }
 
-  function openFull(card?: CardId) {
-    if (card) askFor(card);
+  // La herramienta elegida: se descarga, se abre y se lleva a la vista.
+  useEffect(() => {
+    if (!tool) return;
+    let alive = true;
+    loadTool()
+      .then((view) => {
+        if (!alive) return;
+        setToolView(() => view);
+        requestAnimationFrame(() => {
+          const card = document.getElementById(`cp-fc-${tool}`);
+          card?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
+          card?.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
+        });
+      })
+      .catch((error: unknown) => {
+        reportError(error, 'cargar la herramienta de Compite');
+      });
+    return () => {
+      alive = false;
+    };
+  }, [tool]);
+
+  function openFull() {
     navigate({ kind: 'tab', tab: 'valida', sub: 'analisis' });
   }
 
@@ -221,20 +253,42 @@ export function SpaceScreen() {
         </div>
       )}
 
-      {done && star === 'audience' && <AudienceCard panel={panel} ran={ran} flow={flow} onOpen={openFull} />}
+      {done && star === 'audience' && <AudienceCard panel={panel} ran={ran} flow={flow} onOpen={setTool} />}
       {done && star === 'price' && (
-        <PriceCard panel={panel} ran={ran} flow={flow} niche={nicheForRan(ran)} onOpen={openFull} />
+        <PriceCard panel={panel} ran={ran} flow={flow} niche={nicheForRan(ran)} onOpen={setTool} />
+      )}
+
+      {done && (
+        <>
+          <Overview data={overview(panel, ran, flow, nicheForRan(ran))} onOpen={setTool} />
+          <Toolbox
+            active={tool}
+            onToggle={(id) => {
+              setTool(tool === id ? null : id);
+            }}
+          >
+            {tool &&
+              (Tool ? (
+                <Tool
+                  panel={panel}
+                  ran={ran}
+                  tool={tool}
+                  onOpen={setTool}
+                  onClose={() => {
+                    setTool(null);
+                  }}
+                  onFix={openFull}
+                />
+              ) : (
+                <Skeleton lines={3} label="Cargando la herramienta…" />
+              ))}
+          </Toolbox>
+        </>
       )}
 
       {done && (
         <div class="sp-actions">
-          <button
-            type="button"
-            class="btn btn--primary"
-            onClick={() => {
-              openFull();
-            }}
-          >
+          <button type="button" class="btn btn--primary" onClick={openFull}>
             Ver análisis completo
           </button>
           <button type="button" class="btn btn--ghost" onClick={start}>
