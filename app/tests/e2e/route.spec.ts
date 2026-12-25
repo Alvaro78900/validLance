@@ -204,6 +204,6 @@ test('centro de control: lo que recomienda Astro y los 6 apartados (Compite ya a
   // Compite ya está en la versión nueva: se abre aquí mismo, con el análisis guardado a la vista.
   await page.getByRole('link', { name: /Análisis de competencia/ }).click();
   await expect(page).toHaveURL(/#\/valida\/compite$/);
-  await expect(page.getByRole('region', { name: 'La idea que analizaste' })).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Abre o cierra cada herramienta' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Público' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ver análisis completo' })).toBeVisible();
 });

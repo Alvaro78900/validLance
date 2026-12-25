@@ -6,7 +6,9 @@ export const TABS = ['proyecto', 'valida', 'agentes', 'lanza', 'comunidad'] as c
 export type TabId = (typeof TABS)[number];
 
 /** Pantallas dentro de una pestaña (`#/valida/compite`). */
-export const SUBS = { valida: ['compite'] } as const satisfies Partial<Record<TabId, readonly string[]>>;
+export const SUBS = { valida: ['compite', 'analisis'] } as const satisfies Partial<
+  Record<TabId, readonly string[]>
+>;
 export type SubId = (typeof SUBS)[keyof typeof SUBS][number];
 
 export type Route =

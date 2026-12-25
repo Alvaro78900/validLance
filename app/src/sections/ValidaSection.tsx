@@ -7,10 +7,15 @@ import { SectionLink } from '../ui/SectionLink';
 /** Compite se descarga aparte, solo al abrirlo. */
 export const loadCompite = once(() => import('./compite/CompiteScreen').then((m) => m.CompiteScreen));
 
+/** La primera pantalla de Compite (la esfera). */
+const loadSpace = once(() => import('./compite/SpaceScreen').then((m) => m.SpaceScreen));
+
 export function ValidaSection() {
   const current = route.value;
   if (current.kind === 'tab' && current.sub === 'compite')
-    return <LazyView load={loadCompite} label="Compite" />;
+    return <LazyView key="space" load={loadSpace} label="Compite" />;
+  if (current.kind === 'tab' && current.sub === 'analisis')
+    return <LazyView key="full" load={loadCompite} label="Compite" />;
   return (
     <div class="section-inner">
       <header class="section-head">

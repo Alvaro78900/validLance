@@ -333,3 +333,17 @@
     padding-top: 32px;
   }
 }
+
+/* Compite: el nombre de tu proyecto encima del título, también en el móvil. */
+.topbar-title--project .topbar-app {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+.topbar-title--project .topbar-sep {
+  display: none;
+}

@@ -11,9 +11,7 @@ const IDEA =
   'Clases particulares de matemáticas online para alumnos de ESO en Madrid. Mi cliente ideal son padres preocupados por las notas. Cobraría 20 € la hora y puedo invertir 600 €.';
 
 async function openCompite(page: Page): Promise<void> {
-  await openWithClassicData(page, '#/valida');
-  await page.getByRole('link', { name: /Competencia/ }).click();
-  await expect(page).toHaveURL(/#\/valida\/compite$/);
+  await openWithClassicData(page, '#/valida/analisis');
   await expect(page.getByRole('heading', { name: 'Tu idea de negocio' })).toBeVisible();
 }
 

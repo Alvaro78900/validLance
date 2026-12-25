@@ -4,6 +4,8 @@
  */
 import {
   briefKey,
+  ranBrief,
+  ranFlow,
   readBrief,
   withAdjust,
   withAnalysis,
@@ -33,6 +35,9 @@ import {
   type MyRivalChange,
 } from '../domain/compite/myRivals';
 import type { MarketAdjust } from '../domain/compite/market';
+import { analyzeCompetition } from '../domain/compite/competition';
+import { nicheForRan } from '../domain/compite/niches';
+import { withSummary } from '../domain/compite/space';
 import { fromPanel, writeClassic } from './classic';
 
 /** Guarda lo que escribes en la ficha (cambio pequeño: sin aviso y sin una copia nueva cada vez). */
@@ -71,7 +76,15 @@ export function discardEdit(): Promise<boolean> {
  */
 export function saveAnalysis(viability: number, now: Date = new Date(), quiet = false): Promise<boolean> {
   return writeClassic(
-    fromPanel((panel) => withAnalysis(panel, readBrief(panel), briefKey(panel), now.getTime())),
+    fromPanel((panel) => {
+      const next = withAnalysis(panel, readBrief(panel), briefKey(panel), now.getTime());
+      // Resumen para la tarjeta «Competencia» de Tu proyecto (la clásica lo conserva y no lo usa).
+      const ran = ranBrief(next);
+      const flow = ranFlow(next);
+      if (!ran || !flow) return next;
+      const { level } = analyzeCompetition(flow, nicheForRan(ran));
+      return withSummary(next, { at: now.getTime(), level, viab: flow.rep.viab });
+    }),
     {
       // El mismo aviso que la clásica (sin aviso cuando se actualiza solo mientras escribes).
       done: quiet ? '' : `Análisis listo: viabilidad ${String(viability)} sobre 100`,

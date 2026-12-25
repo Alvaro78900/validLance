@@ -87,5 +87,17 @@ export default defineConfig({
     target: 'es2022',
     sourcemap: true,
     cssCodeSplit: true,
+    rolldownOptions: {
+      output: {
+        // Las tablas grandes de Compite van en sus propios archivos: las comparten la esfera y el
+        // análisis completo, y así ninguno pasa del peso máximo.
+        codeSplitting: {
+          groups: [
+            { name: 'datos-mercado', test: /data[\\/]market\.generated/ },
+            { name: 'datos-precios', test: /data[\\/]estrategia\.generated/ },
+          ],
+        },
+      },
+    },
   },
 });

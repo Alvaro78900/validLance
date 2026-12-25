@@ -1,0 +1,85 @@
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { expect, openWithClassicData, test } from './fixtures';
+
+const panelOf = (page: Page) =>
+  page.evaluate(
+    () => JSON.parse(localStorage.getItem('lv_panel_v1') ?? '{}') as Record<string, Record<string, unknown>>,
+  );
+
+// Sin público ni precio en la frase: la app los preguntará.
+const IDEA = 'Quiero dar clases de matemáticas por videollamada en Madrid.';
+
+const violations = async (page: Page) =>
+  (await new AxeBuilder({ page }).include('main').analyze()).violations.map(
+    (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`,
+  );
+
+test('Compite: tocas la esfera, contestas lo que falta y salen Público y Precio', async ({ page }) => {
+  await openWithClassicData(page, '#/valida');
+  // El proyecto de prueba ya trae público: se quita para ver las preguntas completas.
+  await page.evaluate(() => {
+    const panel = JSON.parse(localStorage.getItem('lv_panel_v1') ?? '{}') as { idea?: { audience?: string } };
+    if (panel.idea) panel.idea.audience = '';
+    localStorage.setItem('lv_panel_v1', JSON.stringify(panel));
+  });
+  await page.reload();
+  await page.getByRole('link', { name: /Competencia/ }).click();
+  await expect(page.getByText('Toca la esfera para empezar')).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  expect(await violations(page)).toEqual([]);
+
+  // Con el teclado.
+  await page.getByRole('button', { name: 'Analizar mi competencia' }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('textbox', { name: '¿Qué vas a vender y a quién?' }).fill(IDEA);
+  await page.getByRole('button', { name: 'Seguir' }).click();
+  // De uno en uno, y lo que no sepas se puede saltar.
+  await page.getByRole('textbox', { name: '¿A quién se lo quieres vender?' }).fill('Padres de ESO');
+  await page.getByRole('button', { name: 'Seguir' }).click();
+  await page.getByRole('button', { name: 'Saltar' }).click();
+
+  await expect(page.getByText('Analizando tu competencia…')).toBeVisible();
+  await expect(page.getByText('Toca una estrella para ver más')).toBeVisible({ timeout: 10_000 });
+  const panel = await panelOf(page);
+  expect(panel['compite']['ran']).toBeTruthy();
+  expect(panel['compite']['summary']).toBeTruthy();
+  expect(panel['idea']['audience']).toBe('Padres de ESO');
+
+  await page.getByRole('button', { name: 'Público' }).click();
+  const audience = page.getByRole('region', { name: 'Público' });
+  await expect(audience.getByRole('heading', { name: /A quién le venden/ })).toBeVisible();
+  await expect(audience.getByText('No tengo opiniones reales')).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+
+  await page.getByRole('button', { name: 'Precio' }).click();
+  const price = page.getByRole('region', { name: 'Precio' });
+  await expect(price.getByRole('heading', { name: 'Dónde colocar el tuyo' })).toBeVisible();
+  await expect(price.getByText('Aún no has puesto tu precio')).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+
+  // Al volver, ya está analizado.
+  await page.reload();
+  await expect(page.getByText('Toca una estrella para ver más')).toBeVisible();
+
+  // Y el resto del análisis sigue ahí, con «Atrás» de vuelta a la esfera.
+  await page.getByRole('button', { name: 'Ver análisis completo' }).click();
+  await expect(page.getByRole('group', { name: 'Abre o cierra cada herramienta' })).toBeVisible();
+  await page.getByRole('button', { name: 'Volver' }).click();
+  await expect(page.getByText('Toca una estrella para ver más')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Precio' }).click();
+  await page.getByRole('button', { name: 'Poner mi precio' }).click();
+  await expect(page.getByRole('region', { name: 'Mi precio' })).toBeVisible();
+});
+
+test('Compite: lo que ya dices en la idea no se vuelve a preguntar', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#/valida/compite');
+  await page.getByRole('button', { name: 'Analizar mi competencia' }).click();
+  await page
+    .getByRole('textbox', { name: '¿Qué vas a vender y a quién?' })
+    .fill('Clases de matemáticas para alumnos de ESO. Mi cliente ideal son padres. Cobraría 20 € la hora.');
+  await page.getByRole('button', { name: 'Seguir' }).click();
+  await expect(page.getByText('Toca una estrella para ver más')).toBeVisible();
+});

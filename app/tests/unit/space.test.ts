@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import {
+  readBrief,
+  ranBrief,
+  ranFlow,
+  withAnalysis,
+  withBriefText,
+  briefKey,
+} from '../../src/domain/compite/brief';
+import { summaryLine } from '../../src/domain/project/competitionLine';
+import { nicheForRan } from '../../src/domain/compite/niches';
+import { audienceSheet, missingData, priceSheet, withSummary } from '../../src/domain/compite/space';
+
+const IDEA =
+  'Clases particulares de matemáticas online para alumnos de ESO en Madrid. Mi cliente ideal son padres preocupados por las notas. Cobraría 20 € la hora y puedo invertir 600 €.';
+
+function analyzed() {
+  const panel = withBriefText({}, IDEA);
+  return withAnalysis(panel, readBrief(panel), briefKey(panel), 1000);
+}
+
+describe('pantalla del espacio', () => {
+  it('pregunta solo lo que falta, empezando por la idea', () => {
+    expect(missingData({}, '', readBrief({}))).toEqual(['idea', 'audience', 'price']);
+    const panel = withBriefText({}, IDEA);
+    expect(missingData(panel, IDEA, readBrief(panel))).toEqual([]);
+  });
+
+  it('la línea de Tu proyecto solo vale para el análisis guardado', () => {
+    const panel = withSummary(analyzed(), { at: 1000, level: 'alta', viab: 60 });
+    expect(summaryLine(panel)).toBe('Último análisis: competencia alta · viabilidad 60/100');
+    expect(summaryLine(withSummary(panel, { at: 5, level: 'alta', viab: 60 }))).toBe('');
+    expect(summaryLine(null)).toBe('');
+  });
+
+  it('las fichas no inventan precios ni quejas', () => {
+    const panel = analyzed();
+    const ran = ranBrief(panel);
+    const flow = ranFlow(panel);
+    if (!ran || !flow) throw new Error('sin análisis');
+    const price = priceSheet(panel, ran, flow, nicheForRan(ran), {});
+    expect(price.yours).toBeNull();
+    expect(price.verdict).toBeNull();
+    expect(price.why).not.toBe('');
+    for (const c of price.competitors) expect(c.name).not.toBe('');
+    const audience = audienceSheet(panel, ran, flow);
+    expect(audience.profiles.length).toBeGreaterThan(0);
+    expect(audience.weakMine).toEqual([]);
+    for (const u of audience.unattended) expect(u.dispute).toBe('bajo');
+  });
+});

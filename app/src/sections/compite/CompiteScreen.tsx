@@ -56,6 +56,7 @@ import {
   allOpen,
   rememberCards,
   rememberedCards,
+  takeAsked,
   toggleAll,
   toggleCard,
   withCard,
@@ -223,6 +224,13 @@ export function CompiteScreen() {
       alive = false;
     };
   }, [hasRan, Detail, detailFailed]);
+
+  // Si vienes de una estrella, se va a su apartado en cuanto está cargado.
+  useEffect(() => {
+    if (!Detail) return;
+    const asked = takeAsked();
+    if (asked) scrollToCard(asked, true);
+  }, [Detail]);
 
   const flow = useMemo(
     () =>

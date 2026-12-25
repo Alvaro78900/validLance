@@ -6,6 +6,7 @@ import { classicUrl, portedRoute } from '../../app/router';
 import { SectionLink } from '../../ui/SectionLink';
 import { hasIdea } from '../../classic/panel';
 import { effectivePanel, recordAt } from '../../classic/state';
+import { summaryLine } from '../../domain/project/competitionLine';
 import { hubCards, hubSuggestion, type HubSuggestion } from '../../domain/project/hub';
 import { firstName, readProfile } from '../../domain/route/profile';
 import { classic } from '../../state/classic';
@@ -91,6 +92,11 @@ export function HubModules() {
                 </span>
                 <span class="hub-card-title">{card.title}</span>
                 <span class="row-desc">{card.description}</span>
+                {card.id === 'eco' && summaryLine(view.panel) && (
+                  <span class="hub-card-get">
+                    <b>{summaryLine(view.panel)}</b>
+                  </span>
+                )}
                 <span class="hub-card-get">
                   <b>Consigues:</b> {card.get}
                 </span>
