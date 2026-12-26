@@ -224,3 +224,19 @@ Abre `http://127.0.0.1:4173/validLance/nueva/#/valida/compite` en una **ventana 
 - Datos abiertos: [API del INE](https://www.ine.es/dyngs/DAB/index.htm?cid=1099) · [Eurostat](https://ec.europa.eu/eurostat) · [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) · [iTunes Search](https://performance-partners.apple.com/search-api)
 - Cloudflare: [Radar](https://developers.cloudflare.com/radar/) · [límites de Workers](https://developers.cloudflare.com/workers/platform/limits/)
 - Pago: [Semrush](https://www.semrush.com/pricing/semrush-api/) · [Ahrefs](https://ahrefs.com/seo-api) · [SpyFu](https://developer.spyfu.com/docs/api-pricing) · [Similarweb](https://support.similarweb.com/hc/en-us/articles/23714739955869-Does-Similarweb-have-a-Free-API) · [SparkToro](https://sparktoro.com/pricing) · [BuzzSumo](https://buzzsumo.com/pricing/) · [Brand24](https://brand24.com/prices/) · [Sprout Social](https://sproutsocial.com/pricing/) · [Talkwalker](https://blog.hootsuite.com/social-listening-tools/) · [Visualping](https://visualping.io/pricing) · [Klue](https://klue.com/topics/competitive-intelligence-tools-b2b-software) · [Crayon](https://www.crayon.co/pricing-inquiry) · [Kompyte](https://www.kompyte.com/plans) · [Contify](https://www.contify.com/platform/) · [AlphaSense](https://www.alpha-sense.com/resources/product-articles/market-intelligence-tools/) · [Brave](https://brave.com/search/api/) · [Trustpilot](https://developers.trustpilot.com/api-module-overview/)
+
+## 15. Paso 2 hecho: dónde queda cada cosa
+
+Las dos estrellas siguen en la pantalla principal: Público abre el apartado 3 y Precio, el 4.
+
+| Antes | Ahora |
+|---|---|
+| Precio «Según la competencia» | Precio → «Tu precio»: botones Entrar barato, Precio de mercado y Premium |
+| Precio «Según mis costes» | Precio → «Tus números» y botones de margen |
+| Precio «Lo pongo yo» | Precio → barra «Prueba un precio» u «O escríbelo» |
+| «¿Por qué?» (precio y público) | Igual, debajo de «Tu precio» y de «A quién le vendes» |
+| Público «Elegir un perfil» | Público → «Quién atiende»: añades el perfil como grupo y tocas «Es mi público» |
+| Público «Lo escribo yo» | Público → «Tu cliente» → «A quién le vendes» |
+| Quejas, ideas de gancho y tu frase | Público → «Quejas» (cada rival, en una ficha que se abre) |
+| Precios de la competencia y consejo | Precio → «Del mercado» |
+| Herramientas «Mi precio» y «Mi público» | Última pestaña de su apartado («Del mercado» y «Del sector») |
