@@ -1,0 +1,270 @@
+# Nueva organización y motor visual · Paso 0 (plan, sin código)
+
+Estado: **a la espera del OK del propietario.** Dos encargos en uno:
+
+- **A · Organizar la interfaz** (manda en estructura y navegación).
+- **B · Movimiento y visualización** (manda en aspecto; no cambia contenidos ni funciones).
+
+## 1. Mapa de pantallas
+
+```
+PRIMERA VEZ (una sola vez, sin barra)
+  Inicio ─ «Empezar» ─► Análisis de perfil ─► Astro procesa tu perfil ─► Tu proyecto
+         └ «Continuar mi proyecto» ─► Tu proyecto
+
+BARRA:   Ruta  ·  Astro  ·  TU PROYECTO  ·  Orión  ·  Tú
+
+Ruta ──────── Compite ─── Público · Precio
+              │           └ Análisis completo ─► 9 apartados
+              ├ Valida      (a quién preguntar, entrevistas, resultados)
+              ├ Decisión    (Go / No-Go)
+              ├ Genera      (landing · encuesta)
+              └ Lanza       (forma jurídica, trámites)
+
+Astro ─────── una conversación · modo autónomo · especialistas
+
+Tu proyecto ─ Validación · Competencia · Información
+              Organización y estrategia ─ Por dónde empezar · Diferénciate · Tareas
+              │                           Marketing · Plan a tu medida
+              ├ Tu siguiente paso (un botón)
+              └ Chat con Astro (la misma conversación)
+
+Orión ─────── galaxia: Inversión · Trading ─► Mi plan (y Mi cartera)
+              └ Más herramientas ─► Mesa · Laboratorio · Diario · Memoria
+
+Tú ────────── Mi perfil · Editar proyecto · Informe · Comunidad · Premium
+              Privacidad · Ajustes · Borrar datos
+```
+
+## 2. Toques desde la barra (máximo 3)
+
+| Herramienta | Camino | Toques |
+|---|---|---:|
+| Compite, Valida, Decisión, Genera, Lanza | Ruta → tarjeta | 2 |
+| Un apartado de Compite (Precio, Estrategia…) | Tu proyecto → Competencia → apartado | 3 |
+| Landing o encuesta | Ruta → Genera → una de las dos | 3 |
+| Tareas, Marketing, Diferénciate, Plan a tu medida | Tu proyecto → Organización y estrategia → apartado | 3 |
+| Habilidades | Tu proyecto → Información | 2 |
+| Hablar con Astro | Astro | 1 |
+| Mi plan (Orión) | Orión → Mi plan | 2 |
+| Mi cartera, Mesa, Laboratorio, Diario | Orión → Mi plan o Más herramientas → una | 3 |
+| Comunidad, informe, perfil, ajustes | Tú → fila | 2 |
+
+Por Ruta → Compite → Ver análisis completo → apartado son 4. Por eso el panel Competencia de Tu proyecto
+enlaza directo a los 9.
+
+## 3. Tabla de reubicación
+
+«Nueva» = ya está en `app/`. «Clásica» = hoy solo existe en la versión publicada; hasta que se pase, la
+nueva la abre con un enlace. La columna «Paso» es el orden de trabajo de la sección 6.
+
+### 3.1 Entrada y perfil
+
+| Qué | Hoy | Quedará en | Paso |
+|---|---|---|---:|
+| «¿Cuál es tu idea?» y «Entrar sin idea» | Nueva: Tu proyecto | Primera vez (una pregunta más, se puede saltar) y Tú → Editar proyecto | 3 |
+| Bienvenida de Astro (busto, frase, «Comenzar») | Clásica | Inicio: la V, la frase y dos botones | 3 |
+| Conversación inicial (8 preguntas) | Clásica | Análisis de perfil | 3 |
+| «Astro procesa tu perfil» | Clásica | Igual, tras el análisis | 3 |
+| «Ver mi perfil» y «Rehacer mis datos» | Clásica | Tú → Mi perfil | 7 |
+| «Contarle a Astro mi situación» (nombre, situación, recursos, meta, horas, cuándo, presupuesto) | Nueva: hoja en Tu proyecto | Tú → Mi perfil. Lo que no se pregunta al entrar se completa ahí, sin repetir | 3 |
+| Lectura de la idea («Lo que he entendido») | Nueva: Tu proyecto | Tú → Editar proyecto | 1 |
+| Modelo de negocio (7) y cambiarlo; 13 sectores | Nueva: Tu proyecto | Se ve arriba en Tu proyecto; se cambia en Tú → Editar proyecto | 1 |
+
+### 3.2 Tu proyecto
+
+| Qué | Hoy | Quedará en | Paso |
+|---|---|---|---:|
+| Saludo y siguiente paso recomendado | Nueva | Línea «Tu siguiente paso» con un botón | 1 |
+| 6 tarjetas de módulos con progreso | Nueva | Ruta (5 tarjetas); «Precios y target» pasa a Compite, que ya lo contiene | 1 |
+| Mapa-constelación y miniaturas | Clásica | El universo de datos del centro | 3 |
+| Hoja de ruta semanal | Nueva | Organización → Tareas. Cambia de nombre para no confundirse con la pestaña Ruta | 5 |
+| Resumen de competencia y próxima jugada | Nueva | Panel Competencia | 1 |
+| Tarjeta «Tus datos, en tu dispositivo» | Nueva | Tú → Privacidad | 1 |
+| Aviso de versión nueva e instalar la app | Nueva | Tú → Ajustes | 1 |
+| Aviso de datos dañados | Nueva | Se queda en Tu proyecto | 1 |
+| Modo autónomo de Astro | Clásica | Pestaña Astro. Pedirá confirmación antes de guardar cada cosa | 7 |
+| Niveles, 14 insignias, XP, racha y confeti | Clásica | Tú → Mi perfil → Logros | 7 |
+| Buscador rápido (Ctrl + K o «/») | Clásica | Lupa en la cabecera; mismo atajo | 7 |
+
+### 3.3 Compite
+
+| Qué | Hoy | Quedará en | Paso |
+|---|---|---|---:|
+| Entrada con la animación y «Análisis de competencia» | Nueva: Valida → Competencia | Ruta → Compite | 1 (sitio), 4 (aspecto) |
+| Estrellas Público y Precio | Nueva | Igual: izquierda y derecha | 4 |
+| 9 apartados | Nueva: 4 terminados y 5 con las herramientas de antes | Igual, con Esenciales y Avanzado | 4 |
+| Viabilidad, riesgo, saturación y 5 dimensiones | Nueva | Compite → Estrategia y Mercado | 4 |
+| Competidores reales (22 nichos), búsquedas y rivales guardados | Nueva | Compite → Competidores | 4 |
+| Tendencias, cifras, trampas y fuentes | Nueva | Compite → Mercado | 4 |
+| Herramientas «De la versión anterior» | Nueva: plegadas | Siguen plegadas en su apartado | 4 |
+| Copiar y descargar el informe | Nueva | Compite y Tú → Exportar informe | 4 y 7 |
+
+### 3.4 Valida, Decisión, Genera y Lanza
+
+| Qué | Hoy | Quedará en | Paso |
+|---|---|---|---:|
+| A quién captar (clientes, freelancers o ambos) | Clásica: Valida | Valida; Genera usa la misma respuesta | 6 |
+| Encuesta: 3 tamaños, qué mide cada pregunta y simulador | Clásica: Valida | Genera → Encuesta (Valida enlaza) | 6 |
+| Entrevistas | Clásica: Valida | Valida | 6 |
+| Resultados frente a la meta, embudo y guardar | Clásica: Valida | Valida → resumen en el panel Validación | 6 |
+| Mensaje para WhatsApp | Clásica: Valida | Valida → Compartir | 6 |
+| Veredicto, criterios, métricas, informe y panel en directo | Clásica: Panel | Ruta → Decisión. Un solo nombre: ni «Panel» ni «Go/No-Go» aparte | 6 |
+| Landing: tono, colores, secciones y textos | Clásica: Genera | Genera → Landing | 6 |
+| Vista en móvil, tableta y ordenador; copiar, descargar, UTM | Clásica: Genera | Genera → Landing | 6 |
+| Formulario (FormSubmit, Formspree, Tally) y envío de prueba | Clásica: Genera | Genera → Landing → Recibir respuestas | 6 |
+| Publicar en Netlify Drop | Clásica: Genera | Genera → Landing → Publicar | 6 |
+| Conectar un prototipo | Clásica: ventana | Genera → Landing | 6 |
+| Autónomo, comunidad de bienes y SL | Clásica: Lanza | Lanza → Forma jurídica | 6 |
+| Tablero de trámites | Clásica: Lanza | Lanza → Trámites; los pendientes salen también en Tareas | 6 |
+
+### 3.5 Astro
+
+| Qué | Hoy | Quedará en | Paso |
+|---|---|---|---:|
+| Chat, respuestas rápidas, contexto, voz y nueva conversación | Clásica: flotante | Pestaña Astro y abajo en Tu proyecto: la misma conversación | 7 |
+| Mover o apartar el botón flotante | Clásica | Deja de hacer falta: Astro tiene sitio fijo. En los demás apartados, un botón «Preguntar a Astro» | 7 |
+| Respuestas de Astro dentro de Compite | Nueva | Pasan a esa conversación única | 7 |
+| Explica, aconseja, recuerda y acompaña | Clásica | Astro | 7 |
+| 8 herramientas y cálculos de consultor | Clásica | Astro, con confirmación antes de guardar | 7 |
+| Resumen de noticias | Clásica | Astro | 7 |
+| Básico, IA en el dispositivo e IA con clave propia | Clásica | Tú → Ajustes → Cerebro de Astro | 7 |
+| IA con tu proyecto (servidor propio) | Clásica: ventana | Tú → Ajustes → Cerebro de Astro | 7 |
+| Constelación y fichas de agentes | Nueva: Agentes | Pestaña Astro → Especialistas (**pregunta 3**) | 7 |
+| Personajes 3D y cielo animado | Clásica | Los sustituye el motor nuevo; se enseña antes de retirar nada | 7 |
+
+### 3.6 Orión (contenido y protecciones intactos)
+
+| Qué | Hoy | Quedará en | Paso |
+|---|---|---|---:|
+| Galaxia, planetas Inversión y Trading, chat y test de nivel | Clásica | Pestaña Orión | 7 |
+| Mi plan (revisar, exportar en texto y CSV, chat) y Mi cartera | Clásica | Orión → Mi plan | 7 |
+| Mesa: sesiones, clima, radar, lectura técnica y macro | Clásica | Orión → Más herramientas → Mesa | 7 |
+| Laboratorio de código y documentos | Clásica | Orión → Más herramientas → Laboratorio | 7 |
+| 38 herramientas del agente, memoria y documentos subidos | Clásica | Orión, sin cambios | 7 |
+| 9 tipos de inversión, 3 perfiles ficticios, estilos, psicotrading y diario | Clásica | Orión → Inversión, Trading y Diario | 7 |
+| Cotizaciones, noticias, macro y datos simulados marcados | Clásica | Orión, sin cambios | 7 |
+| **Todas las protecciones**: aviso, mayoría de edad, modo menor, pie, filtros, «No tengo un dato fiable», confirmación, 6 pasos / 30 s, guardia, borrar claves, 15 preguntas trampa | Clásica | Idénticas. Sus pruebas tienen que pasar antes de dar el paso por bueno | 7 |
+
+### 3.7 Tú
+
+| Qué | Hoy | Quedará en | Paso |
+|---|---|---|---:|
+| Cuenta: registro, entrar, salir, contraseña, exportar y borrar | Clásica: menú | Tú → Cuenta (opcional) | 7 |
+| Comunidad: publicar, opinar, créditos, pausa, denuncias y avisos | Nueva: pestaña con enlace a la clásica | Tú → Comunidad | 1 (sitio), 7 (dentro) |
+| Premium, Pro y Ultra | Clásica | Tú → Premium: vista previa, sin cobros | 7 |
+| Exportar, importar y copias de seguridad | Nueva: Ajustes | Tú → Ajustes | 1 |
+| Borrar ajustes; empezar de cero | Nueva / Clásica | Tú → Borrar datos, con confirmación y copia previa | 1 y 7 |
+| Instalar, vibración, registro de errores y versión | Nueva: Ajustes | Tú → Ajustes | 1 |
+| Enlace a la versión clásica | Nueva | Tú → Ajustes, mientras exista | 1 |
+| Vista simple y modo calma | Clásica | Tú → Ajustes → Movimiento y calidad | 7 |
+| Tema claro y oscuro | Clásica | **No encaja con la paleta: pregunta 4** | – |
+| Privacidad y uso sin conexión | Las dos | Tú → Privacidad | 1 |
+
+### 3.8 Datos guardados
+
+Ninguno cambia de sitio ni de formato. Cambia dónde se ven.
+
+| Datos | Clave | Se verán en |
+|---|---|---|
+| Proyecto: idea, modelo, perfil, ruta, Compite, Valida, Genera, Lanza | `lv_panel_v1` | Tu proyecto y Ruta |
+| Rivales guardados | `lv_v3_rivals` | Compite |
+| Respuestas del perfil inicial y su análisis | `lv_v3_perfil_inicial`, `lv_v3_perfil_analisis` | Tú → Mi perfil |
+| Bienvenida, sin presupuesto y vista simple | `lv_splash_welcome_v1`, `lv_v3_sinpres`, `lv_v3_simple` | Se respetan |
+| Astro | `lv_agent_v1`, `lv_agents_v1`, `lv_astra_v1`, `lv_brain_v1`, `lv_guide_v1`, `lv_rag_v1`, `lv_remote_v1` | Astro |
+| Orión y su plan (17 claves) | `lv_orion_*`, `lv_orfly_v1`, `lv_v3_orion_*`, `lv_v3_plan`, `lv_v3_ai`, `lv_v3_news_day`, base `lv_orion_vec` | Orión |
+| Logros | `lv_xp_v1` | Tú → Logros |
+| Cuenta | `vlc_cuenta_v1` | Tú → Cuenta |
+| Respuestas de una landing | `lv_respuestas_*` | Ver «Límites», punto 1 |
+| Ajustes y copias de la versión nueva | IndexedDB de la nueva | Tú → Ajustes |
+
+Datos nuevos (tareas por días, marketing propio y avance de habilidades): en apartados nuevos, sin tocar los
+que hay. **Por comprobar antes de escribir el primero:** que la clásica no los borre al guardar.
+
+Las direcciones de hoy (`#/valida/compite`, `#/valida/precio`, `#/agentes`, `#/comunidad`…) seguirán
+funcionando: llevarán solas a su sitio nuevo.
+
+## 4. Motor visual
+
+### 4.1 Técnica y peso medido
+
+Medido aquí, empaquetado y comprimido (gzip), solo con las piezas que harían falta:
+
+| Opción | Peso | A favor | En contra |
+|---|---:|---|---|
+| Three.js 0.188 | 132,5 KB (136,4 con brillo) | La más conocida | Supera el máximo de 80 KB por pieza y pesa más que toda la primera pantalla (83,6 KB) |
+| **OGL 1.0.11 (recomendada)** | **14,9 KB** | Resuelve cámara, cálculos y pantallas intermedias; licencia libre | Proyecto pequeño, sin versión nueva desde enero de 2025 |
+| WebGL directo | 0 KB de librería | Control total; la espiral actual ya es así (5 KB) | Más código delicado que mantener |
+
+Con OGL, el objetivo es **45 KB como máximo para todo el motor** (librería, formas y luces). Es una meta, no una
+medida: se comprueba en el paso 2. Va dentro del proyecto, sin CDN, y se descarga después de la interfaz.
+
+### 4.2 Cómo encaja en el código
+
+- Un solo lienzo fijo detrás de la app, en `App.tsx`. No se destruye al cambiar de pestaña.
+- Carpeta `app/src/engine/`: bucle y niveles, formas, cámara, luz, red de puntos y etiquetas.
+- Cada pantalla solo dice «quiero esta forma, con estos datos». El motor lleva las partículas de donde estén a la
+  forma nueva, aunque el cambio anterior no haya terminado.
+- La red de Tu proyecto sale de una función con pruebas que lee los datos guardados. Si no hay datos, no hay puntos.
+- Los textos y botones son HTML normal por encima: se leen, se tocan y los entiende un lector de pantalla.
+- La espiral actual de Compite se queda hasta que el motor la sustituya, y se enseña antes de retirarla.
+
+### 4.3 Niveles de calidad (cifras de partida, se ajustan con el móvil real)
+
+| Nivel | Partículas | Nitidez | Brillo |
+|---|---:|---|---|
+| Alto | 40.000 | hasta 2× | completo, con rayos y niebla |
+| Medio | 18.000 | hasta 1,5× | a media resolución |
+| Ligero | 6.000 | 1× | dibujado en cada punto, sin pasada extra |
+| Fijo | 0 | – | imagen bonita quieta, con todas las funciones |
+
+- Empieza por una estimación del aparato y mide. Si va por debajo de lo previsto un segundo seguido, baja solo.
+- Sin tocar 10 segundos, reduce el ritmo. Fuera de pantalla, se para.
+- Se puede elegir a mano en Tú → Ajustes → Movimiento y calidad.
+- Tocar durante una animación la termina al momento.
+
+### 4.4 Colores
+
+Negro, rojo, granate y blanco; celeste solo en la esfera de Compite y morado solo en la estrella Público. Hoy
+hay cuatro cosas fuera de esa regla y se corrigen en el paso 4: el apartado Público usa morado por dentro, y hay
+verde y ámbar en Compite y en los avisos. Bien, regular y mal se distinguirán con icono, palabra y tono.
+
+## 5. Límites
+
+1. **Encuesta.** Las respuestas llegan al correo o servicio de formularios de quien emprende, no a la app. La app
+   solo conoce los totales que se anotan. En Valida, cada partícula será una respuesta contada, agrupada por
+   interés, pero no se podrá abrir una para leerla. Recibirlas en la app exige servidor y decisión de privacidad.
+2. **Apartados sin pasar.** Valida, Genera, Lanza, Decisión, el chat de Astro y Orión solo existen en la clásica.
+   Hasta su paso, sus botones abren la clásica con los mismos datos.
+3. **Velocidad.** Este entorno no tiene tarjeta gráfica: los fps de aquí no valen como prueba. Habrá un medidor en
+   la app para leerlos en el móvil real.
+4. **Sin probar:** iPhone real, Safari, Firefox y lector de pantalla real.
+
+## 6. Orden de trabajo (los dos encargos juntos)
+
+| Paso | Estructura (A) | Visual (B) |
+|---:|---|---|
+| 1 | Barra nueva, Tu proyecto, Ruta y Tú con enlaces | Agujero negro fijo: es la misma imagen que usará quien no tenga WebGL |
+| 2 | – | **Prueba:** motor + Inicio, en el móvil del propietario |
+| 3 | Primera vez | Constelación del perfil → Astro → agujero negro vivo |
+| 4 | Ruta y Compite | Esfera, estrellas y competidores |
+| 5 | Organización y estrategia, e Información | Ruta de tareas y habilidades |
+| 6 | Valida, Decisión, Genera y Lanza | Sus formas |
+| 7 | Astro, Orión y Tú | Asistente vivo y galaxia |
+
+Los pasos 6 y 7 son los más grandes, porque hay que pasar funciones que hoy solo están en la clásica. Se
+entregarán por partes. En el paso 1 se actualiza la regla de la barra y la de los colores en `CLAUDE.md`.
+
+El apartado «alertas», el informe en PDF y los apartados de Compite sin terminar (Producto, Mercado, Marketing, Web
+y Opiniones) del encargo anterior quedan dentro del paso 4.
+
+## 7. Preguntas
+
+1. **Compite:** el encargo nuevo pide «esfera de energía» y antes se pidió «espiral cósmica, no una bola».
+   Recomendación: una capa de energía redonda y celeste que, al pulsarla, se abre en espiral.
+2. **La idea:** no está entre las 5 preguntas de la primera vez, pero Compite, Valida y Genera la usan.
+   Recomendación: añadirla tras «tipo de negocio», y que se pueda saltar.
+3. **Vega, Lyra, Andrómeda y Sirio** («en formación») se quedan sin sitio. Recomendación: una lista
+   «Especialistas» dentro de Astro.
+4. **Tema claro** (solo en la clásica) choca con «negro, rojo, granate y blanco». Recomendación: no pasarlo a la
+   nueva y ofrecer un modo de alto contraste.
