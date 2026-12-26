@@ -1,0 +1,156 @@
+/* Inicio: el lienzo del motor detrás y, encima, la frase y los dos botones. */
+.shell--inicio {
+  position: relative;
+  grid-template: 'stage' 1fr / minmax(0, 1fr);
+  background: none;
+}
+
+.shell--inicio .offline {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.backdrop.is-vivo {
+  opacity: 1;
+}
+
+/* Al salir de Inicio: las partículas se dispersan por encima de la pantalla nueva, que ya se puede tocar. */
+.backdrop.is-leaving {
+  z-index: 5;
+  opacity: 0;
+  transition: opacity 0.55s ease-in;
+}
+
+.fps {
+  position: absolute;
+  top: calc(10px + var(--safe-top));
+  left: 0;
+  right: 0;
+  z-index: 2;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+
+.inicio {
+  grid-area: stage;
+  position: relative;
+  display: grid;
+  align-items: end;
+  overflow: hidden;
+  touch-action: none;
+}
+
+/* La imagen quieta va en el mismo sitio que la V del motor. */
+.inicio-still {
+  position: absolute;
+  top: 35%;
+  left: 50%;
+  width: min(126.4vw, 100vh);
+  height: auto;
+  transform: translate(-50%, -50%);
+  mask: radial-gradient(closest-side, #000 74%, transparent);
+}
+
+.inicio-body {
+  position: relative;
+  display: grid;
+  gap: 26px;
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 0 calc(20px + var(--safe-right)) calc(28px + var(--safe-bottom, 0px)) calc(20px + var(--safe-left));
+}
+
+.inicio-phrase {
+  font-size: clamp(1.75rem, 8.2vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.inicio-word {
+  display: inline-block;
+}
+
+.inicio-letter {
+  display: inline-block;
+  animation: letter-in 0.5s calc(0.55s + var(--n) * 0.026s) var(--ease) both;
+}
+
+.is-skipped .inicio-letter {
+  animation: none;
+}
+
+.inicio-actions {
+  display: grid;
+  gap: 10px;
+}
+
+/* Móvil tumbado: la V a la izquierda y la frase al lado. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .inicio {
+    align-items: center;
+  }
+
+  .inicio-still {
+    top: 50%;
+    left: 27%;
+  }
+
+  .inicio-body {
+    max-width: none;
+    margin: 0;
+    padding-left: 54%;
+    padding-bottom: 0;
+  }
+}
+
+@keyframes letter-in {
+  from {
+    color: var(--red);
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(0.18em);
+  }
+
+  60% {
+    color: var(--red-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inicio-letter {
+    animation: none;
+  }
+}
+
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice-row .chip {
+  min-height: 44px;
+}
+
+.choice-row .chip[aria-pressed='true'] {
+  border-color: var(--red);
+  background: var(--maroon);
+  color: var(--white);
+}

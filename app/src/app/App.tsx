@@ -6,9 +6,11 @@ import type { ComponentChildren, ComponentType } from 'preact';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { AjustesScreen } from '../sections/AjustesScreen';
 import { ComunidadSection } from '../sections/ComunidadSection';
+import { InicioScreen } from '../sections/InicioScreen';
 import { ProyectoSection } from '../sections/ProyectoSection';
 import { RutaSection } from '../sections/RutaSection';
 import { TuSection } from '../sections/TuSection';
+import { Backdrop } from '../ui/Backdrop';
 import { BottomBar, tabLabel } from '../ui/BottomBar';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { Header } from '../ui/Header';
@@ -115,42 +117,62 @@ export function App() {
   useKeepFieldsVisible();
   usePrefetchAgents();
 
-  const title = current.kind === 'ajustes' ? 'Ajustes' : tabLabel(current.tab);
+  const title =
+    current.kind === 'tab' ? tabLabel(current.tab) : current.kind === 'ajustes' ? 'Ajustes' : 'Inicio';
   useEffect(() => {
     document.title = `${title} · ValidLance`;
   }, [title]);
 
+  // El lienzo del motor es siempre el mismo: no se reinicia al cambiar de pantalla.
+  if (current.kind === 'inicio') {
+    return (
+      <>
+        <Backdrop key="fondo" scene="inicio" />
+        <div key="inicio" class="shell shell--inicio">
+          <OfflineBanner />
+          <ErrorBoundary where="inicio">
+            <InicioScreen />
+          </ErrorBoundary>
+          <Toasts />
+        </div>
+      </>
+    );
+  }
+
   return (
-    <div class="shell">
-      <Header />
-      <OfflineBanner />
-      <main class="stage">
-        {TABS.filter((tab) => visited.has(tab)).map((tab) => {
-          const Section = SECTIONS[tab];
-          return (
-            <Pane
-              key={tab}
-              id={`sec-${tab}`}
-              place={hrefFor(placeOf(tab))}
-              label={tabLabel(tab)}
-              active={current.kind === 'tab' && current.tab === tab}
-            >
-              <ErrorBoundary where={`pestaña ${tab}`}>
-                <Section />
+    <>
+      <Backdrop key="fondo" scene={null} />
+      <div key="app" class="shell">
+        <Header />
+        <OfflineBanner />
+        <main class="stage">
+          {TABS.filter((tab) => visited.has(tab)).map((tab) => {
+            const Section = SECTIONS[tab];
+            return (
+              <Pane
+                key={tab}
+                id={`sec-${tab}`}
+                place={hrefFor(placeOf(tab))}
+                label={tabLabel(tab)}
+                active={current.kind === 'tab' && current.tab === tab}
+              >
+                <ErrorBoundary where={`pestaña ${tab}`}>
+                  <Section />
+                </ErrorBoundary>
+              </Pane>
+            );
+          })}
+          {current.kind === 'ajustes' && (
+            <Pane id="sec-ajustes" place="ajustes" label="Ajustes" active>
+              <ErrorBoundary where="ajustes">
+                <AjustesScreen />
               </ErrorBoundary>
             </Pane>
-          );
-        })}
-        {current.kind === 'ajustes' && (
-          <Pane id="sec-ajustes" place="ajustes" label="Ajustes" active>
-            <ErrorBoundary where="ajustes">
-              <AjustesScreen />
-            </ErrorBoundary>
-          </Pane>
-        )}
-      </main>
-      <BottomBar />
-      <Toasts />
-    </div>
+          )}
+        </main>
+        <BottomBar />
+        <Toasts />
+      </div>
+    </>
   );
 }

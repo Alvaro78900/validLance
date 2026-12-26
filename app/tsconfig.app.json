@@ -22,5 +22,5 @@
     "noEmit": true,
     "paths": { "react": ["./node_modules/preact/compat/"], "react-dom": ["./node_modules/preact/compat/"] }
   },
-  "include": ["src", "tests/unit"]
+  "include": ["src", "tests/unit", "muestra"]
 }

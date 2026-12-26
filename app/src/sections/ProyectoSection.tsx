@@ -5,9 +5,8 @@
 import { useState } from 'preact/hooks';
 import { places } from '../app/navigation';
 import holeUrl from '../assets/agujero-negro.webp';
-import { needsEntry } from '../classic/panel';
 import { nextStep, zones, type Zone, type ZoneId } from '../domain/project/journey';
-import { classic } from '../state/classic';
+import { classic, isFirstTime } from '../state/classic';
 import { status } from '../state/store';
 import { GoLink } from '../ui/GoLink';
 import { Icon } from '../ui/Icon';
@@ -157,7 +156,7 @@ export function ProyectoSection() {
       </div>
     );
   if (view.broken) return <Broken />;
-  if (needsEntry(view.panel ?? { ver: 5 }, view.astroWelcomed))
+  if (isFirstTime())
     return (
       <div class="section-inner">
         <IdeaEntry mode="first" />

@@ -1,6 +1,6 @@
 # Nueva organización y motor visual
 
-Estado: **paso 1 hecho.** Las recomendaciones de la sección 7 están aceptadas. Cambio pedido después por el
+Estado: **pasos 1 y 2 hechos** (falta medir los fps en un móvil real). Las recomendaciones de la sección 7 están aceptadas. Cambio pedido después por el
 propietario: **Agentes va en el centro de la barra**, con Astro y Orión dentro. Dos encargos en uno:
 
 - **A · Organizar la interfaz** (manda en estructura y navegación).
@@ -199,8 +199,8 @@ Medido aquí, empaquetado y comprimido (gzip), solo con las piezas que harían f
 | **OGL 1.0.11 (recomendada)** | **14,9 KB** | Resuelve cámara, cálculos y pantallas intermedias; licencia libre | Proyecto pequeño, sin versión nueva desde enero de 2025 |
 | WebGL directo | 0 KB de librería | Control total; la espiral actual ya es así (5 KB) | Más código delicado que mantener |
 
-Con OGL, el objetivo es **45 KB como máximo para todo el motor** (librería, formas y luces). Es una meta, no una
-medida: se comprueba en el paso 2. Va dentro del proyecto, sin CDN, y se descarga después de la interfaz.
+Con OGL, el objetivo era **45 KB como máximo para todo el motor** (librería, formas y luces). Medido en el paso 2:
+**22,9 KB**. Va dentro del proyecto, sin CDN, y se descarga después de la interfaz.
 
 ### 4.2 Cómo encaja en el código
 

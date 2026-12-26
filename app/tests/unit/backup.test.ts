@@ -25,7 +25,12 @@ describe('exportar e importar', () => {
   });
 
   it('acepta una copia sin proyecto', () => {
-    const file = buildExport(null, { hapticsEnabled: false, installHintDismissed: false }, {}, NOW);
+    const file = buildExport(
+      null,
+      { ...DEFAULT_SETTINGS, hapticsEnabled: false, installHintDismissed: false },
+      {},
+      NOW,
+    );
     const result = parseImport(JSON.stringify(file));
     expect(result.ok && result.file.data.project).toBeNull();
     expect(result.ok && result.file.data.settings.hapticsEnabled).toBe(false);

@@ -103,7 +103,7 @@ test('preparar mis tareas: 5 preguntas y quedan guardadas como en la clásica', 
 });
 
 test('el nombre hace falta, o «Prefiero no decirlo»', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/proyecto');
   await page.getByRole('button', { name: 'Entrar sin idea' }).click();
   await page.getByRole('button', { name: /^Organización y estrategia/ }).click();
   await page.getByRole('link', { name: /Tareas/ }).click();

@@ -4,7 +4,17 @@ import jsxA11y from 'eslint-plugin-jsx-a11y';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'test-results', 'playwright-report', '.lighthouseci', 'dev-dist'] },
+  {
+    ignores: [
+      'dist',
+      'dist-muestra',
+      'node_modules',
+      'test-results',
+      'playwright-report',
+      '.lighthouseci',
+      'dev-dist',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {

@@ -4,6 +4,7 @@ import { PANEL, expect, openWithClassicData, tabBar, test, waitForApp } from './
 const TABS = ['Tu proyecto', 'Ruta', 'Agentes', 'Comunidad', 'Tú'];
 const SCREENS = [
   '',
+  '#/inicio',
   '#/ruta',
   '#/agentes',
   '#/agentes/astro',
@@ -17,7 +18,7 @@ const SCREENS = [
 ];
 
 test('la barra tiene las 5 pestañas en orden, con Agentes en el centro', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/proyecto');
   const links = tabBar(page).getByRole('link');
   await expect(links).toHaveCount(5);
   const names = await links.allInnerTexts();
@@ -25,10 +26,62 @@ test('la barra tiene las 5 pestañas en orden, con Agentes en el centro', async 
   await expect(links.nth(0)).toHaveAttribute('aria-current', 'page');
 });
 
-test('sin datos: pregunta «¿Cuál es tu idea?» y, al empezar, la guarda donde la lee la clásica', async ({
+test('la primera vez: Inicio con la frase y dos botones; quien ya tiene proyecto entra directo', async ({
   page,
 }) => {
   await page.goto('./');
+  await expect(page).toHaveURL(/#\/inicio$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Valida tu idea antes de gastar un euro' }),
+  ).toBeVisible();
+  await expect(tabBar(page)).toBeHidden();
+  // Sin proyecto en este dispositivo, «Continuar» explica cómo traerlo.
+  await page.getByRole('button', { name: 'Continuar mi proyecto' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Continuar mi proyecto' });
+  await expect(sheet.getByRole('button', { name: 'Importar un archivo' })).toBeVisible();
+  await page.goBack();
+  await expect(sheet).toBeHidden();
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(violations).toEqual([]);
+  await page.getByRole('button', { name: 'Empezar' }).click();
+  await expect(page.getByRole('textbox', { name: '¿Cuál es tu idea?' })).toBeVisible();
+  await expect(tabBar(page)).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/inicio$/);
+
+  await openWithClassicData(page);
+  await expect(page.getByRole('heading', { level: 1, name: /Café en bici/ })).toBeVisible();
+  await expect(tabBar(page)).toBeVisible();
+});
+
+test('Inicio con movimiento: el motor se descarga después, se puede tocar desde el principio y se retira al entrar', async ({
+  page,
+}) => {
+  await page.goto('./#/ajustes');
+  await page
+    .getByRole('group', { name: 'Movimiento y calidad' })
+    .getByRole('button', { name: 'Ligero' })
+    .click();
+  await page.getByRole('switch', { name: 'Ver la fluidez' }).check();
+  await page.goto('./#/inicio');
+  const canvas = page.locator('canvas.backdrop');
+  await expect(canvas).toHaveClass(/is-vivo/);
+  await expect(page.getByText(/ fps · ligero · 6000/)).toBeVisible();
+  // Arrastrar gira la escena; tocar un botón responde al momento.
+  await page.mouse.move(100, 200);
+  await page.mouse.down();
+  await page.mouse.move(200, 260, { steps: 4 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'Empezar' }).click();
+  await expect(page.getByRole('textbox', { name: '¿Cuál es tu idea?' })).toBeVisible();
+  await expect(canvas).toHaveClass(/is-leaving/);
+  await expect(canvas).toHaveCSS('opacity', '0');
+});
+
+test('sin datos: pregunta «¿Cuál es tu idea?» y, al empezar, la guarda donde la lee la clásica', async ({
+  page,
+}) => {
+  await page.goto('./#/proyecto');
   const idea = page.getByRole('textbox', { name: '¿Cuál es tu idea?' });
   await expect(idea).toBeVisible();
   await page.getByRole('button', { name: 'Empezar' }).click();
@@ -61,7 +114,7 @@ test('sin datos: pregunta «¿Cuál es tu idea?» y, al empezar, la guarda donde
 test('entrar sin idea deja «Otro» y luego puedes escribirla y usar el modelo que sugiere', async ({
   page,
 }) => {
-  await page.goto('./');
+  await page.goto('./#/proyecto');
   await page.getByRole('button', { name: 'Entrar sin idea' }).click();
   await expect(page.getByRole('heading', { level: 1, name: /Otro \/ Híbrido/ })).toBeVisible();
   await tabBar(page).getByRole('link', { name: 'Tú' }).click();
@@ -120,7 +173,7 @@ test('lo que cambias en otra pestaña se ve aquí al momento, sin recargar', asy
 
 test('cambiar de pestaña es instantáneo, conserva el scroll y el botón atrás funciona', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 560 });
-  await page.goto('./');
+  await page.goto('./#/proyecto');
   const bar = tabBar(page);
   await bar.getByRole('link', { name: 'Tú' }).click();
   const tu = page.locator('#sec-tu');
@@ -266,7 +319,7 @@ test('Ajustes abierto desde un enlace directo: «volver» lleva a Tu proyecto', 
 });
 
 test('sin conexión avisa y todo sigue funcionando', async ({ page, context }) => {
-  await page.goto('./');
+  await page.goto('./#/proyecto');
   // Espera a que termine de descargar lo que pide por adelantado (Agentes, cuando el navegador está libre).
   // Con la máquina cargada puede empezar tarde, así que se espera a verlo, no solo a que la red calle.
   await page.waitForFunction(() =>
@@ -318,9 +371,10 @@ test('nada se sale de la pantalla a lo ancho (320 px)', async ({ page }) => {
     await waitForApp(page);
     await page.waitForTimeout(150);
     const { total, overflow } = await page.evaluate(() => {
-      const visible = [...document.querySelectorAll('.pane:not([hidden]) *')].filter(
+      const visible = [...document.querySelectorAll('.pane:not([hidden]) *, .inicio *')].filter(
         // A propósito: el agujero negro se corta en el borde y las preguntas rápidas se deslizan de lado.
-        (el) => el.getBoundingClientRect().width > 0 && !el.matches('.universe-hole, .chat-quick *'),
+        (el) =>
+          el.getBoundingClientRect().width > 0 && !el.matches('.universe-hole, .chat-quick *, .inicio-still'),
       );
       return {
         total: visible.length,
@@ -352,7 +406,7 @@ test('accesibilidad: sin fallos de axe en ninguna pantalla', async ({ page }) =>
 });
 
 test('seguridad: CSP estricta y sin scripts en línea', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/proyecto');
   const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
   expect(csp).toContain("script-src 'self'");
   expect(csp).not.toContain('unsafe-inline');

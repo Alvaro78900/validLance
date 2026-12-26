@@ -1,47 +1,27 @@
 /**
  * Ajustes: tus datos (copias, exportar, importar, borrar), instalar, vibración y registro de errores.
  */
-import { useRef, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { classicUrl } from '../app/router';
+import type { Quality } from '../engine/quality';
 import { formatDateTime, plural } from '../lib/format';
 import { canVibrate } from '../lib/platform';
 import { readErrorLog, wipeErrorLog } from '../state/errors';
 import { installed } from '../state/pwa';
-import {
-  exportMyData,
-  importMyData,
-  legacyMeta,
-  resetMyData,
-  settings,
-  status,
-  updateSettings,
-} from '../state/store';
+import { exportMyData, legacyMeta, resetMyData, settings, status, updateSettings } from '../state/store';
 import { showToast } from '../state/toasts';
-import { MAX_IMPORT_BYTES } from '../storage/backup';
 import type { ErrorEntry } from '../storage/db';
 import { copyErrorReport } from '../ui/ErrorScreen';
 import { Icon } from '../ui/Icon';
+import { ImportButton } from '../ui/ImportButton';
 import { InstallButton, canOfferInstall } from '../ui/Install';
 import { Sheet } from '../ui/Sheet';
 import { BackupsCard } from './BackupsCard';
 
 function DataSettings() {
-  const fileInput = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const meta = legacyMeta.value;
   const disabled = status.value !== 'ready';
-
-  const onFile = async (event: Event): Promise<void> => {
-    const input = event.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
-    if (file.size > MAX_IMPORT_BYTES) {
-      showToast('El archivo es demasiado grande (más de 5 MB).', { tone: 'error' });
-      return;
-    }
-    await importMyData(await file.text());
-  };
 
   return (
     <section class="card" aria-labelledby="set-data">
@@ -63,25 +43,7 @@ function DataSettings() {
         >
           <Icon name="download" /> Exportar mis datos
         </button>
-        <button
-          type="button"
-          class="btn"
-          disabled={disabled}
-          onClick={() => {
-            fileInput.current?.click();
-          }}
-        >
-          <Icon name="upload" /> Importar un archivo
-        </button>
-        <input
-          ref={fileInput}
-          class="sr-only"
-          type="file"
-          accept="application/json,.json"
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={(event) => void onFile(event)}
-        />
+        <ImportButton />
         <button
           type="button"
           class="btn btn--danger"
@@ -174,6 +136,62 @@ function AppSettings() {
   );
 }
 
+const QUALITY: readonly { readonly id: Quality; readonly label: string }[] = [
+  { id: 'auto', label: 'Automático' },
+  { id: 'alto', label: 'Alto' },
+  { id: 'medio', label: 'Medio' },
+  { id: 'ligero', label: 'Ligero' },
+  { id: 'fijo', label: 'Sin movimiento' },
+];
+
+function MotionSettings() {
+  const { quality, showFps } = settings.value;
+  return (
+    <section class="card" aria-labelledby="set-motion">
+      <h2 id="set-motion" class="card-title">
+        Movimiento y calidad
+      </h2>
+      <p class="muted" id="set-motion-desc">
+        En automático elijo según tu dispositivo y bajo solo si va lento.
+      </p>
+      <div class="choice-row" role="group" aria-labelledby="set-motion">
+        {QUALITY.map((q) => (
+          <button
+            key={q.id}
+            type="button"
+            class="chip"
+            aria-pressed={quality === q.id}
+            onClick={() => void updateSettings({ quality: q.id })}
+          >
+            {q.label}
+          </button>
+        ))}
+      </div>
+      <div class="switch">
+        <span class="switch-text">
+          <label class="row-title" htmlFor="set-fps">
+            Ver la fluidez
+          </label>
+          <span class="row-desc" id="set-fps-desc">
+            Enseña los fotogramas por segundo en la pantalla de Inicio. 60 es lo ideal.
+          </span>
+        </span>
+        <input
+          id="set-fps"
+          aria-describedby="set-fps-desc"
+          type="checkbox"
+          role="switch"
+          checked={showFps}
+          onChange={(event) => void updateSettings({ showFps: event.currentTarget.checked })}
+        />
+      </div>
+      <a class="text-link" href="#/inicio">
+        Ver la pantalla de Inicio
+      </a>
+    </section>
+  );
+}
+
 function ErrorLogSettings() {
   const [entries, setEntries] = useState<ErrorEntry[] | null>(null);
   return (
@@ -230,6 +248,7 @@ export function AjustesScreen() {
       <DataSettings />
       <BackupsCard />
       <AppSettings />
+      <MotionSettings />
       <ErrorLogSettings />
       <section class="card" aria-labelledby="set-about">
         <h2 id="set-about" class="card-title">

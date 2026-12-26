@@ -50,7 +50,11 @@ export function historyDepth(state: unknown): number {
   return typeof depth === 'number' && Number.isInteger(depth) && depth > 0 ? depth : 0;
 }
 
-export function startNavigation(win: Window = window): void {
+/** `first`: la pantalla con la que se entra si la dirección no pide ninguna. */
+export function startNavigation(win: Window = window, first: Route = DEFAULT_ROUTE): void {
+  if (first.kind !== 'tab' && /^#?\/?$/.test(win.location.hash)) {
+    win.history.replaceState(win.history.state, '', hrefFor(first));
+  }
   const sync = (): void => {
     const next = parseHash(win.location.hash);
     if (isMovedHash(win.location.hash)) win.history.replaceState(win.history.state, '', hrefFor(next));

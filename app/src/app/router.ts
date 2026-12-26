@@ -18,7 +18,10 @@ export const SUBS = {
 export type SubId = (typeof SUBS)[keyof typeof SUBS][number];
 
 export type Route =
-  { readonly kind: 'tab'; readonly tab: TabId; readonly sub?: SubId } | { readonly kind: 'ajustes' };
+  | { readonly kind: 'tab'; readonly tab: TabId; readonly sub?: SubId }
+  | { readonly kind: 'ajustes' }
+  /** La pantalla de bienvenida: sale sola la primera vez. */
+  | { readonly kind: 'inicio' };
 
 export const DEFAULT_ROUTE: Route = { kind: 'tab', tab: 'proyecto' };
 
@@ -39,7 +42,7 @@ function subOf(tab: TabId, value: string | undefined): SubId | undefined {
 
 export function parseHash(hash: string): Route {
   const [path = '', second] = hash.replace(/^#\/?/, '').split('?')[0]?.split('/') ?? [];
-  if (path === 'ajustes') return { kind: 'ajustes' };
+  if (path === 'ajustes' || path === 'inicio') return { kind: path };
   const tab = MOVED[path] ?? path;
   if (!isTab(tab)) return DEFAULT_ROUTE;
   const sub = subOf(tab, second);
@@ -52,7 +55,7 @@ export function isMovedHash(hash: string): boolean {
 }
 
 export function hrefFor(route: Route): string {
-  if (route.kind === 'ajustes') return '#/ajustes';
+  if (route.kind !== 'tab') return `#/${route.kind}`;
   return route.sub ? `#/${route.tab}/${route.sub}` : `#/${route.tab}`;
 }
 

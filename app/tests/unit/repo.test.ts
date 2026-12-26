@@ -93,10 +93,18 @@ describe('importar y borrar', () => {
     await loadState(db, new FakeStorage({ lv_panel_v1: PANEL_V5 }));
     const previous = await applyImportFile(
       db,
-      buildExport(null, { hapticsEnabled: false, installHintDismissed: false }, { lv_a: '1' }),
+      buildExport(
+        null,
+        { ...DEFAULT_SETTINGS, hapticsEnabled: false, installHintDismissed: false },
+        { lv_a: '1' },
+      ),
     );
     expect(previous).toEqual(DEFAULT_SETTINGS);
-    expect(await readKv(db, 'settings')).toEqual({ hapticsEnabled: false, installHintDismissed: false });
+    expect(await readKv(db, 'settings')).toEqual({
+      ...DEFAULT_SETTINGS,
+      hapticsEnabled: false,
+      installHintDismissed: false,
+    });
     expect((await listLegacyBackups(db)).at(-1)?.reason).toBe('imported-file');
     db.close();
   });
@@ -104,9 +112,9 @@ describe('importar y borrar', () => {
   it('borrar deja los ajustes por defecto, devuelve los de antes y no toca las copias', async () => {
     const db = await openDatabase(freshDbName());
     await loadState(db, new FakeStorage({ lv_panel_v1: PANEL_V5 }));
-    await saveSettings(db, { hapticsEnabled: false, installHintDismissed: true });
+    await saveSettings(db, { ...DEFAULT_SETTINGS, hapticsEnabled: false, installHintDismissed: true });
     const previous = await resetNewData(db);
-    expect(previous).toEqual({ hapticsEnabled: false, installHintDismissed: true });
+    expect(previous).toEqual({ ...DEFAULT_SETTINGS, hapticsEnabled: false, installHintDismissed: true });
     expect(await readKv(db, 'settings')).toEqual(DEFAULT_SETTINGS);
     expect(await listLegacyBackups(db)).toHaveLength(1);
     db.close();

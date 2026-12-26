@@ -28,7 +28,7 @@ const SUB_LABEL: Readonly<Record<SubId, string>> = {
 
 export function Header() {
   const current = route.value;
-  const inSettings = current.kind === 'ajustes';
+  const inSettings = current.kind !== 'tab';
   const sub = current.kind === 'tab' ? current.sub : undefined;
   // Dentro de Ajustes o de una pantalla de una pestaña (Compite): botón «volver» en vez del logo.
   const inner = inSettings || sub !== undefined;

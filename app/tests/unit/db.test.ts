@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MAX_LEGACY_BACKUPS,
   MIGRATIONS,
+  DEFAULT_SETTINGS,
   SCHEMA_VERSION,
   addLegacyBackup,
   getLegacyBackup,
@@ -35,10 +36,18 @@ describe('migraciones', () => {
   it('volver a abrir no borra lo guardado', async () => {
     const name = freshDbName();
     const db = await openDatabase(name);
-    await writeKv(db, 'settings', { hapticsEnabled: false, installHintDismissed: false });
+    await writeKv(db, 'settings', {
+      ...DEFAULT_SETTINGS,
+      hapticsEnabled: false,
+      installHintDismissed: false,
+    });
     db.close();
     const again = await openDatabase(name);
-    expect(await readKv(again, 'settings')).toEqual({ hapticsEnabled: false, installHintDismissed: false });
+    expect(await readKv(again, 'settings')).toEqual({
+      ...DEFAULT_SETTINGS,
+      hapticsEnabled: false,
+      installHintDismissed: false,
+    });
     again.close();
   });
 });

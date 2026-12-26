@@ -4,6 +4,10 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(330px, 1fr) auto;
   min-height: 100%;
+}
+
+.universe,
+.inicio.is-still {
   /* Unas pocas estrellas quietas. */
   background:
     radial-gradient(1.2px 1.2px at 12% 18%, rgb(255 255 255 / 70%), transparent),

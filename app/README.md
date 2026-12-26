@@ -42,6 +42,7 @@ app/
 ├── src/
 │   ├── main.tsx            ← único punto de entrada; lo único que engancha cosas a `window`
 │   ├── app/                ← marco: App (pestañas montadas y con su scroll), router (#/…) y navegación
+│   ├── engine/             ← motor visual (WebGL con OGL): formas, viaje, niveles de calidad y dibujo
 │   ├── sections/           ← una carpeta o archivo por pestaña; Agentes se descarga aparte
 │   ├── ui/                 ← piezas comunes: barra, cabecera, hoja deslizable, avisos, error amable…
 │   ├── state/              ← señales y acciones (store, avisos, errores, PWA, vibración)
@@ -96,3 +97,14 @@ app/
 - **`.github/workflows/ci.yml`** («Comprobaciones», en cada cambio y en cada pull request): formato, linter, tipos, pruebas unitarias, construcción y peso; pruebas de principio a fin en móvil y ordenador; Lighthouse con los mínimos de arriba; y las **protecciones de Orión** sobre la versión clásica (las 15 preguntas trampa, las pruebas de `PRUEBAS_ORION.md` que no necesitan IA y la mayoría de edad, en `tests/orion/`). Si algo falla, no se publica.
 - **`.github/workflows/publicar.yml`** («Publicar»): **solo a mano** y solo si en _Settings › Pages_ la fuente es «GitHub Actions». Pasa las comprobaciones, monta la clásica en la raíz y la nueva en `/nueva/` (`.github/scripts/montar-web.sh`) y publica. Hoy la web se publica desde la rama `main`, así que este archivo no cambia nada hasta que el propietario lo decida.
 - La versión clásica no toca nada de `/nueva/` (ver `sw.js`): cada versión tiene su propio service worker.
+
+## Motor visual
+
+- Un solo lienzo para toda la app (`ui/Backdrop.tsx`), que no se reinicia al cambiar de pantalla. Cada pantalla pide
+  una escena y las partículas viajan a ella desde donde estén.
+- Se descarga aparte, después de pintar la interfaz: 22,9 KB comprimidos con la librería OGL 1.0.11 (dominio público,
+  licencia Unlicense) incluida.
+- Niveles: alto (40.000 partículas), medio (18.000) y ligero (6.000). Empieza según el aparato, mide y baja solo.
+  Sin WebGL 2, sin tarjeta gráfica o con «menos movimiento», queda una imagen quieta con todas las funciones.
+- `npm run muestra` construye `dist-muestra/validlance-inicio.html`: la pantalla de Inicio en un solo archivo, con el
+  medidor de fluidez, para probarla en un móvil sin publicar nada.

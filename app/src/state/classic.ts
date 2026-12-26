@@ -19,6 +19,7 @@ import {
   type WritableStorage,
 } from '../classic/bridge';
 import {
+  needsEntry,
   PANEL_KEY,
   SHARED_KEYS,
   isRecord,
@@ -276,6 +277,12 @@ function onStorage(event: StorageEvent): void {
 }
 
 /** Mantiene los datos al día con las demás pestañas. Devuelve cómo pararlo (para las pruebas). */
+/** ¿Todavía no hay proyecto? (Entonces se entra por Inicio.) */
+export function isFirstTime(): boolean {
+  const { panel, astroWelcomed, broken } = classic.value;
+  return !broken && needsEntry(panel ?? { ver: 5 }, astroWelcomed);
+}
+
 export function startClassicSync(target: Window = window): () => void {
   const onVisible = (): void => {
     if (target.document.visibilityState === 'visible') refreshClassic();

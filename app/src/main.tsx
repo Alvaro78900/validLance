@@ -8,7 +8,7 @@ import { App } from './app/App';
 import { startNavigation } from './app/navigation';
 import { installGlobalErrorHandlers, reportError } from './state/errors';
 import { announceOfflineReady, announceUpdate, startPwa } from './state/pwa';
-import { startClassicSync } from './state/classic';
+import { isFirstTime, startClassicSync } from './state/classic';
 import { initStore } from './state/store';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import './styles/tokens.css';
@@ -16,11 +16,13 @@ import './styles/base.css';
 import './styles/shell.css';
 import './styles/components.css';
 import './styles/universe.css';
+import './styles/inicio.css';
 
 installGlobalErrorHandlers();
-startNavigation();
 startPwa();
+// Tu proyecto se lee al momento: si no hay ninguno, se entra por la pantalla de Inicio.
 const storeReady = initStore();
+startNavigation(window, isFirstTime() ? { kind: 'inicio' } : undefined);
 startClassicSync();
 
 function mount(): void {

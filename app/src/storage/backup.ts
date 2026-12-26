@@ -67,11 +67,15 @@ function readProject(value: unknown): Project | null | undefined {
   };
 }
 
+const QUALITIES: readonly Settings['quality'][] = ['auto', 'alto', 'medio', 'ligero', 'fijo'];
+
 function readSettings(value: unknown): Settings | undefined {
   if (!isRecord(value)) return undefined;
   return {
     hapticsEnabled: value['hapticsEnabled'] !== false,
     installHintDismissed: value['installHintDismissed'] === true,
+    quality: QUALITIES.find((q) => q === value['quality']) ?? 'auto',
+    showFps: value['showFps'] === true,
   };
 }
 

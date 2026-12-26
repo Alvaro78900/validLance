@@ -5,6 +5,7 @@
  * se añade la siguiente. Así nadie pierde datos al actualizar.
  */
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import type { Quality } from '../engine/quality';
 import type { LegacySnapshot } from './legacy';
 
 export interface Settings {
@@ -12,6 +13,10 @@ export interface Settings {
   readonly hapticsEnabled: boolean;
   /** La persona ya cerró la tarjeta de «Instala la app». */
   readonly installHintDismissed: boolean;
+  /** Cuánto se dibuja en los fondos animados. */
+  readonly quality: Quality;
+  /** Enseñar los fotogramas por segundo encima del fondo. */
+  readonly showFps: boolean;
 }
 
 export interface LegacyMeta {
@@ -109,7 +114,12 @@ export function openDatabase(name: string = DB_NAME): Promise<Database> {
   });
 }
 
-export const DEFAULT_SETTINGS: Settings = { hapticsEnabled: true, installHintDismissed: false };
+export const DEFAULT_SETTINGS: Settings = {
+  hapticsEnabled: true,
+  installHintDismissed: false,
+  quality: 'auto',
+  showFps: false,
+};
 
 export async function readKv<K extends KvKey>(db: Database, key: K): Promise<KvValues[K] | undefined> {
   return (await db.get('kv', key)) as KvValues[K] | undefined;

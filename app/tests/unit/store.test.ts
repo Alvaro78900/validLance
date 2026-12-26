@@ -33,7 +33,7 @@ describe('estado de la app', () => {
     const otherPanel = JSON.stringify({ ver: 5, idea: { name: 'Otra idea', pitch: 'p' } });
     const file = buildExport(
       null,
-      { hapticsEnabled: false, installHintDismissed: false },
+      { ...DEFAULT_SETTINGS, hapticsEnabled: false, installHintDismissed: false },
       {
         lv_panel_v1: otherPanel,
       },
