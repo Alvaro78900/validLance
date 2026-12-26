@@ -79,6 +79,8 @@ export function PriceTry({
   const [text, setText] = useState('');
   // Lo escrito a mano puede alargar el eje; la barra no, para que no crezca mientras la arrastras.
   const [typed, setTyped] = useState(0);
+  // Los costes se abren solos si ya los usas; después se abren y se cierran con el dedo.
+  const [counted] = useState(data.cost !== null || data.fixed !== null || data.sales !== null);
   const price = trial ?? decision.v;
   const max = axisMax([...points.map((p) => p.price), decision.v ?? 0, band?.hi ?? 0, typed]);
   const margin = price === null ? null : marginOf(price, data.cost);
@@ -184,48 +186,30 @@ export function PriceTry({
           )}
         </div>
 
-        <dl class="pr-stats">
-          <div class="pr-stat pr-stat--wide">
-            <dt>Frente a tus rivales</dt>
-            <dd>
-              {price && points.length ? (
-                positionText(price, points)
-              ) : (
-                <>
-                  Sin dato <small>{points.length ? 'prueba un precio' : 'faltan precios de rivales'}</small>
-                </>
-              )}
-            </dd>
-          </div>
-          <div class={`pr-stat${margin && margin.profit <= 0 ? ' is-bad' : margin ? ' is-good' : ''}`}>
-            <dt>Ganas por venta</dt>
-            <dd>
-              {margin ? (
-                <>
+        {price !== null && (points.length > 0 || margin) && (
+          <dl class="pr-stats">
+            {points.length > 0 && (
+              <div class="pr-stat pr-stat--wide">
+                <dt>Frente a tus rivales</dt>
+                <dd>{positionText(price, points)}</dd>
+              </div>
+            )}
+            {margin && (
+              <div class={`pr-stat${margin.profit <= 0 ? ' is-bad' : ' is-good'}`}>
+                <dt>Ganas por venta</dt>
+                <dd>
                   {money(margin.profit, unit)} <small>{margin.pct} %</small>
-                </>
-              ) : (
-                <>
-                  Sin dato <small>escribe tu coste abajo</small>
-                </>
-              )}
-            </dd>
-          </div>
-          <div class="pr-stat">
-            <dt>Ventas al mes para cubrir gastos</dt>
-            <dd>
-              {needed !== null ? (
-                needed
-              ) : margin && margin.profit <= 0 ? (
-                'No se cubren'
-              ) : (
-                <>
-                  Sin dato <small>coste y gastos abajo</small>
-                </>
-              )}
-            </dd>
-          </div>
-        </dl>
+                </dd>
+              </div>
+            )}
+            {margin && (needed !== null || margin.profit <= 0) && (
+              <div class="pr-stat">
+                <dt>Ventas al mes para cubrir gastos</dt>
+                <dd>{needed ?? 'No se cubren'}</dd>
+              </div>
+            )}
+          </dl>
+        )}
 
         <button
           type="button"
@@ -259,12 +243,11 @@ export function PriceTry({
         )}
       </section>
 
-      <section class="cs-block" id="pr-cost" aria-labelledby="pr-num-t">
-        <h3 id="pr-num-t">Tus números</h3>
-        <MethodHelp>
-          Margen es lo que te queda de cada venta tras pagar lo que cuesta. El punto de equilibrio son las
-          ventas al mes que pagan tus gastos fijos (alquiler, herramientas, cuotas…).
-        </MethodHelp>
+      <details class="cs-more" id="pr-cost" open={counted}>
+        <summary>¿Ganas dinero con ese precio?</summary>
+        <p class="fine">
+          Escribe lo que te cuesta y te digo cuánto te queda de cada venta y cuántas necesitas al mes.
+        </p>
         <Field
           label={`Te cuesta cada venta (${unit})`}
           decimal
@@ -294,12 +277,14 @@ export function PriceTry({
             <small>(precio − coste) × ventas − gastos, sin impuestos.</small>
           </p>
         )}
-      </section>
+      </details>
 
-      <section class="cs-block" aria-labelledby="pr-why-t">
-        <h3 id="pr-why-t">¿Por qué ese precio?</h3>
-        <Why panel={panel} decision="price" />
-      </section>
+      {decision.v !== null && (
+        <section class="cs-block" aria-labelledby="pr-why-t">
+          <h3 id="pr-why-t">¿Por qué ese precio?</h3>
+          <Why panel={panel} decision="price" />
+        </section>
+      )}
     </>
   );
 }

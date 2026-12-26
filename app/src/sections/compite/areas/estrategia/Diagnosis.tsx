@@ -109,7 +109,7 @@ export function Diagnosis({ panel }: { readonly panel: PanelObject | null }) {
   return (
     <section class="es-block" id="es-dafo" aria-labelledby="es-dafo-t">
       <Head
-        n={1}
+        n={2}
         id="es-dafo-t"
         title="Diagnóstico"
         help="DAFO: lo bueno y lo malo tuyo (fortalezas y debilidades) y de fuera (oportunidades y amenazas). Toca una caja para ver qué hacer con cada punto."
@@ -121,7 +121,7 @@ export function Diagnosis({ panel }: { readonly panel: PanelObject | null }) {
             <button
               key={q.id}
               type="button"
-              class={`es-q es-q--${q.id}`}
+              class={`es-q es-q--${q.id}${list.length ? '' : ' is-empty'}`}
               aria-haspopup="dialog"
               onClick={() => {
                 setOpen(q.id);
@@ -130,7 +130,7 @@ export function Diagnosis({ panel }: { readonly panel: PanelObject | null }) {
               <span class="es-q-from">{q.from}</span>
               <span class="es-q-name">
                 <b aria-hidden="true">{q.good ? '▲' : '▼'}</b> {q.name}
-                <em>{list.length}</em>
+                {list.length > 0 && <em>{list.length}</em>}
               </span>
               {list.slice(0, PREVIEW).map((i) => (
                 <span key={i.id} class="es-q-item">
@@ -138,7 +138,7 @@ export function Diagnosis({ panel }: { readonly panel: PanelObject | null }) {
                 </span>
               ))}
               {list.length > PREVIEW && <span class="es-q-more">y {list.length - PREVIEW} más</span>}
-              {!list.length && <span class="es-q-more">Sin dato</span>}
+              {!list.length && <span class="es-q-more">+ Añadir</span>}
             </button>
           );
         })}

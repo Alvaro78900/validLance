@@ -177,7 +177,7 @@
 }
 
 .pr-stat.is-good {
-  border-color: rgb(127 209 166 / 60%);
+  border-color: rgb(251 247 247 / 60%);
 }
 
 .pr-stat.is-bad {
@@ -336,7 +336,7 @@
 }
 
 .pr-note--good {
-  border-color: rgb(127 209 166 / 55%);
+  border-color: rgb(251 247 247 / 55%);
 }
 
 .pr-note--good b {
@@ -344,7 +344,7 @@
 }
 
 .pr-note--warn {
-  border-color: rgb(240 194 106 / 55%);
+  border-color: rgb(255 138 156 / 55%);
 }
 
 .pr-note--warn b {

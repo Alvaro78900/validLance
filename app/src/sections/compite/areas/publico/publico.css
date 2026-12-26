@@ -18,11 +18,11 @@
 }
 
 .pu-seg--gap {
-  background: linear-gradient(160deg, rgb(169 107 224 / 24%), var(--surface) 70%);
+  background: linear-gradient(160deg, rgb(196 30 58 / 24%), var(--surface) 70%);
 }
 
 .pu-seg.is-mine {
-  border-color: var(--purple);
+  border-color: var(--red);
 }
 
 .pu-seg-h {
@@ -40,8 +40,8 @@
 
 .pu-mine {
   flex: none;
-  border-color: var(--purple);
-  color: var(--purple-ink);
+  border-color: var(--red);
+  color: var(--red-ink);
 }
 
 .pu-meter {
@@ -56,7 +56,7 @@
   display: block;
   height: 100%;
   border-radius: 5px;
-  background: var(--purple);
+  background: var(--red);
 }
 
 .pu-seg--unknown .pu-meter {
@@ -70,7 +70,7 @@
 }
 
 .pu-seg--gap .pu-level {
-  color: var(--purple-ink);
+  color: var(--red-ink);
   font-weight: 700;
 }
 
@@ -94,8 +94,8 @@
 }
 
 .pu-chip--y {
-  border-color: var(--purple);
-  background: #3a1160;
+  border-color: var(--red);
+  background: var(--maroon);
   color: var(--white);
 }
 
@@ -116,8 +116,8 @@
 }
 
 .pu-seg-a .btn[aria-pressed='true'] {
-  border-color: var(--purple);
-  background: #3a1160;
+  border-color: var(--red);
+  background: var(--maroon);
 }
 
 .pu-ideas {
@@ -135,15 +135,15 @@
 .pu-job {
   margin: 0;
   padding: 12px;
-  border-left: 3px solid var(--purple);
+  border-left: 3px solid var(--red);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  background: rgb(169 107 224 / 10%);
+  background: rgb(196 30 58 / 10%);
   font-size: 1.0625rem;
   line-height: 1.45;
 }
 
 .pu-job b {
-  color: var(--purple-ink);
+  color: var(--red-ink);
 }
 
 .pu-dots {
@@ -164,8 +164,8 @@
 }
 
 .pu-dots i.is-y {
-  border: 2px solid var(--purple);
-  background: #3a1160;
+  border: 2px solid var(--red);
+  background: var(--maroon);
 }
 
 .pu-dots i.is-n {

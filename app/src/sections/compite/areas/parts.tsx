@@ -1,39 +1,35 @@
-/** Piezas comunes de los apartados: el estado (con forma y texto) y «Qué hacer con esto». */
+/** Pieza común de los apartados: lo que toca ahora. */
 import type { ComponentChildren } from 'preact';
-import type { SectionState } from '../../../domain/compite/competitors';
+import { useEffect } from 'preact/hooks';
+import { takeStart } from './nav';
 
-const STATE: Readonly<Record<SectionState, { readonly mark: string; readonly label: string }>> = {
-  pending: { mark: '○', label: 'Pendiente' },
-  doing: { mark: '◐', label: 'En curso' },
-  done: { mark: '●', label: 'Listo' },
-};
-
-export function StateBadge({ state }: { readonly state: SectionState }) {
-  return (
-    <span class={`cs-state cs-state--${state}`}>
-      <span aria-hidden="true">{STATE[state].mark}</span> {STATE[state].label}
-    </span>
-  );
-}
-
-/** Una sola acción, al final de cada apartado. Astro la puede pulsar por ti («Llévame ahí»). */
+/** Una sola acción, arriba de cada apartado. Astro la puede pulsar por ti («Llévame ahí»). */
 export const TODO_ID = 'cs-todo-btn';
+/** El botón de seguir, al final: lo usa Astro cuando ya no queda nada que hacer en el apartado. */
+export const NEXT_ID = 'cs-next-btn';
 
 export function Todo({
   label,
   onClick,
   href,
+  away = false,
   children,
 }: {
   readonly label: string;
   readonly onClick: () => void;
   /** Si lleva fuera (a unas reseñas), es un enlace. */
   readonly href?: string;
+  /** Lleva a otro apartado: al llegar no se hace solo. */
+  readonly away?: boolean;
   readonly children?: ComponentChildren;
 }) {
+  // Si vienes de «Ahora», se hace al llegar: sin tener que tocar otra vez lo mismo.
+  useEffect(() => {
+    if (takeStart() && !href && !away) onClick();
+  }, []);
   return (
     <section class="cs-todo" aria-labelledby="cs-todo-t">
-      <h3 id="cs-todo-t">Qué hacer con esto</h3>
+      <h3 id="cs-todo-t">Ahora</h3>
       {href ? (
         <a
           id={TODO_ID}

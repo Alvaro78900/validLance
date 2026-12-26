@@ -83,8 +83,8 @@ export function Suggestions({
   const shown = groups.filter((g) => g.title && g.items.length);
   if (!shown.length) return null;
   return (
-    <details class="cs-sugg">
-      <summary>Ideas para no teclear</summary>
+    <details class="cs-more">
+      <summary>Ideas para añadir con un toque</summary>
       {shown.map((g) => (
         <div key={g.title} class="cs-sugg-g">
           <h4>{g.title}</h4>

@@ -82,14 +82,12 @@ export function Compare({ panel }: { readonly panel: PanelObject | null }) {
   return (
     <section class="es-block" aria-labelledby="es-vs-t">
       <Head
-        n={2}
+        n={3}
         id="es-vs-t"
         title="Comparativa"
         help="Tú y cada rival, dato por dato; ★ marca quién queda mejor. Toca un rival para ver qué decir cuando te comparen con él."
       />
-      {!rivals.length ? (
-        <p class="muted">Sin dato: apunta rivales en Competidores.</p>
-      ) : (
+      {rivals.length > 0 && (
         <>
           <div class="es-table-wrap" role="region" aria-label="Tabla comparativa">
             <table class="es-table">

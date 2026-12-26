@@ -1,5 +1,7 @@
 /** Tu cliente: a quién eliges, para qué te «contrataría» y lo que te dicen al preguntarle. */
+import { useState } from 'preact/hooks';
 import type { PanelObject } from '../../../../classic/panel';
+import { whyOf } from '../../../../domain/compite/decide';
 import { audienceOf } from '../../../../domain/compite/decisions';
 import {
   INTERVIEW_QUESTIONS,
@@ -81,23 +83,33 @@ function Talk({ talk }: { readonly talk: string }) {
 
 export function IdealClient({ panel }: { readonly panel: PanelObject | null }) {
   const { ideal, talk } = publicoData(panel);
+  const audience = audienceOf(panel);
+  const [chosen] = useState(whyOf(panel, 'audience') !== '');
+  const told = Boolean(ideal.when || ideal.want || ideal.goal);
+  const [started] = useState(told || Boolean(ideal.brake || ideal.where));
   return (
     <>
-      <section class="cs-block" aria-labelledby="pu-me-t">
+      <section class="cs-block" id="pu-me" aria-labelledby="pu-me-t">
         <h3 id="pu-me-t">Tu público</h3>
-        <Field label="A quién le vendes" value={audienceOf(panel)} onSave={(v) => void saveAudience(v)} />
-        <Why panel={panel} decision="audience" />
+        <Field label="A quién le vendes" value={audience} onSave={(v) => void saveAudience(v)} />
+        {audience && (
+          <details class="cs-more" open={chosen}>
+            <summary>¿Por qué ellos?</summary>
+            <div>
+              <Why panel={panel} decision="audience" />
+            </div>
+          </details>
+        )}
       </section>
-      <section class="cs-block pu-card" aria-labelledby="pu-ideal-t">
-        <h3 id="pu-ideal-t">Tu cliente ideal</h3>
-        <MethodHelp>
-          «Cuando…, quiero…, para…» explica para qué te contrataría alguien (se llama «trabajo por hacer»). Te
-          sirve para tu web y tus anuncios.
-        </MethodHelp>
-        <blockquote class="pu-job">
-          Cuando <b>{ideal.when || '…'}</b>, quiero <b>{ideal.want || '…'}</b> para <b>{ideal.goal || '…'}</b>
-          .
-        </blockquote>
+      <Talk talk={talk} />
+      <details class="cs-more" open={started}>
+        <summary>Tu cliente ideal: qué le pasa y qué busca</summary>
+        {told && (
+          <blockquote class="pu-job">
+            Cuando <b>{ideal.when || '…'}</b>, quiero <b>{ideal.want || '…'}</b> para{' '}
+            <b>{ideal.goal || '…'}</b>.
+          </blockquote>
+        )}
         {FIELDS.map((f) => (
           <Field
             key={f.key}
@@ -107,9 +119,11 @@ export function IdealClient({ panel }: { readonly panel: PanelObject | null }) {
             onSave={(v) => void saveIdeal({ [f.key]: v })}
           />
         ))}
-        <p class="fine">Lo escribes tú. Compruébalo hablando con personas así.</p>
-      </section>
-      <Talk talk={talk} />
+        <p class="fine">
+          «Cuando…, quiero…, para…» explica para qué te contrataría alguien: úsalo en tu web y tus anuncios.
+          Compruébalo hablando con personas así.
+        </p>
+      </details>
     </>
   );
 }

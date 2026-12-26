@@ -53,7 +53,7 @@ export function Position({ panel }: { readonly panel: PanelObject | null }) {
   return (
     <section class="es-block" aria-labelledby="es-map-t">
       <Head
-        n={3}
+        n={4}
         id="es-map-t"
         title="Posición"
         help="Un mapa con 2 cosas que le importan a tu cliente. Si hay una zona sin rivales, puede ser tu hueco: compruébalo preguntando."

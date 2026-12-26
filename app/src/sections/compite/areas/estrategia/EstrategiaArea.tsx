@@ -1,11 +1,12 @@
 /**
- * Apartado Estrategia como un informe de una página: diagnóstico, comparativa, posición y plan. Cada
- * parte tiene su propio formato; el detalle se abre en una hoja. Debajo, la siguiente acción.
+ * Apartado Estrategia: arriba, lo que toca ahora y tu plan de 3 acciones con propuestas listas para
+ * añadir. Después, de dónde salen: diagnóstico y comparativa. El mapa, a un toque.
  */
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { PanelObject } from '../../../../classic/panel';
-import { strategyAction } from '../../../../domain/compite/estrategia';
+import { mapBoard, strategyAction } from '../../../../domain/compite/estrategia';
+import { myRivals } from '../../../../domain/compite/myRivals';
 import { goTo } from '../nav';
 import { Todo } from '../parts';
 import { reveal } from '../shared';
@@ -28,21 +29,27 @@ export function EstrategiaArea({
   const action = strategyAction(panel);
   // Solo al llegar: después se abre y se cierra con el dedo.
   const [startOpen] = useState(openBefore);
+  const [startMap] = useState(() => Object.keys(mapBoard(panel).points).length > 0);
+  const hasRivals = myRivals(panel).length > 0;
   return (
     <>
-      <Diagnosis panel={panel} />
-      <Compare panel={panel} />
-      <Position panel={panel} />
-      <Plan panel={panel} />
       <Todo
         label={action.label}
+        away={action.go !== undefined}
         onClick={() => {
           if (action.go) goTo(action.go);
           else if (action.focus) reveal(action.focus);
         }}
       />
-      <details class="cs-what es-before" open={startOpen}>
-        <summary>De la versión anterior</summary>
+      <Plan panel={panel} />
+      <Diagnosis panel={panel} />
+      {hasRivals && <Compare panel={panel} />}
+      <details class="cs-more" open={startMap}>
+        <summary>Tu mapa: dónde estás tú y dónde ellos</summary>
+        <Position panel={panel} />
+      </details>
+      <details class="cs-more es-before" open={startOpen}>
+        <summary>Más herramientas</summary>
         <div class="es-before-b">{before}</div>
       </details>
     </>

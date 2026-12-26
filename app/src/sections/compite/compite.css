@@ -24,13 +24,13 @@
 }
 
 .cp-tag--ok {
-  border-color: rgb(127 209 166 / 35%);
+  border-color: rgb(251 247 247 / 35%);
   color: var(--cp-ok);
 }
 
 .cp-tag--warn,
 .cp-tag--gold {
-  border-color: rgb(240 194 106 / 35%);
+  border-color: rgb(255 138 156 / 35%);
   color: var(--cp-warn);
 }
 
@@ -285,18 +285,6 @@
   font-weight: 700;
 }
 
-.cp-stale {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid rgb(240 194 106 / 30%);
-  border-radius: var(--radius-sm);
-  background: rgb(240 194 106 / 8%);
-}
-
 /* Análisis en marcha */
 .cp-steps {
   display: grid;
@@ -529,7 +517,7 @@
 }
 
 .cp-bd--p {
-  background: rgb(127 209 166 / 14%);
+  background: rgb(251 247 247 / 14%);
   color: var(--cp-ok);
 }
 
@@ -539,7 +527,7 @@
 }
 
 .cp-bd--e {
-  background: rgb(240 194 106 / 14%);
+  background: rgb(255 138 156 / 14%);
   color: var(--cp-warn);
 }
 
@@ -739,12 +727,12 @@
 
 .cp-lv-z--baja {
   flex: 45;
-  background: rgb(127 209 166 / 45%);
+  background: rgb(251 247 247 / 45%);
 }
 
 .cp-lv-z--media {
   flex: 21;
-  background: rgb(240 194 106 / 50%);
+  background: rgb(255 138 156 / 50%);
 }
 
 .cp-lv-z--alta {

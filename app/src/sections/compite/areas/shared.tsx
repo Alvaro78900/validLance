@@ -10,9 +10,13 @@ const calm = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)'
 export function reveal(elementId: string): void {
   const block = document.getElementById(elementId);
   if (!block) return;
+  // Si está plegado (él o donde vive), se despliega antes.
+  for (let el: Element | null = block; el; el = el.parentElement)
+    if (el instanceof HTMLDetailsElement) el.open = true;
   block.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
   const control = 'button, input, textarea, select, summary';
-  const first = block.matches(control) ? block : block.querySelector<HTMLElement>(control);
+  const inside = [...block.querySelectorAll<HTMLElement>(control)];
+  const first = block.matches(control) ? block : (inside.find((el) => el.tagName !== 'SUMMARY') ?? inside[0]);
   first?.focus({ preventScroll: true });
 }
 
@@ -57,11 +61,11 @@ export function NeedsAnalysis() {
   );
 }
 
-/** «¿Qué es esto?» de un método, en dos frases. */
+/** «¿Qué es esto?» de un método, en dos frases: un «?» pequeño junto al título. */
 export function MethodHelp({ children }: { readonly children: ComponentChildren }) {
   return (
     <details class="cs-what cs-help">
-      <summary>¿Qué es esto?</summary>
+      <summary aria-label="¿Qué es esto?">?</summary>
       <p>{children}</p>
     </details>
   );

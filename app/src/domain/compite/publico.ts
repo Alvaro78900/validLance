@@ -203,7 +203,10 @@ function conclude(audience: string, checked: readonly SegmentView[], rivals: rea
   const top = themeCounts(rivals)[0];
   if (top) {
     const complaining = rivals.filter(hasComplaint).length;
-    return `${who}; la queja que más se repite de tus rivales es «${top.label}» (${String(top.count)} de ${String(complaining)}).`;
+    // Una queja suelta no «se repite».
+    const what =
+      top.count > 1 ? 'la queja que más se repite de tus rivales es' : 'una queja de tus rivales es';
+    return `${who}; ${what} «${top.label}» (${String(top.count)} de ${String(complaining)}).`;
   }
   const gap = checked.find((v) => v.level === 'gap');
   if (gap) return `${who}; ningún rival que hayas mirado va a por «${gap.segment.name}»: posible hueco.`;
@@ -248,14 +251,13 @@ export interface Step<T extends string> {
 export function publicoAction(panel: PanelObject | null): Step<PublicoTab> {
   const rivals = myRivals(panel);
   if (!rivals.length) return { label: 'Apunta a tus competidores', go: 'competidores' };
+  if (!audienceOf(panel)) return { label: 'Escribe a quién le vendes', tab: 'client', focus: 'pu-me' };
   const views = segmentViews(panel);
   if (views.length < 2) return { label: 'Añade 2 grupos de clientes', tab: 'who', focus: 'pu-new' };
   const checked = views.filter((v) => v.level !== 'unknown').length;
   const complaining = rivals.filter(hasComplaint).length;
   if (checked < 2 && complaining < 2)
     return { label: 'Marca quién va a por cada grupo', tab: 'who', focus: 'pu-segments' };
-  if (!audienceOf(panel))
-    return { label: 'Elige a quién le vendes primero', tab: 'who', focus: 'pu-segments' };
   if (!complaining) return { label: 'Apunta de qué se quejan sus clientes', tab: 'bad', focus: 'pu-bad' };
   const left = TALK_GOAL - publicoData(panel).talk.length;
   if (left > 0) {

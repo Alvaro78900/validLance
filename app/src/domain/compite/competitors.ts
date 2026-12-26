@@ -156,8 +156,8 @@ export function competitorsAction(rivals: readonly MyRival[]): RivalAction {
       rivalId: mute.id,
       name: mute.name,
     };
-  const bare = rivals.find((r) => (r.price === null && !isFree(r)) || !r.size);
-  if (bare) return { kind: 'open', label: `Pon el precio y el tamaño de ${bare.name}`, rivalId: bare.id };
+  const bare = rivals.find((r) => r.price === null && !isFree(r));
+  if (bare) return { kind: 'open', label: `Apunta cuánto cobra ${bare.name}`, rivalId: bare.id };
   return { kind: 'next', label: 'Sigue con el apartado Público' };
 }
 

@@ -2,7 +2,7 @@
  * Apartado 1 · Competidores: quiénes son (por tipo), en qué grupo juegan (precio y tamaño) y su ficha.
  * Lo que apuntas aquí lo usan todos los demás apartados: no se pide dos veces.
  */
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PanelObject } from '../../../classic/panel';
 import type { RanBrief } from '../../../domain/compite/brief';
 import {
@@ -36,7 +36,7 @@ import { Icon } from '../../../ui/Icon';
 import { ExternalLink } from '../common';
 import { Field } from '../Field';
 import { Choices } from './Choices';
-import { goTo } from './nav';
+import { takeRival } from './nav';
 import { Origin } from './origin';
 import { Todo } from './parts';
 import { Suggestions } from './Suggestions';
@@ -159,6 +159,7 @@ function Sheet({
   const r = rival;
   const change = (patch: MyRivalChange) => void changeMyRival(r.id, patch);
   const link = webLink(r.web);
+  const [more, setMore] = useState(false);
   return (
     <details
       id={`cs-r-${r.id}`}
@@ -191,6 +192,14 @@ function Sheet({
             </span>
           </p>
         )}
+        <p class="cs-look">
+          <span>Míralo aquí:</span>
+          {lookupLinks(r.name).map((l) => (
+            <ExternalLink key={l.label} href={l.url}>
+              {l.label}
+            </ExternalLink>
+          ))}
+        </p>
         <Choices
           legend="Tipo"
           options={RIVAL_TYPES}
@@ -203,36 +212,6 @@ function Sheet({
           {RIVAL_TYPES.find((t) => t.id === r.type)?.help ??
             'Directo: vende lo mismo que tú al mismo cliente.'}
         </p>
-        <Choices
-          legend="Tamaño aproximado"
-          options={SIZES}
-          value={r.size ?? ''}
-          onPick={(size) => {
-            change({ size });
-          }}
-        />
-        <p class="ex-help">
-          {SIZES.find((s) => s.id === r.size)?.help ??
-            'Míralo en su página «equipo» o por cuántas reseñas tiene.'}
-        </p>
-        <Field
-          label="Qué ofrece"
-          multiline
-          value={r.offer ?? ''}
-          onSave={(offer) => {
-            change({ offer });
-          }}
-        />
-        <Origin src={r.src?.offer} value={r.offer ?? ''} hint="Míralo en su web." />
-        <Field
-          label="Web o red social"
-          value={r.web}
-          onSave={(web) => {
-            change({ web });
-          }}
-        />
-        <Origin src={r.src?.web} value={r.web} hint="Búscala en Google (enlaces abajo)." />
-        {link && <ExternalLink href={link}>Abrir su web</ExternalLink>}
         <Field
           label="Lo que cobra (€, por lo mismo que vendes tú)"
           decimal
@@ -244,20 +223,6 @@ function Sheet({
         <Origin
           value={r.price === null && !isFree(r) ? '' : priceWord(r)}
           hint="Míralo en su web o pide presupuesto. Si es gratis, pon 0."
-        />
-        {r.priceNote && (
-          <>
-            <p class="cs-note">Publica: {r.priceNote}</p>
-            <Origin src={r.src?.priceNote} value={r.priceNote} />
-          </>
-        )}
-        <Choices
-          legend="Cómo cobra"
-          options={BILLING}
-          value={r.billing}
-          onPick={(billing) => {
-            change({ billing });
-          }}
         />
         <Field
           label="Qué hace bien"
@@ -275,14 +240,59 @@ function Sheet({
             change({ bad });
           }}
         />
-        <p class="cs-look">
-          <span>Míralo aquí:</span>
-          {lookupLinks(r.name).map((l) => (
-            <ExternalLink key={l.label} href={l.url}>
-              {l.label}
-            </ExternalLink>
-          ))}
-        </p>
+        <details
+          class="cs-more"
+          open={more}
+          onToggle={(e) => {
+            setMore(e.currentTarget.open);
+          }}
+        >
+          <summary>Más datos (opcional)</summary>
+          <Choices
+            legend="Tamaño aproximado"
+            options={SIZES}
+            value={r.size ?? ''}
+            onPick={(size) => {
+              change({ size });
+            }}
+          />
+          <p class="ex-help">
+            {SIZES.find((s) => s.id === r.size)?.help ??
+              'Míralo en su página «equipo» o por cuántas reseñas tiene.'}
+          </p>
+          <Field
+            label="Qué ofrece"
+            multiline
+            value={r.offer ?? ''}
+            onSave={(offer) => {
+              change({ offer });
+            }}
+          />
+          <Origin src={r.src?.offer} value={r.offer ?? ''} hint="Míralo en su web." />
+          <Field
+            label="Web o red social"
+            value={r.web}
+            onSave={(web) => {
+              change({ web });
+            }}
+          />
+          <Origin src={r.src?.web} value={r.web} hint="Búscala en Google (enlaces abajo)." />
+          {link && <ExternalLink href={link}>Abrir su web</ExternalLink>}
+          {r.priceNote && (
+            <>
+              <p class="cs-note">Publica: {r.priceNote}</p>
+              <Origin src={r.src?.priceNote} value={r.priceNote} />
+            </>
+          )}
+          <Choices
+            legend="Cómo cobra"
+            options={BILLING}
+            value={r.billing}
+            onPick={(billing) => {
+              change({ billing });
+            }}
+          />
+        </details>
         <button
           type="button"
           class="btn btn--small btn--danger"
@@ -343,6 +353,12 @@ export function Competitors({
     });
   };
 
+  // Desde «Tú y ellos» se llega con una ficha elegida.
+  useEffect(() => {
+    const id = takeRival();
+    if (id) show(id);
+  }, []);
+
   const action: RivalAction = competitorsAction(rivals);
   const runAction = () => {
     if (action.kind === 'add') {
@@ -350,7 +366,6 @@ export function Competitors({
       input.current?.focus({ preventScroll: true });
     } else if (action.kind === 'open') show(action.rivalId);
     else if (action.kind === 'reviews') toggle(action.rivalId, true);
-    else goTo('publico');
   };
   const reviews =
     action.kind === 'reviews'
@@ -359,11 +374,8 @@ export function Competitors({
 
   return (
     <>
-      {rivals.length > 0 && (
-        <>
-          <Counts rivals={rivals} />
-          <Groups panel={panel} rivals={rivals} />
-        </>
+      {action.kind !== 'next' && (
+        <Todo label={action.label} onClick={runAction} {...(reviews ? { href: reviews } : {})} />
       )}
 
       <section class="cs-block" aria-labelledby="cs-sheets-t">
@@ -417,7 +429,13 @@ export function Competitors({
         {!full && <Suggestions panel={panel} ran={ran} niche={niche} rivals={rivals} onAdd={add} />}
       </section>
 
-      <Todo label={action.label} onClick={runAction} {...(reviews ? { href: reviews } : {})} />
+      {rivals.length > 1 && (
+        <details class="cs-more">
+          <summary>Verlos por tipo, precio y tamaño</summary>
+          <Counts rivals={rivals} />
+          <Groups panel={panel} rivals={rivals} />
+        </details>
+      )}
     </>
   );
 }

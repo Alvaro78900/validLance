@@ -291,8 +291,13 @@
 .sp-sub {
   position: relative;
   color: var(--muted);
+  display: -webkit-box;
+  overflow: hidden;
   font-size: 0.75rem;
   line-height: 1.25;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 /* Sin WebGL (o mientras carga), los cuerpos se ven con CSS. */
@@ -306,7 +311,7 @@
 }
 
 .sp:not(.is-drawn) .sp-star--price .sp-disc {
-  background: radial-gradient(circle at 40% 35%, #ffb08a, #b81018 45%, #3d0307);
+  background: radial-gradient(circle at 40% 35%, #ff8a9c, #b81018 45%, #3d0307);
   box-shadow: 0 0 28px #b81018;
 }
 
@@ -331,7 +336,10 @@
 }
 
 .is-done .sp-status {
-  color: var(--muted);
+  color: var(--white);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 .sp-note {
@@ -366,13 +374,13 @@
 }
 
 .sp-sheet--audience {
-  border-color: var(--purple);
+  border-color: var(--red);
   background: linear-gradient(rgb(116 32 184 / 22%), rgb(20 11 13 / 94%) 140px);
 }
 
 .sp-sheet--audience h3,
 .sp-sheet--audience h4 {
-  color: var(--purple-ink);
+  color: var(--red-ink);
 }
 
 .sp-sheet--price {
@@ -413,9 +421,14 @@
   gap: 8px;
 }
 
-.sp-count {
+.sp-again {
   flex-basis: 100%;
-  text-align: center;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 @keyframes sp-spin {
@@ -889,11 +902,11 @@
 }
 
 .ex-light--g {
-  --light: #3ecf6e;
+  --light: #fbf7f7;
 }
 
 .ex-light--y {
-  --light: #f2c14e;
+  --light: #c4b6ba;
 }
 
 .ex-light--r {
@@ -907,11 +920,11 @@
 }
 
 .ex-card--win {
-  border-color: #3ecf6e;
+  border-color: #fbf7f7;
 }
 
 .ex-win {
-  color: #3ecf6e;
+  color: #fbf7f7;
   font-size: 0.8125rem;
   font-weight: 700;
 }

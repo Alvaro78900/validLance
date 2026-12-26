@@ -4,7 +4,7 @@ import type { PanelObject } from '../../../classic/panel';
 import { astro, suggestedQuestions, type AstroAnswer } from '../../../domain/astro/brain';
 import type { SectionId } from '../../../domain/compite/sectionIds';
 import { reportError } from '../../../state/errors';
-import { TODO_ID } from './parts';
+import { NEXT_ID, TODO_ID } from './parts';
 
 export function AstroBox({
   section,
@@ -29,7 +29,7 @@ export function AstroBox({
       });
   };
   return (
-    <details class="cs-astro">
+    <details class="cs-more">
       <summary>Preguntar a Astro</summary>
       <div class="cs-astro-b">
         <p class="fine">Hoy Astro responde con reglas fijas; todavía no es una IA.</p>
@@ -81,7 +81,7 @@ export function AstroBox({
             type="button"
             class="btn btn--small"
             onClick={() => {
-              const button = document.getElementById(TODO_ID);
+              const button = document.getElementById(TODO_ID) ?? document.getElementById(NEXT_ID);
               button?.scrollIntoView({ block: 'center' });
               button?.focus();
               button?.click();

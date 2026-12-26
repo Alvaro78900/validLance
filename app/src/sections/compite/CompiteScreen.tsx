@@ -8,6 +8,7 @@ import type { PanelObject } from '../../classic/panel';
 import { effectivePanel, recordAt, textAt } from '../../classic/state';
 import { MODELS } from '../../data/classic.generated';
 import { analyze } from '../../domain/compite/analyze';
+import { headline } from '../../domain/compite/answers';
 import {
   appendStem,
   briefText,
@@ -39,7 +40,7 @@ import { reportError } from '../../state/errors';
 import { showToast } from '../../state/toasts';
 import { Icon } from '../../ui/Icon';
 import { ModelSheet } from '../proyecto/ModelSheet';
-import { AreaCards } from './areas/AreaCards';
+import { Home, Now } from './areas/Home';
 import { openTool, takeAdjust } from './areas/nav';
 import { BriefEdit, BriefRecap } from './BriefCard';
 import { SimulationNote } from './common';
@@ -143,6 +144,8 @@ export function CompiteScreen() {
   const [draft, setDraft] = useState(stored);
   const [fields, setFields] = useState(() => fieldsOf(full));
   const [editing, setEditing] = useState(false);
+  /** Sin análisis todavía, tu idea va primero; después, al final. No salta mientras escribes. */
+  const [ideaFirst] = useState(ran === null);
   const [focusText, setFocusText] = useState(0);
   const [applying, setApplying] = useState(false);
   /** Has escrito o ajustado algo en esta visita (solo entonces se actualiza solo). */
@@ -273,90 +276,96 @@ export function CompiteScreen() {
   const modelLabel = MODELS[model.key] ? modelBarLabel(model) : engine;
   const projectReading = readProjectIdea(panel);
 
+  const idea = editMode ? (
+    <BriefEdit
+      draft={draft}
+      reading={reading}
+      placeholder={MODELS[model.key]?.hero ?? 'Qué ofreces, a quién, cuánto cobrarías y con cuánto empiezas'}
+      hasRan={ran !== null}
+      applying={applying || needsUpdate}
+      error={error}
+      focus={focusText}
+      adjust={{
+        values: {
+          sector: textAt(recordAt(full, 'idea'), 'sector') || 'auto',
+          model: textAt(recordAt(recordAt(compite, 'brief'), 'adj'), 'model') || 'auto',
+          st: textAt(recordAt(recordAt(compite, 'brief'), 'adj'), 'st') || 'auto',
+          scope: textAt(recordAt(compite, 'brief'), 'scope') || 'auto',
+          budget: fields.budget,
+          name: fields.name,
+        },
+        engine,
+        engineLabel: modelLabel,
+        open: adjOpen,
+        onToggle: setAdjOpen,
+        onChange: changeAdjust,
+        onReset: () => void resetAdjust(),
+        onChangeModel: () => {
+          setModelOpen(true);
+        },
+      }}
+      onDraft={(text) => {
+        setDraft(text);
+        // Mientras escribes, la caja sigue abierta aunque el análisis se actualice solo.
+        setEditing(true);
+        setTouched(true);
+        if (error && text.trim().length >= 12) setError('');
+        textSave.schedule(text);
+      }}
+      onAdd={addStem}
+      onRun={() => void applyNow(false)}
+      onDone={() => {
+        void applyNow(true);
+        setEditing(false);
+      }}
+      onDiscard={() => {
+        // Lo escrito sin guardar se olvida; los datos vuelven a los del último análisis.
+        textSave.cancel();
+        fieldSave.cancel();
+        void discardEdit().then(() => {
+          const restored = classic.value.panel;
+          const text = briefText(restored);
+          lastStored.current = text;
+          setDraft(text);
+          setFields(fieldsOf(effectivePanel(restored)));
+          setError('');
+          setEditing(false);
+        });
+      }}
+    />
+  ) : (
+    <BriefRecap
+      ran={ran}
+      onEdit={() => {
+        setEditing(true);
+        setFocusText((n) => n + 1);
+      }}
+    />
+  );
+
   return (
     <div class="section-inner cp cs">
       <header class="section-head">
-        <p class="eyebrow">Compite</p>
         <h2 class="section-title">Tu competencia</h2>
-        <p class="muted">9 apartados. Empieza por los 4 esenciales. Tú decides.</p>
+        {ran && <p class="ca-lead">{headline(panel)}</p>}
       </header>
 
-      {editMode ? (
-        <BriefEdit
-          draft={draft}
-          reading={reading}
-          placeholder={
-            MODELS[model.key]?.hero ?? 'Qué ofreces, a quién, cuánto cobrarías y con cuánto empiezas'
-          }
-          hasRan={ran !== null}
-          applying={applying || needsUpdate}
-          error={error}
-          focus={focusText}
-          adjust={{
-            values: {
-              sector: textAt(recordAt(full, 'idea'), 'sector') || 'auto',
-              model: textAt(recordAt(recordAt(compite, 'brief'), 'adj'), 'model') || 'auto',
-              st: textAt(recordAt(recordAt(compite, 'brief'), 'adj'), 'st') || 'auto',
-              scope: textAt(recordAt(compite, 'brief'), 'scope') || 'auto',
-              budget: fields.budget,
-              name: fields.name,
-            },
-            engine,
-            engineLabel: modelLabel,
-            open: adjOpen,
-            onToggle: setAdjOpen,
-            onChange: changeAdjust,
-            onReset: () => void resetAdjust(),
-            onChangeModel: () => {
-              setModelOpen(true);
-            },
-          }}
-          onDraft={(text) => {
-            setDraft(text);
-            // Mientras escribes, la caja sigue abierta aunque el análisis se actualice solo.
-            setEditing(true);
-            setTouched(true);
-            if (error && text.trim().length >= 12) setError('');
-            textSave.schedule(text);
-          }}
-          onAdd={addStem}
-          onRun={() => void applyNow(false)}
-          onDone={() => {
-            void applyNow(true);
-            setEditing(false);
-          }}
-          onDiscard={() => {
-            // Lo escrito sin guardar se olvida; los datos vuelven a los del último análisis.
-            textSave.cancel();
-            fieldSave.cancel();
-            void discardEdit().then(() => {
-              const restored = classic.value.panel;
-              const text = briefText(restored);
-              lastStored.current = text;
-              setDraft(text);
-              setFields(fieldsOf(effectivePanel(restored)));
-              setError('');
-              setEditing(false);
-            });
-          }}
-        />
-      ) : (
-        <BriefRecap
-          ran={ran}
-          stale={stale}
-          onUpdate={() => void applyNow(false)}
-          onEdit={() => {
-            setEditing(true);
-            setFocusText((n) => n + 1);
-          }}
-        />
+      {ideaFirst && idea}
+      {stale && !editing && (
+        <p class="ca-stale" role="status">
+          <span>Has cambiado tu idea desde este análisis.</span>
+          <button type="button" class="btn btn--small" onClick={() => void applyNow(false)}>
+            Poner al día
+          </button>
+        </p>
       )}
-
-      <AreaCards panel={panel} />
+      <Now panel={panel} />
+      <Home panel={panel} />
+      {!ideaFirst && idea}
 
       {flow && ran ? (
         <>
-          <details class="cs-summary">
+          <details class="cs-more">
             <summary>Resumen rápido de tu mercado</summary>
             <Overview data={overview(panel, ran, flow, niche)} onOpen={openTool} />
           </details>
@@ -393,7 +402,7 @@ export function CompiteScreen() {
               <Icon name="download" size={16} /> Descargar
             </button>
           </div>
-          <details class="cs-summary">
+          <details class="cs-more">
             <summary>Fuentes</summary>
             <Sources flow={flow} />
           </details>

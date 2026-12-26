@@ -25,7 +25,7 @@ async function analyzed(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Analizar mi competencia' }).click();
   await page.getByRole('textbox', { name: '¿Qué vas a vender y a quién?' }).fill(FULL_IDEA);
   await page.getByRole('button', { name: 'Seguir' }).click();
-  await expect(page.getByText('Toca una estrella para ver más')).toBeVisible();
+  await expect(page.getByText('Aún no has apuntado contra quién compites.')).toBeVisible();
 }
 
 const addRival = async (page: Page, name: string) => {
@@ -61,9 +61,8 @@ test('Compite: tocas la espiral, contestas lo que falta y salen Público y Preci
   // Mientras analiza, las balizas; después, las dos estrellas.
   await expect(page.getByText('Analizando tu competencia…')).toBeVisible();
   await expect(page.locator('.sp-beacon')).toHaveCount(5);
-  await expect(page.getByText('Toca una estrella para ver más')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('Aún no has apuntado contra quién compites.')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('.sp-beacon')).toHaveCount(0);
-  await expect(page.getByText('0 de 9 apartados listos')).toBeVisible();
   const panel = await panelOf(page);
   expect(panel['compite']['ran']).toBeTruthy();
   expect(panel['compite']['summary']).toBeTruthy();
@@ -72,7 +71,9 @@ test('Compite: tocas la espiral, contestas lo que falta y salen Público y Preci
 
   // La estrella morada lleva al apartado Público.
   await page.getByRole('link', { name: /^Público/ }).click();
-  await expect(page.getByRole('heading', { name: '¿A quién venden y qué queda sin atender?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿A quién le vendes?' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'A quién le vendes' })).toHaveValue('Padres de ESO');
+  await page.getByRole('tab', { name: 'Quién atiende' }).click();
   await expect(page.getByRole('heading', { name: 'Quién va a por cada grupo' })).toBeVisible();
   await page.getByRole('tab', { name: 'Del sector' }).click();
   const audience = page.getByRole('region', { name: 'Público', exact: true });
@@ -83,7 +84,7 @@ test('Compite: tocas la espiral, contestas lo que falta y salen Público y Preci
   // La roja, al apartado Precio. El precio se decide allí, con tus costes y con su porqué.
   await page.getByRole('button', { name: 'Volver' }).click();
   await page.getByRole('link', { name: /^Precio/ }).click();
-  await expect(page.getByRole('heading', { name: '¿Cuánto cobran y dónde te colocas?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Cuánto cobras?' })).toBeVisible();
   await page.getByRole('tab', { name: 'Del mercado' }).click();
   const market = page.getByRole('region', { name: 'Precio', exact: true });
   await expect(market.getByRole('heading', { name: 'Dónde colocar el tuyo' })).toBeVisible();
@@ -91,6 +92,7 @@ test('Compite: tocas la espiral, contestas lo que falta y salen Público y Preci
   await page.getByRole('tab', { name: 'Tu precio' }).click();
   const mine = page.getByRole('region', { name: 'Tu precio frente a ellos' });
   await expect(mine.getByRole('status')).toHaveText('Tu precio: sin decidir.');
+  await page.getByText('¿Ganas dinero con ese precio?').click();
   const cost = page.getByRole('textbox', { name: /Te cuesta cada venta/ });
   await cost.fill('10');
   await cost.blur();
@@ -104,13 +106,14 @@ test('Compite: tocas la espiral, contestas lo que falta y salen Público y Preci
   // Al volver, ya está analizado.
   await page.goto('./#/ruta/compite');
   await page.reload();
-  await expect(page.getByText('Toca una estrella para ver más')).toBeVisible();
+  await expect(page.getByText('Aún no has apuntado contra quién compites.')).toBeVisible();
 
-  // Los 9 apartados, con «Atrás» de vuelta a la espiral.
+  // Las 4 respuestas y los 5 avanzados, con «Atrás» de vuelta a la espiral.
   await page.getByRole('button', { name: 'Ver análisis completo' }).click();
-  await expect(page.locator('.cs-cards > li')).toHaveCount(9);
+  await expect(page.locator('.ca-list--answers > li')).toHaveCount(4);
+  await expect(page.locator('.ca-list--more > li')).toHaveCount(5);
   await page.getByRole('button', { name: 'Volver' }).click();
-  await expect(page.getByText('Toca una estrella para ver más')).toBeVisible();
+  await expect(page.getByText('Aún no has apuntado contra quién compites.')).toBeVisible();
 });
 
 test('Compite: lo que ya dices en la idea no se vuelve a preguntar', async ({ page }) => {
@@ -121,22 +124,25 @@ test('Compite: lo que ya dices en la idea no se vuelve a preguntar', async ({ pa
     .getByRole('textbox', { name: '¿Qué vas a vender y a quién?' })
     .fill('Clases de matemáticas para alumnos de ESO. Mi cliente ideal son padres. Cobraría 20 € la hora.');
   await page.getByRole('button', { name: 'Seguir' }).click();
-  await expect(page.getByText('Toca una estrella para ver más')).toBeVisible();
+  await expect(page.getByText('Aún no has apuntado contra quién compites.')).toBeVisible();
 });
 
-test('Compite: 9 apartados; Competidores queda listo, se resume en Tu proyecto y Astro responde', async ({
+test('Compite: 4 respuestas; Competidores queda listo, se compara contigo y Astro responde', async ({
   page,
 }) => {
   await analyzed(page);
   await page.getByRole('button', { name: 'Ver análisis completo' }).click();
-  await expect(page.locator('.cs-cards > li')).toHaveCount(9);
-  await expect(page.getByText('0 de 9 apartados listos')).toBeVisible();
+  await expect(page.getByText('0 de 4 listas')).toBeVisible();
+  await page.getByText('Avanzado: 5 apartados más').click();
+  await expect(page.getByRole('button', { name: /^Opiniones/ })).toBeVisible();
   expect(await violations(page)).toEqual([]);
 
-  await page.getByRole('button', { name: 'Ruta esencial: sigue por Competidores' }).click();
+  // «Ahora» lleva al apartado y deja el foco en lo que hay que rellenar.
+  await page.getByRole('button', { name: 'Añade tu primer competidor' }).click();
   await expect(page.getByRole('heading', { name: '¿Contra quién compites?' })).toBeVisible();
-  await page.getByText('¿Qué es esto?').click();
-  await expect(page.locator('.cs-what p')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Nombre del competidor' })).toBeFocused();
+  await page.getByText('Para qué sirve este apartado').click();
+  await expect(page.getByText(/Son quienes ya resuelven el problema/)).toBeVisible();
 
   for (const [name, type, size, cost] of [
     ['Academia Sol', 'Directo', 'Pequeño', '18'],
@@ -145,6 +151,7 @@ test('Compite: 9 apartados; Competidores queda listo, se resume en Tu proyecto y
   ] as const) {
     const card = await addRival(page, name);
     await card.getByRole('button', { name: type, exact: true }).click();
+    await card.getByText('Más datos (opcional)').click();
     await card.getByRole('button', { name: size, exact: true }).click();
     const paid = card.getByRole('textbox', { name: /Lo que cobra/ });
     await paid.fill(cost);
@@ -164,10 +171,25 @@ test('Compite: 9 apartados; Competidores queda listo, se resume en Tu proyecto y
   expect(await violations(page)).toEqual([]);
 
   // Al volver, la tarjeta está lista y recupera el foco.
-  await page.getByRole('button', { name: 'Los 9 apartados' }).click();
-  await expect(page.getByText('1 de 9 apartados listos', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Resumen' }).click();
+  await expect(page.getByText('1 de 4 listas')).toBeVisible();
+  await expect(page.locator('.ca-lead')).toHaveText('Compites con 3. Cobran desde gratis hasta 20 €.');
   await expect(page.locator('#cs-tile-competidores')).toBeFocused();
   await expect(page.locator('#cs-tile-competidores')).toContainText('Listo');
+  await expect(page.locator('#cs-tile-competidores')).toContainText(
+    'Academia Sol, Profe Online y Vídeos gratis.',
+  );
+  expect(await violations(page)).toEqual([]);
+
+  // Tú y ellos: ordenados por precio; al tocar uno se abre su ficha.
+  const faces = page.locator('.ca-face');
+  await expect(faces).toHaveCount(4);
+  await expect(faces.nth(0)).toContainText('Precio sin decidir');
+  await expect(faces.nth(1)).toContainText('Vídeos gratis');
+  await expect(faces.nth(3)).toContainText('20 €');
+  await faces.nth(3).click();
+  await expect(page.locator('.cs-card[open]')).toHaveCount(1);
+  await expect(page.locator('.cs-card[open]')).toContainText('Profe Online');
 
   await page.goto('./#/proyecto');
   await page.getByRole('button', { name: /^Competencia/ }).click();
@@ -181,6 +203,7 @@ test('Compite por apartados: rival, queja, mapa, semáforo y frase guardada', as
   await page.goto('./#/ruta/competidores');
   const card = await addRival(page, 'Academia Norte');
   await card.getByRole('button', { name: 'Directo', exact: true }).click();
+  await card.getByText('Más datos (opcional)').click();
   await card.getByRole('button', { name: 'Suscripción' }).click();
   expect(await violations(page)).toEqual([]);
 
@@ -197,6 +220,7 @@ test('Compite por apartados: rival, queja, mapa, semáforo y frase guardada', as
 
   // 9 · Estrategia: el mapa lo pones tú, tocando 2 criterios.
   await page.goto('./#/ruta/estrategia');
+  await page.getByText('Tu mapa: dónde estás tú y dónde ellos').click();
   const map = page.getByRole('region', { name: 'Posición' });
   await map.getByRole('button', { name: 'Rapidez', exact: true }).click();
   await map.getByRole('button', { name: 'Confianza', exact: true }).click();
@@ -267,6 +291,8 @@ test('Público y Precio: decides con barras, tu margen y el mapa, y quedan listo
 
   // Público: dos grupos, quién va a por cada uno y cuál es el tuyo.
   await page.goto('./#/ruta/publico');
+  // El público ya salió de la idea: no se vuelve a pedir.
+  await expect(page.getByRole('textbox', { name: 'A quién le vendes' })).toHaveValue(/padres/i);
   await page.getByRole('button', { name: 'Añade 2 grupos de clientes' }).click();
   await expect(page.locator('#pu-new')).toBeFocused();
   for (const group of ['Padres de ESO', 'Adultos']) {
@@ -305,6 +331,7 @@ test('Público y Precio: decides con barras, tu margen y el mapa, y quedan listo
   await expect(page.locator('.pu-count')).toHaveText('Has hablado con 2: 1 tiene el problema.');
   await page.getByRole('button', { name: 'Quitar la última' }).click();
   await expect(page.locator('.pu-count')).toHaveText('Has hablado con 1: 1 tiene el problema.');
+  await page.getByText('Tu cliente ideal: qué le pasa y qué busca').click();
   const when = page.getByRole('textbox', { name: /^Cuando/ });
   await when.fill('hay un examen');
   await when.blur();
@@ -317,6 +344,7 @@ test('Público y Precio: decides con barras, tu margen y el mapa, y quedan listo
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('tab', { name: 'Qué incluyen' })).toBeFocused();
   await page.keyboard.press('ArrowLeft');
+  await page.getByText('¿Ganas dinero con ese precio?').click();
   for (const [name, value] of [
     [/Te cuesta cada venta/, '10'],
     [/Gastos fijos/, '600'],

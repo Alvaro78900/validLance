@@ -1,17 +1,17 @@
 /**
  * Compite, primera pantalla: la espiral cósmica en el centro. Al tocarla se encienden las balizas
  * mientras se hace el análisis, y aparecen las estrellas «Público» y «Precio», que llevan a sus
- * apartados. Los 9 apartados están en «Ver análisis completo».
+ * apartados. La frase de abajo lo resume; el resto está en «Ver análisis completo».
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { navigate } from '../../app/navigation';
 import { hrefFor, type Route, type SubId } from '../../app/router';
 import { effectivePanel } from '../../classic/state';
 import { analyze } from '../../domain/compite/analyze';
+import { headline, starHints } from '../../domain/compite/answers';
 import { briefText, isStale, ranBrief, ranFlow, readBrief } from '../../domain/compite/brief';
 import { cleanPrice } from '../../domain/compite/decisions';
 import { buildFlow } from '../../domain/compite/market';
-import { readyCount, SECTIONS } from '../../domain/compite/sections';
 import { MIN_IDEA, missingData, type QuestionId } from '../../domain/compite/space';
 import { classic } from '../../state/classic';
 import { saveAnalysis, saveAudience, saveBriefText, savePrice } from '../../state/compite';
@@ -166,8 +166,9 @@ export function SpaceScreen() {
     phase === 'analyzing'
       ? 'Analizando tu competencia…'
       : done
-        ? 'Toca una estrella para ver más'
+        ? headline(effectivePanel(panel))
         : 'Toca la espiral para empezar';
+  const hints = starHints(effectivePanel(panel));
   const stale = done && isStale(effectivePanel(panel));
   const question = phase === 'asking' ? questions[0] : undefined;
 
@@ -184,7 +185,7 @@ export function SpaceScreen() {
             sub="publico"
             kind="audience"
             name="Público"
-            hint="A quién le venden"
+            hint={hints.audience}
             disc={audience}
             fresh={fresh}
           />
@@ -203,14 +204,7 @@ export function SpaceScreen() {
           </span>
         </button>
         {done && (
-          <StarLink
-            sub="precio"
-            kind="price"
-            name="Precio"
-            hint="Dónde te colocas"
-            disc={price}
-            fresh={fresh}
-          />
+          <StarLink sub="precio" kind="price" name="Precio" hint={hints.price} disc={price} fresh={fresh} />
         )}
       </div>
 
@@ -260,12 +254,9 @@ export function SpaceScreen() {
           >
             Ver análisis completo
           </button>
-          <button type="button" class="btn btn--ghost" onClick={start}>
+          <button type="button" class="sp-again" onClick={start}>
             Repetir análisis
           </button>
-          <p class="fine sp-count">
-            {readyCount(panel)} de {SECTIONS.length} apartados listos
-          </p>
         </div>
       )}
     </div>

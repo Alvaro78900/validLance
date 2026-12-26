@@ -515,14 +515,11 @@ export function BriefEdit(props: EditProps) {
 
 interface RecapProps {
   readonly ran: RanBrief;
-  /** Tu idea cambió fuera de aquí (en la clásica o en otra pestaña) desde este análisis. */
-  readonly stale: boolean;
-  readonly onUpdate: () => void;
   readonly onEdit: () => void;
 }
 
 /** La ficha en pequeño con el análisis guardado. */
-export function BriefRecap({ ran, stale, onUpdate, onEdit }: RecapProps) {
+export function BriefRecap({ ran, onEdit }: RecapProps) {
   const det = ran.det as Parameters<typeof understoodItems>[0] | undefined;
   return (
     <section class="card cp-recap" aria-label="La idea que analizaste">
@@ -541,15 +538,6 @@ export function BriefRecap({ ran, stale, onUpdate, onEdit }: RecapProps) {
           <UnderstoodList items={understoodItems(det)} />
         </details>
       ) : null}
-      {stale && (
-        <div class="cp-stale">
-          <Icon name="refresh" size={18} />
-          <span>Tu idea ha cambiado desde este análisis.</span>
-          <button type="button" class="btn btn--small btn--primary" onClick={onUpdate}>
-            Poner al día
-          </button>
-        </div>
-      )}
     </section>
   );
 }

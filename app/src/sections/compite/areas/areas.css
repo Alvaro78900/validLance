@@ -1,40 +1,15 @@
-/* Los apartados del análisis: conclusión arriba, gráfico o tabla en medio y una acción al final. */
+/* El análisis: primero la respuesta, después una sola cosa que hacer y el detalle a un toque. */
 .cs {
-  --purple: #a96be0;
-  --purple-ink: #dcc0ff;
-
   display: grid;
   gap: 16px;
   align-content: start;
-}
-
-.cs-head {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-}
-
-.cs-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  margin-left: -6px;
-  padding: 0 6px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
 }
 
 .cs-what {
   width: 100%;
 }
 
-.cs-what summary,
-.cs-astro summary,
-.cs-sugg summary,
-.cs-summary summary {
+.cs-what summary {
   min-height: 44px;
   padding-block: 10px;
   cursor: pointer;
@@ -43,31 +18,6 @@
 .cs-what p {
   color: var(--muted);
   font-size: 0.9375rem;
-}
-
-/* Estado: forma y texto, no solo color */
-.cs-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
-
-.cs-state--pending {
-  color: var(--muted);
-}
-
-.cs-state--doing {
-  color: var(--warn);
-}
-
-.cs-state--done {
-  border-color: var(--ok);
-  color: var(--ok);
 }
 
 .cs-conclusion {
@@ -84,9 +34,6 @@
 
 .cs-missing {
   margin: 0;
-  padding: 10px 14px;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--radius);
   color: var(--muted);
 }
 
@@ -341,14 +288,9 @@
   width: 100%;
   justify-content: center;
   min-height: 48px;
+  padding-block: 10px;
   text-align: center;
   text-decoration: none;
-}
-
-.cs-astro {
-  padding: 0 14px 6px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
 }
 
 .cs-astro-b {
@@ -375,141 +317,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-/* Público: el único morado de la app (pedido para este apartado) */
-.cs--publico .eyebrow,
-.cs--publico .cs-todo h3 {
-  color: #dcc0ff;
-}
-
-.cs--publico .cs-conclusion,
-.cs--publico .cs-todo {
-  border-color: rgb(169 107 224 / 55%);
-}
-
-/* Las 9 tarjetas del análisis completo */
-.cs-home,
-.cs-ready {
-  display: grid;
-  gap: 10px;
-}
-
-.cs-ready p {
-  margin: 0;
-  font-weight: 700;
-}
-
-.cs-meter {
-  display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
-  gap: 3px;
-}
-
-.cs-meter i {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--line-strong);
-}
-
-.cs-meter i.is-doing {
-  background: repeating-linear-gradient(90deg, var(--warn) 0 4px, transparent 4px 7px);
-}
-
-.cs-meter i.is-done {
-  background: var(--ok);
-}
-
-.cs-route {
-  justify-content: center;
-  min-height: 48px;
-}
-
-.cs-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 10px;
-}
-
-.cs-tile {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 2px 12px;
-  width: 100%;
-  height: 100%;
-  padding: 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-}
-
-.cs-tile:hover {
-  border-color: var(--red);
-}
-
-.cs-tile-n {
-  display: grid;
-  grid-row: 1 / span 4;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 2px solid var(--line-strong);
-  border-radius: 50%;
-  font-weight: 800;
-}
-
-.cs-tile--essential .cs-tile-n {
-  border-color: var(--red);
-  background: var(--maroon);
-  color: var(--white);
-}
-
-.cs-tile--publico .cs-tile-n {
-  border-color: var(--purple);
-  background: #3a1160;
-}
-
-.cs-tile-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.cs-tile b {
-  font-size: 1.0625rem;
-  color: var(--white);
-}
-
-.cs-tile-q {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.cs-tile-line {
-  margin-top: 4px;
-  font-size: 0.875rem;
-  overflow-wrap: anywhere;
-}
-
-.cs-tile-tag {
-  color: var(--red-ink);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.cs-tile--advanced .cs-tile-tag {
-  color: var(--faint);
-}
-
-.cs-summary {
-  min-width: 0;
 }
 
 .cs-report {
@@ -548,11 +355,6 @@
   color: var(--white);
 }
 
-.cs--publico .cs-tab[aria-selected='true'] {
-  background: #3a1160;
-  box-shadow: inset 0 -3px 0 var(--purple);
-}
-
 .cs-tabpanel {
   display: grid;
   gap: 18px;
@@ -571,9 +373,36 @@
   cursor: pointer;
 }
 
-.cs-help summary {
+/* «?» de un método: pequeño y a la derecha de su título */
+.cs-block > h3:has(+ .cs-help) {
+  padding-right: 52px;
+}
+
+.cs-help {
+  margin-top: -44px;
+}
+
+.cs .cs-help summary {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-weight: 800;
+  list-style: none;
+}
+
+.cs-help summary::-webkit-details-marker {
+  display: none;
+}
+
+.cs-help[open] summary {
+  border-color: var(--red);
+  color: var(--white);
 }
 
 .cs-key {
@@ -611,4 +440,267 @@
 
 .cs-add .btn {
   min-height: 48px;
+}
+
+/* Las 4 preguntas, siempre arriba */
+.cs-steps {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  justify-content: space-between;
+  margin-inline: -6px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.cs-steps button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 56px;
+  padding: 4px 3px 8px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cs-steps button[aria-current='page'] {
+  border-bottom-color: var(--red);
+  color: var(--white);
+}
+
+.cs-step {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.cs-step.is-done {
+  border-color: var(--red);
+  background: var(--maroon);
+  color: var(--white);
+}
+
+.cs-next {
+  justify-content: center;
+  min-height: 48px;
+}
+
+/* Lo que no hace falta para contestar: plegado */
+.cs-more {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.cs-more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 14px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.cs-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.cs-more > summary::after {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  content: '';
+  transform: rotate(45deg);
+  transition: transform 0.2s var(--ease);
+}
+
+.cs-more[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.cs-more > :not(summary) {
+  margin: 0 14px 14px;
+}
+
+.cs-card-b .cs-more {
+  background: none;
+}
+
+/* Resumen: la frase, lo que toca ahora y las 4 respuestas */
+.ca-lead {
+  margin: 0;
+  color: var(--white);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ca-stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.cs .ca-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ca-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 18px;
+  gap: 0 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 68px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ca-row:hover,
+.ca-face:hover {
+  border-color: var(--red);
+}
+
+.ca-row > svg {
+  color: var(--faint);
+}
+
+.ca-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.ca-row--done .ca-mark {
+  border-color: var(--red);
+  background: var(--red);
+  color: var(--white);
+}
+
+.ca-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ca-body > span {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.ca-body b {
+  color: var(--white);
+  line-height: 1.35;
+}
+
+.ca-body b.is-empty {
+  color: var(--faint);
+  font-weight: 600;
+}
+
+.ca-body small {
+  color: var(--red-ink);
+  font-size: 0.8125rem;
+}
+
+.ca-row--slim {
+  grid-template-columns: minmax(0, 1fr) 18px;
+  min-height: 56px;
+}
+
+/* Tú y ellos */
+.ca-face {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ca-face--me {
+  border-color: var(--red);
+  background: linear-gradient(160deg, rgb(110 20 35 / 55%), var(--surface) 75%);
+}
+
+.ca-face b {
+  color: var(--white);
+  overflow-wrap: anywhere;
+}
+
+.ca-face .is-empty {
+  color: var(--faint);
+  font-weight: 600;
+}
+
+.ca-note {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 5.2em minmax(0, 1fr);
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.ca-note i {
+  color: var(--faint);
+  font-style: normal;
+}
+
+.ca-note--bad span {
+  color: var(--red-ink);
+}
+
+@media (width >= 900px) {
+  .cs .ca-list--answers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cs .ca-list--answers > li > button {
+    height: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-more > summary::after {
+    transition: none;
+  }
 }

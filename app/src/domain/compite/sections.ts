@@ -40,14 +40,14 @@ const BY_ID: Readonly<Record<SectionId, Omit<SectionDef, 'id'>>> = {
   },
   publico: {
     name: 'Público',
-    question: '¿A quién venden y qué queda sin atender?',
+    question: '¿A quién le vendes?',
     essential: true,
     building: false,
     what: 'Junta a los clientes por lo que necesitan y elige a cuál vas a servir primero. Las quejas sobre los demás te dicen qué está sin resolver.',
   },
   precio: {
     name: 'Precio',
-    question: '¿Cuánto cobran y dónde te colocas?',
+    question: '¿Cuánto cobras?',
     essential: true,
     building: false,
     what: 'Compara lo que cobran los demás y lo que incluyen con lo que tú puedes ofrecer. Tu precio tiene que cubrir tus costes y tener sentido al lado de los suyos.',
@@ -91,7 +91,6 @@ const BY_ID: Readonly<Record<SectionId, Omit<SectionDef, 'id'>>> = {
 
 export const SECTIONS: readonly SectionDef[] = SECTION_IDS.map((id) => ({ id, ...BY_ID[id] }));
 export const sectionDef = (id: SectionId): SectionDef => ({ id, ...BY_ID[id] });
-export const sectionNumber = (id: SectionId): number => SECTION_IDS.indexOf(id) + 1;
 
 const doing = (note: string): SectionStatus => ({ state: 'doing', conclusion: '', note });
 const pending = (note: string): SectionStatus => ({ state: 'pending', conclusion: '', note });

@@ -258,6 +258,10 @@ verde y ámbar en Compite y en los avisos. Bien, regular y mal se distinguirán 
 Los pasos 6 y 7 son los más grandes, porque hay que pasar funciones que hoy solo están en la clásica. Se
 entregarán por partes. En el paso 1 se actualiza la regla de la barra y la de los colores en `CLAUDE.md`.
 
+**Compite, claridad (hecho):** cada pantalla va en el mismo orden: la respuesta, una sola cosa que hacer («Ahora») y
+el detalle plegado. El análisis completo son 4 preguntas con su respuesta y «Tú y ellos»; los otros 5 apartados están en
+«Avanzado». No se ha quitado ninguna herramienta ni cambiado ningún dato guardado.
+
 El apartado «alertas», el informe en PDF y los apartados de Compite sin terminar (Producto, Mercado, Marketing, Web
 y Opiniones) del encargo anterior quedan dentro del paso 4.
 

@@ -483,3 +483,67 @@
   display: grid;
   gap: 14px;
 }
+
+.es-q.is-empty {
+  min-height: 84px;
+  border-style: dashed;
+  background: none;
+}
+
+/* Dentro de un desplegable no hace falta otra línea encima */
+.cs-more > .es-block {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Propuestas listas para añadir al plan */
+.es-ideas {
+  display: grid;
+  gap: 8px;
+}
+
+.es-ideas h4 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.cs .es-ideas ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.es-ideas li {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.es-ideas p {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  color: var(--white);
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.es-ideas small {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.es-ideas .btn {
+  min-height: 44px;
+}

@@ -1,6 +1,6 @@
 /**
- * Apartado Precio: tu precio frente a ellos (con tu margen), qué incluye cada uno, el mapa de precio y
- * nota y los datos del mercado con su fuente. Debajo, la siguiente acción que falta.
+ * Apartado Precio: arriba, lo único que falta ahora. Después, tu precio frente a ellos, qué incluye cada
+ * uno, el mapa de precio y nota y los datos del mercado con su fuente.
  */
 import type { ComponentChildren } from 'preact';
 import type { PanelObject } from '../../../../classic/panel';
@@ -49,6 +49,15 @@ export function PrecioArea({
   const action = precioAction(panel);
   return (
     <>
+      {action.go !== 'estrategia' && (
+        <Todo
+          label={action.label}
+          away={action.go !== undefined}
+          onClick={() => {
+            act(action);
+          }}
+        />
+      )}
       <Tabs name="pr" label="Partes del apartado Precio" tabs={TABS} value={tab} onChange={setTab}>
         {tab === 'mine' && <PriceTry panel={panel} sheet={sheet} idea={ran ? ideaPriceOf(ran) : null} />}
         {tab === 'offer' && <OfferTab panel={panel} />}
@@ -63,12 +72,6 @@ export function PrecioArea({
             <NeedsAnalysis />
           ))}
       </Tabs>
-      <Todo
-        label={action.label}
-        onClick={() => {
-          act(action);
-        }}
-      />
     </>
   );
 }

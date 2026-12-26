@@ -1,5 +1,6 @@
-/** Lo que se ve en cada apartado y su única acción («Qué hacer con esto»). */
+/** Lo que se ve en cada apartado y su única acción («Ahora», arriba). */
 import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
 import type { PanelObject } from '../../../classic/panel';
 import { briefText, type RanBrief } from '../../../domain/compite/brief';
 import { lookupLinks } from '../../../domain/compite/competitors';
@@ -54,23 +55,35 @@ function Tools({
   );
 }
 
+/** Lo que no hace falta para responder la pregunta: a un toque. */
+function Folded({
+  title,
+  open,
+  children,
+}: {
+  readonly title: string;
+  readonly open: boolean;
+  readonly children: ComponentChildren;
+}) {
+  const [start] = useState(open);
+  return (
+    <details class="cs-more" open={start}>
+      <summary>{title}</summary>
+      {children}
+    </details>
+  );
+}
+
 export function AreaBody(props: Props): ComponentChildren {
   const { id, panel, ran } = props;
   const rivals = myRivals(panel);
   const niche = ran ? nicheForRan(ran) : null;
   const noRivals = (label: string) => (
     <Todo
+      away
       label={label}
       onClick={() => {
         goTo('competidores');
-      }}
-    />
-  );
-  const next = (label: string, sub: SectionId) => (
-    <Todo
-      label={label}
-      onClick={() => {
-        goTo(sub);
       }}
     />
   );
@@ -80,7 +93,9 @@ export function AreaBody(props: Props): ComponentChildren {
       return (
         <>
           <Competitors panel={panel} ran={ran} />
-          <Tools ids={['real', 'alt', 'eco']} props={props} title="Más herramientas" />
+          <Folded title="Más herramientas" open={props.tool !== null}>
+            <Tools ids={['real', 'alt', 'eco']} props={props} />
+          </Folded>
         </>
       );
 
@@ -109,7 +124,6 @@ export function AreaBody(props: Props): ComponentChildren {
     case 'mercado':
       return (
         <>
-          <Tools ids={['comp', 'mkt']} props={props} title="Herramientas del mercado" />
           {ran && (
             <Todo
               label="Mira cuánto mercado hay"
@@ -118,6 +132,7 @@ export function AreaBody(props: Props): ComponentChildren {
               }}
             />
           )}
+          <Tools ids={['comp', 'mkt']} props={props} title="Herramientas del mercado" />
         </>
       );
 
@@ -126,19 +141,6 @@ export function AreaBody(props: Props): ComponentChildren {
       const five = rivals.slice(0, EXPRESS_RIVALS);
       return (
         <>
-          <section class="cs-block ex" id="cs-lights" aria-labelledby="cs-lights-t">
-            <h3 id="cs-lights-t">Tú contra ellos, punto por punto</h3>
-            <Traffic panel={panel} rivals={five} />
-          </section>
-          <section class="cs-block" id="cs-edge" aria-label="Tu diferencia">
-            <Field
-              label="En qué voy a ser mejor yo"
-              multiline
-              value={edgeOf(panel)}
-              onSave={(value) => void saveEdge(value)}
-            />
-          </section>
-          <Tools ids={['dif']} props={props} />
           {!rivals.length ? (
             noRivals('Apunta a tus competidores')
           ) : !criteria ? (
@@ -155,9 +157,20 @@ export function AreaBody(props: Props): ComponentChildren {
                 reveal('cs-edge');
               }}
             />
-          ) : (
-            next('Sigue con el apartado Estrategia', 'estrategia')
-          )}
+          ) : null}
+          <section class="cs-block ex" id="cs-lights" aria-labelledby="cs-lights-t">
+            <h3 id="cs-lights-t">Tú contra ellos, punto por punto</h3>
+            <Traffic panel={panel} rivals={five} />
+          </section>
+          <section class="cs-block" id="cs-edge" aria-label="Tu diferencia">
+            <Field
+              label="En qué voy a ser mejor yo"
+              multiline
+              value={edgeOf(panel)}
+              onSave={(value) => void saveEdge(value)}
+            />
+          </section>
+          <Tools ids={['dif']} props={props} />
         </>
       );
     }
@@ -165,7 +178,6 @@ export function AreaBody(props: Props): ComponentChildren {
     case 'marketing':
       return (
         <>
-          <Tools ids={['mkt']} props={props} />
           {!rivals.length ? (
             noRivals('Apunta a tus competidores')
           ) : ran ? (
@@ -176,6 +188,7 @@ export function AreaBody(props: Props): ComponentChildren {
               }}
             />
           ) : null}
+          <Tools ids={['mkt']} props={props} />
         </>
       );
 
@@ -184,7 +197,6 @@ export function AreaBody(props: Props): ComponentChildren {
       const google = text || niche ? searchLinks(text, niche)[0] : undefined;
       return (
         <>
-          <Tools ids={['mkt']} props={props} />
           {google && (
             <Todo
               label="Busca en Google lo que buscaría tu cliente"
@@ -194,6 +206,7 @@ export function AreaBody(props: Props): ComponentChildren {
               <p class="fine">Apunta en sus fichas quién sale primero.</p>
             </Todo>
           )}
+          <Tools ids={['mkt']} props={props} />
         </>
       );
     }
@@ -203,17 +216,17 @@ export function AreaBody(props: Props): ComponentChildren {
       const reviews = unread ? lookupLinks(unread.name).find((l) => l.label === 'Opiniones') : undefined;
       return (
         <>
+          {!unread ? (
+            noRivals('Apunta a tus competidores')
+          ) : reviews ? (
+            <Todo label={`Lee las reseñas de ${unread.name}`} href={reviews.url} onClick={() => undefined} />
+          ) : null}
           {rivals.length > 0 && (
             <section class="cs-block ex" id="cs-bad" aria-labelledby="cs-bad-t">
               <h3 id="cs-bad-t">Lo que dicen sus clientes</h3>
               <Complaints rivals={rivals} promise={promiseOf(panel)} />
             </section>
           )}
-          {!unread ? (
-            noRivals('Apunta a tus competidores')
-          ) : reviews ? (
-            <Todo label={`Lee las reseñas de ${unread.name}`} href={reviews.url} onClick={() => undefined} />
-          ) : null}
         </>
       );
     }

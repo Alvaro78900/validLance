@@ -324,9 +324,10 @@ function opportunitiesAndThreats(panel: PanelObject, rivals: readonly MyRival[])
     out.push({ key, id, q: 'a', short, text, move, origin });
 
   const complaining = rivals.filter(hasComplaint).length;
-  for (const t of themeCounts(rivals)
-    .filter((x) => x.count >= 2 || complaining < 2)
-    .slice(0, 3)) {
+  // Primero lo que se repite; si nada se repite, vale lo que diga cada uno (con su cuenta a la vista).
+  const themes = themeCounts(rivals);
+  const repeated = themes.filter((x) => x.count >= 2);
+  for (const t of (repeated.length ? repeated : themes).slice(0, 3)) {
     const idea = COMPLAINT_THEMES.find((x) => x.id === t.id)?.ideas[0] ?? '';
     O(
       `o-theme:${t.id}`,
@@ -726,7 +727,7 @@ export function strategyAction(panel: PanelObject | null): Step<never> {
   if (!plays.length && !items.some((i) => i.q === 'o' || i.q === 'a'))
     return { label: 'Apunta de qué se quejan tus rivales', go: 'publico' };
   if (plays.length < MAX_PLAYS)
-    return { label: `Elige tu acción ${String(plays.length + 1)} de 3`, focus: 'es-dafo' };
+    return { label: `Elige tu acción ${String(plays.length + 1)} de 3`, focus: 'es-plan' };
   if (plays.some((p) => !p.done)) return { label: 'Ir a mi siguiente paso', focus: 'es-plan' };
   return { label: 'Cambia las hechas por acciones nuevas', focus: 'es-plan' };
 }

@@ -51,6 +51,30 @@ export function takeAdjust(): boolean {
   return wanted;
 }
 
+/** «Ahora»: abre el apartado y, al llegar, hace lo que falta (abre la pestaña y pone el foco). */
+let wantedStart = false;
+export function startAt(sub: SectionId): void {
+  wantedStart = true;
+  goTo(sub);
+}
+export function takeStart(): boolean {
+  const wanted = wantedStart;
+  wantedStart = false;
+  return wanted;
+}
+
+/** Abre Competidores con una ficha concreta desplegada. */
+let wantedRival: string | null = null;
+export function openRival(id: string): void {
+  wantedRival = id;
+  goTo('competidores');
+}
+export function takeRival(): string | null {
+  const id = wantedRival;
+  wantedRival = null;
+  return id;
+}
+
 /** El último apartado que visitaste (para volver a su tarjeta). */
 export const rememberSection = (id: SectionId): void => {
   lastSection = id;

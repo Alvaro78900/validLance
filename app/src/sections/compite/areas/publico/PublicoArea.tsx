@@ -1,6 +1,6 @@
 /**
- * Apartado Público: quién atiende a quién, tu cliente, sus quejas y lo típico de tu sector. Debajo, una
- * sola acción: la siguiente que de verdad falta.
+ * Apartado Público: arriba, lo único que falta ahora. Después, tu cliente, quién más lo atiende, sus
+ * quejas y lo típico de tu sector.
  */
 import type { ComponentChildren } from 'preact';
 import type { PanelObject } from '../../../../classic/panel';
@@ -21,8 +21,8 @@ import { ThemeChart } from './ThemeChart';
 import './publico.css';
 
 const TABS: readonly { readonly id: PublicoTab; readonly label: string }[] = [
-  { id: 'who', label: 'Quién atiende' },
   { id: 'client', label: 'Tu cliente' },
+  { id: 'who', label: 'Quién atiende' },
   { id: 'bad', label: 'Quejas' },
   { id: 'sector', label: 'Del sector' },
 ];
@@ -42,13 +42,22 @@ export function PublicoArea({
   /** Si vienes pidiendo una de ellas, se abre esa pestaña. */
   readonly openTool: boolean;
 }) {
-  const { tab, setTab, act } = useSteps<PublicoTab>(openTool ? 'sector' : 'who');
+  const { tab, setTab, act } = useSteps<PublicoTab>(openTool ? 'sector' : 'client');
   const rivals = myRivals(panel);
   const flow = ranFlow(panel);
   const action = publicoAction(panel);
   const sector = ran && flow ? audienceSheet(panel, ran, flow) : null;
   return (
     <>
+      {action.go !== 'precio' && (
+        <Todo
+          label={action.label}
+          away={action.go !== undefined}
+          onClick={() => {
+            act(action);
+          }}
+        />
+      )}
       <Tabs name="pu" label="Partes del apartado Público" tabs={TABS} value={tab} onChange={setTab}>
         {tab === 'who' && (
           <Segments
@@ -79,12 +88,6 @@ export function PublicoArea({
             <NeedsAnalysis />
           ))}
       </Tabs>
-      <Todo
-        label={action.label}
-        onClick={() => {
-          act(action);
-        }}
-      />
     </>
   );
 }

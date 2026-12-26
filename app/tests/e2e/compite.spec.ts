@@ -24,7 +24,7 @@ async function writeIdea(page: Page, text = IDEA): Promise<void> {
 /** Abre un apartado (las herramientas de siempre viven dentro). */
 async function section(page: Page, id: string): Promise<void> {
   await page.goto(`./#/ruta/${id}`);
-  await expect(page.getByRole('button', { name: 'Los 9 apartados' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Análisis de competencia' })).toBeVisible();
 }
 const tool = (page: Page, name: string) =>
   page.locator('.sp-planets').getByRole('button', { name, exact: true });
@@ -33,6 +33,10 @@ async function detailTab(page: Page, id: string): Promise<void> {
   if (id === 'estrategia') {
     const before = page.locator('details.es-before');
     if ((await before.getAttribute('open')) === null) await before.locator(':scope > summary').click();
+  }
+  if (id === 'competidores') {
+    const more = page.locator('details', { has: page.locator('.sp-planets') });
+    if ((await more.getAttribute('open')) === null) await more.locator(':scope > summary').click();
   }
   const name = id === 'publico' ? 'Del sector' : id === 'precio' ? 'Del mercado' : null;
   if (name) await page.getByRole('tab', { name }).click();
@@ -60,8 +64,9 @@ test('Compite: escribes la idea y el análisis se actualiza solo, sin pasos', as
   await expect(box).toBeVisible();
   await expect(page.getByText('Al día')).toBeVisible();
 
-  // Los 9 apartados, sin ninguna herramienta abierta: la persona elige.
-  await expect(page.locator('.cs-cards > li')).toHaveCount(9);
+  // Las 4 respuestas y los 5 avanzados, sin ninguna herramienta abierta: la persona elige.
+  await expect(page.locator('.ca-list--answers > li')).toHaveCount(4);
+  await expect(page.locator('.ca-list--more > li')).toHaveCount(5);
   await expect(page.locator('.cp-tp')).toHaveCount(0);
   await expect(page.getByRole('img', { name: /Puntuación de viabilidad/ })).toHaveCount(0);
 
@@ -94,6 +99,7 @@ test('Compite: escribes la idea y el análisis se actualiza solo, sin pasos', as
     page.getByRole('heading', { name: `Cómo plantear tu servicio con competencia ${name}` }),
   ).toBeVisible();
   await section(page, 'competidores');
+  await detailTab(page, 'competidores');
   await tool(page, 'Competidores reales').click();
   await expect(page.getByRole('link', { name: /Superprof/ }).first()).toHaveAttribute(
     'href',
@@ -189,6 +195,7 @@ test('Compite: tu mapa de la competencia, riesgos y estrategia, propuestas y pla
 
   // Sin gráficos ni mapas hechos de antemano: el mapa lo monta la persona.
   await section(page, 'competidores');
+  await detailTab(page, 'competidores');
   await tool(page, 'Alternativas del sector').click();
   await expect(page.getByRole('region', { name: 'Alternativas del sector' })).toBeVisible();
   await tool(page, 'Mapa').click();

@@ -379,7 +379,7 @@
 }
 
 .cp-nd.pin {
-  border-color: rgb(240 194 106 / 45%);
+  border-color: rgb(255 138 156 / 45%);
 }
 
 .cp-nd.is-on {
@@ -651,7 +651,7 @@
 }
 
 .cp-pl-strip li.is-done {
-  background: rgb(127 209 166 / 22%);
+  background: rgb(251 247 247 / 22%);
 }
 
 .cp-pl-next {
@@ -729,7 +729,7 @@
 }
 
 .cp-ph.is-done .cp-ph-n {
-  background: rgb(127 209 166 / 22%);
+  background: rgb(251 247 247 / 22%);
   color: var(--cp-ok);
 }
 
