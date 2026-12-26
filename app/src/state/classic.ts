@@ -18,7 +18,14 @@ import {
   type UndoResult,
   type WritableStorage,
 } from '../classic/bridge';
-import { PANEL_KEY, SHARED_KEYS, parsePanel, type PanelObject, type ParsedPanel } from '../classic/panel';
+import {
+  PANEL_KEY,
+  SHARED_KEYS,
+  isRecord,
+  parsePanel,
+  type PanelObject,
+  type ParsedPanel,
+} from '../classic/panel';
 import { getLegacyBackup, type Database } from '../storage/db';
 import { LEGACY_KEY_PATTERN, collectLegacy, legacyKeyCount, projectFromPanel } from '../storage/legacy';
 import { saveBackup } from '../storage/repo';
@@ -70,6 +77,19 @@ export function refreshClassic(): void {
     // Sin acceso a localStorage (algunos modos privados): la app sigue, sin datos compartidos.
     classic.value = EMPTY_VIEW;
     reportError(error, 'leer los datos de la versión clásica', { notify: false });
+  }
+}
+
+/** Nombres de los rivales que puntuaste en «Compite PRO» de la clásica (solo se leen, no se tocan). */
+export function oldRivalNames(): readonly string[] {
+  try {
+    const list: unknown = JSON.parse(storage().getItem('lv_v3_rivals') ?? '[]');
+    if (!Array.isArray(list)) return [];
+    return list
+      .map((r) => (isRecord(r) && typeof r['n'] === 'string' ? r['n'].trim().slice(0, 40) : ''))
+      .filter(Boolean);
+  } catch {
+    return [];
   }
 }
 

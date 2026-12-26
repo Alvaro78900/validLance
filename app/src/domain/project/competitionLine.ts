@@ -1,6 +1,11 @@
-/** La línea del último análisis en la tarjeta «Competencia» de Tu proyecto (`compite.summary`). */
+/**
+ * Las líneas de la tarjeta «Competencia» de Tu proyecto: el último análisis (`compite.summary`) y
+ * cuántos apartados tienes listos.
+ */
 import type { PanelObject } from '../../classic/panel';
 import { recordAt, textAt } from '../../classic/state';
+import { myRivals } from '../compite/myRivals';
+import { readyCount, SECTIONS, sectionStatus } from '../compite/sections';
 
 export function summaryLine(panel: PanelObject | null): string {
   const compite = panel ? recordAt(panel, 'compite') : {};
@@ -13,4 +18,14 @@ export function summaryLine(panel: PanelObject | null): string {
   return typeof viab === 'number' && level
     ? `Último análisis: competencia ${level} · viabilidad ${String(viab)}/100`
     : '';
+}
+
+/** «1 de 9 apartados listos», con la conclusión de Competidores si la hay. Vacía si no hay nada. */
+export function areasLine(panel: PanelObject | null): string {
+  const data = panel ?? {};
+  const ready = readyCount(data);
+  if (!ready && !myRivals(data).length) return '';
+  const count = `${String(ready)} de ${String(SECTIONS.length)} apartados listos`;
+  const { conclusion } = sectionStatus('competidores', data);
+  return conclusion ? `${count}. ${conclusion}` : count;
 }

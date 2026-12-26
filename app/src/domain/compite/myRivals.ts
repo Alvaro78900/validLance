@@ -23,8 +23,25 @@ export const BILLING = [
   { id: 'unknown', label: 'No sé' },
 ] as const;
 
+export const SIZES = [
+  { id: 'small', label: 'Pequeño', help: 'De 1 a 10 personas.' },
+  { id: 'medium', label: 'Mediano', help: 'De 11 a 100 personas.' },
+  { id: 'large', label: 'Grande', help: 'Más de 100 personas.' },
+] as const;
+
 export type RivalType = (typeof RIVAL_TYPES)[number]['id'];
 export type Billing = (typeof BILLING)[number]['id'];
+export type Size = (typeof SIZES)[number]['id'];
+
+/** De dónde sale un dato que no escribiste tú (se borra en cuanto lo cambias). */
+export interface FieldSource {
+  readonly n: string;
+  readonly u: string;
+  readonly date: string;
+}
+export type SourcedField = 'web' | 'offer' | 'priceNote';
+/** El nombre: de la lista de tu nicho (consultada a mano) o un tipo de alternativa estimado. */
+export type RivalOrigin = 'niche' | 'sector';
 
 export interface MyRival {
   readonly id: string;
@@ -37,9 +54,16 @@ export interface MyRival {
   /** Vacío mientras no lo elijas. */
   readonly type: RivalType | '';
   readonly billing: Billing | '';
+  /** Qué ofrece, tamaño aproximado y el precio que publica (texto), si los hay. */
+  readonly offer?: string;
+  readonly size?: Size;
+  readonly priceNote?: string;
+  readonly origin?: RivalOrigin;
+  readonly src?: Readonly<Partial<Record<SourcedField, FieldSource>>>;
 }
 
-export type MyRivalChange = Partial<Omit<MyRival, 'id'>>;
+/** `size: ''` quita el tamaño elegido. */
+export type MyRivalChange = Partial<Omit<MyRival, 'id' | 'size'>> & { readonly size?: Size | '' };
 
 const NAME_MAX = 40;
 const NOTE_MAX = 200;
@@ -50,16 +74,43 @@ const text = (value: unknown, max: number): string => (typeof value === 'string'
 const oneOf = <T extends string>(options: readonly { readonly id: T }[], value: unknown): T | '' =>
   options.find((o) => o.id === value)?.id ?? '';
 
-const clean = (raw: Readonly<Record<string, unknown>>): MyRival => ({
-  id: text(raw['id'], 40),
-  name: text(raw['name'], NAME_MAX),
-  price: cleanPrice(raw['price']),
-  good: text(raw['good'], NOTE_MAX),
-  bad: text(raw['bad'], NOTE_MAX),
-  web: text(raw['web'], WEB_MAX),
-  type: oneOf(RIVAL_TYPES, raw['type']),
-  billing: oneOf(BILLING, raw['billing']),
-});
+const SOURCED: readonly SourcedField[] = ['web', 'offer', 'priceNote'];
+
+function sourcesOf(raw: unknown): Partial<Record<SourcedField, FieldSource>> {
+  if (!isRecord(raw)) return {};
+  const out: Partial<Record<SourcedField, FieldSource>> = {};
+  for (const field of SOURCED) {
+    const s = raw[field];
+    if (!isRecord(s)) continue;
+    const u = webLink(text(s['u'], WEB_MAX));
+    const n = text(s['n'], NOTE_MAX);
+    if (u && n) out[field] = { n, u, date: text(s['date'], 40) };
+  }
+  return out;
+}
+
+function clean(raw: Readonly<Record<string, unknown>>): MyRival {
+  const offer = text(raw['offer'], NOTE_MAX);
+  const priceNote = text(raw['priceNote'], NOTE_MAX);
+  const size = oneOf(SIZES, raw['size']);
+  const origin = raw['origin'] === 'niche' || raw['origin'] === 'sector' ? raw['origin'] : '';
+  const src = sourcesOf(raw['src']);
+  return {
+    id: text(raw['id'], 40),
+    name: text(raw['name'], NAME_MAX),
+    price: cleanPrice(raw['price']),
+    good: text(raw['good'], NOTE_MAX),
+    bad: text(raw['bad'], NOTE_MAX),
+    web: text(raw['web'], WEB_MAX),
+    type: oneOf(RIVAL_TYPES, raw['type']),
+    billing: oneOf(BILLING, raw['billing']),
+    ...(offer ? { offer } : {}),
+    ...(size ? { size } : {}),
+    ...(priceNote ? { priceNote } : {}),
+    ...(origin ? { origin } : {}),
+    ...(Object.keys(src).length ? { src } : {}),
+  };
+}
 
 const compiteOf = (panel: PanelObject) => recordAt(panel, 'compite');
 const withCompite = (panel: PanelObject, change: Record<string, unknown>): PanelObject => ({
@@ -74,18 +125,27 @@ export function myRivals(panel: PanelObject | null): readonly MyRival[] {
     .filter((r) => r.id && r.name);
 }
 
-export function withMyRival(panel: PanelObject, name: string, id: string): PanelObject {
+/** `extra`: lo que ya se sabe al añadirlo (de la lista de tu nicho, por ejemplo), con su fuente. */
+export function withMyRival(
+  panel: PanelObject,
+  name: string,
+  id: string,
+  extra: MyRivalChange = {},
+): PanelObject {
   const trimmed = name.replace(/\s+/g, ' ').trim();
   const list = myRivals(panel);
   if (!trimmed || list.length >= MAX_SHEET) return panel;
-  const entry = clean({ id, name: trimmed });
+  const entry = clean({ ...extra, id, name: trimmed });
   return withCompite(panel, { sheet: [...list, entry] });
 }
 
 export function withMyRivalChange(panel: PanelObject, id: string, change: MyRivalChange): PanelObject {
   const sheet = myRivals(panel).map((r) => {
     if (r.id !== id) return r;
-    const next = clean({ ...r, ...change, id });
+    // Lo que cambias pasa a ser tuyo: se le quita la fuente.
+    const src = Object.fromEntries(Object.entries(r.src ?? {}).filter(([field]) => !(field in change)));
+    const renamed = change.name !== undefined && change.name !== r.name;
+    const next = clean({ ...r, src, ...(renamed ? { origin: '' } : {}), ...change, id });
     // Un nombre borrado no quita la ficha: se queda el que tenía.
     return next.name.trim() ? next : { ...next, name: r.name };
   });

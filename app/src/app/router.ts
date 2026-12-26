@@ -2,13 +2,15 @@
  * Navegación con enlaces `#/…`. Cada cambio de pestaña es una entrada del historial,
  * así que el botón «atrás» del móvil y del navegador funciona solo, y cada sección tiene su enlace.
  */
+import { SECTION_IDS } from '../domain/compite/sectionIds';
+
 export const TABS = ['proyecto', 'valida', 'agentes', 'lanza', 'comunidad'] as const;
 export type TabId = (typeof TABS)[number];
 
-/** Pantallas dentro de una pestaña (`#/valida/compite`). */
-export const SUBS = { valida: ['compite', 'analisis'] } as const satisfies Partial<
-  Record<TabId, readonly string[]>
->;
+/** Pantallas dentro de una pestaña (`#/valida/compite`, y los 9 apartados de Compite). */
+export const SUBS = {
+  valida: ['compite', 'analisis', ...SECTION_IDS],
+} as const satisfies Partial<Record<TabId, readonly string[]>>;
 export type SubId = (typeof SUBS)[keyof typeof SUBS][number];
 
 export type Route =

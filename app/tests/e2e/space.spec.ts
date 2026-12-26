@@ -9,13 +9,32 @@ const panelOf = (page: Page) =>
 
 // Sin público ni precio en la frase: la app los preguntará.
 const IDEA = 'Quiero dar clases de matemáticas por videollamada en Madrid.';
+// Con público y precio: no pregunta nada más.
+const FULL_IDEA =
+  'Clases particulares de matemáticas online para alumnos de ESO. Mi cliente ideal son padres preocupados. Cobraría 20 € la hora.';
 
 const violations = async (page: Page) =>
   (await new AxeBuilder({ page }).include('main').analyze()).violations.map(
     (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`,
   );
 
-test('Compite: tocas la esfera, contestas lo que falta y salen Público y Precio', async ({ page }) => {
+/** Analiza una idea completa (sin animaciones) y deja las dos estrellas a la vista. */
+async function analyzed(page: Page): Promise<void> {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#/valida/compite');
+  await page.getByRole('button', { name: 'Analizar mi competencia' }).click();
+  await page.getByRole('textbox', { name: '¿Qué vas a vender y a quién?' }).fill(FULL_IDEA);
+  await page.getByRole('button', { name: 'Seguir' }).click();
+  await expect(page.getByText('Toca una estrella para ver más')).toBeVisible();
+}
+
+const addRival = async (page: Page, name: string) => {
+  await page.getByRole('textbox', { name: 'Nombre del competidor' }).fill(name);
+  await page.getByRole('button', { name: 'Añadir', exact: true }).click();
+  return page.locator('.cs-card').filter({ hasText: name });
+};
+
+test('Compite: tocas la espiral, contestas lo que falta y salen Público y Precio', async ({ page }) => {
   await openWithClassicData(page, '#/valida');
   // El proyecto de prueba ya trae público: se quita para ver las preguntas completas.
   await page.evaluate(() => {
@@ -25,7 +44,7 @@ test('Compite: tocas la esfera, contestas lo que falta y salen Público y Precio
   });
   await page.reload();
   await page.getByRole('link', { name: /Competencia/ }).click();
-  await expect(page.getByText('Toca la esfera para empezar')).toBeVisible();
+  await expect(page.getByText('Toca la espiral para empezar')).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveCount(0);
   expect(await violations(page)).toEqual([]);
 
@@ -39,64 +58,52 @@ test('Compite: tocas la esfera, contestas lo que falta y salen Público y Precio
   await page.getByRole('button', { name: 'Seguir' }).click();
   await page.getByRole('button', { name: 'Saltar' }).click();
 
+  // Mientras analiza, las balizas; después, las dos estrellas.
   await expect(page.getByText('Analizando tu competencia…')).toBeVisible();
+  await expect(page.locator('.sp-beacon')).toHaveCount(5);
   await expect(page.getByText('Toca una estrella para ver más')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('.sp-beacon')).toHaveCount(0);
+  await expect(page.getByText('0 de 9 apartados listos')).toBeVisible();
   const panel = await panelOf(page);
   expect(panel['compite']['ran']).toBeTruthy();
   expect(panel['compite']['summary']).toBeTruthy();
   expect(panel['idea']['audience']).toBe('Padres de ESO');
+  expect(await violations(page)).toEqual([]);
 
-  await page.getByRole('button', { name: /^Público/ }).click();
+  // La estrella morada lleva al apartado Público.
+  await page.getByRole('link', { name: /^Público/ }).click();
+  await expect(page.getByRole('heading', { name: '¿A quién venden y qué queda sin atender?' })).toBeVisible();
   const audience = page.getByRole('region', { name: 'Público', exact: true });
   await expect(audience.getByRole('heading', { name: /A quién le venden/ })).toBeVisible();
   await expect(audience.getByText('No tengo opiniones reales')).toBeVisible();
   expect(await violations(page)).toEqual([]);
 
-  await page.getByRole('button', { name: /^Precio/ }).click();
+  // La roja, al apartado Precio. El precio se decide allí, con tus costes y con su porqué.
+  await page.getByRole('button', { name: 'Volver' }).click();
+  await page.getByRole('link', { name: /^Precio/ }).click();
+  await expect(page.getByRole('heading', { name: '¿Cuánto cobran y dónde te colocas?' })).toBeVisible();
   const price = page.getByRole('region', { name: 'Precio', exact: true });
   await expect(price.getByRole('heading', { name: 'Dónde colocar el tuyo' })).toBeVisible();
   await expect(price.getByText('Tu precio: sin decidir.')).toBeVisible();
+  await price.getByRole('button', { name: 'Según mis costes' }).click();
+  await price.getByRole('textbox', { name: /Te cuesta cada venta/ }).fill('10');
+  await price.getByRole('textbox', { name: /Margen que quieres/ }).fill('60');
+  await price.getByRole('button', { name: /^Usar 25/ }).click();
+  await price.getByRole('button', { name: 'Cubre mis costes y me deja margen' }).click();
+  await expect(price.getByRole('status')).toContainText('Cubre mis costes');
+  await expect(price.getByRole('status')).toContainText('25');
   expect(await violations(page)).toEqual([]);
 
   // Al volver, ya está analizado.
+  await page.goto('./#/valida/compite');
   await page.reload();
   await expect(page.getByText('Toca una estrella para ver más')).toBeVisible();
 
-  // Y el resto del análisis sigue ahí, con «Atrás» de vuelta a la esfera.
+  // Los 9 apartados, con «Atrás» de vuelta a la espiral.
   await page.getByRole('button', { name: 'Ver análisis completo' }).click();
-  await expect(page.getByRole('group', { name: 'Abre o cierra cada herramienta' })).toBeVisible();
+  await expect(page.locator('.cs-cards > li')).toHaveCount(9);
   await page.getByRole('button', { name: 'Volver' }).click();
   await expect(page.getByText('Toca una estrella para ver más')).toBeVisible();
-
-  await page.getByRole('button', { name: /^Precio/ }).click();
-  // El precio se decide en la propia ficha: con tus costes, y con su porqué.
-  const decide = page.getByRole('region', { name: 'Precio', exact: true });
-  await decide.getByRole('button', { name: 'Según mis costes' }).click();
-  await decide.getByRole('textbox', { name: /Te cuesta cada venta/ }).fill('10');
-  await decide.getByRole('textbox', { name: /Margen que quieres/ }).fill('60');
-  await decide.getByRole('button', { name: /^Usar 25/ }).click();
-  await decide.getByRole('button', { name: 'Cubre mis costes y me deja margen' }).click();
-  await expect(decide.getByRole('status')).toContainText('Cubre mis costes');
-  await expect(decide.getByRole('status')).toContainText('25');
-  expect(await violations(page)).toEqual([]);
-  await page.getByRole('button', { name: 'Mi precio', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Mi precio' })).toBeVisible();
-
-  // Las herramientas viven aquí mismo: se cambia de una a otra sin salir del espacio.
-  await expect(page.getByRole('heading', { name: 'Tu mercado de un vistazo' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Cómo adaptarte' })).toBeVisible();
-  await page.getByRole('button', { name: 'Mis competidores', exact: true }).click();
-  const mine = page.getByRole('region', { name: 'Mis competidores' });
-  await mine.getByRole('textbox', { name: /Nombre del competidor/ }).fill('Academia Norte');
-  await mine.getByRole('button', { name: 'Añadir', exact: true }).click();
-  await expect(mine.getByRole('heading', { name: 'Academia Norte' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Mi precio' })).toHaveCount(0);
-  await expect(page).toHaveURL(/#\/valida\/compite$/);
-  expect(await violations(page)).toEqual([]);
-  await page.getByRole('button', { name: 'Riesgos y estrategia' }).click();
-  await expect(page.getByRole('region', { name: 'Riesgos y estrategia' })).toBeVisible();
-  await page.getByRole('button', { name: 'Cerrar Riesgos y estrategia' }).click();
-  await expect(page.getByRole('region', { name: 'Riesgos y estrategia' })).toHaveCount(0);
 });
 
 test('Compite: lo que ya dices en la idea no se vuelve a preguntar', async ({ page }) => {
@@ -110,43 +117,90 @@ test('Compite: lo que ya dices en la idea no se vuelve a preguntar', async ({ pa
   await expect(page.getByText('Toca una estrella para ver más')).toBeVisible();
 });
 
-test('Análisis exprés: rival, queja, semáforo y frase guardada', async ({ page }) => {
-  await page.goto('./#/valida/compite');
-  await page.getByRole('button', { name: 'Analizar mi competencia' }).click({ force: true });
-  await page
-    .getByRole('textbox')
-    .fill(
-      'Clases particulares de matemáticas online para alumnos de ESO. Mi cliente ideal son padres preocupados. Cobraría 20 € la hora.',
-    );
-  await page.getByRole('button', { name: 'Seguir' }).click();
-  const express = page.getByRole('region', { name: /Análisis exprés/ });
-  await express.getByRole('button', { name: /Rivales/ }).click();
-  await express.getByRole('textbox', { name: 'Nombre del rival' }).fill('Academia Norte');
-  await express.getByRole('button', { name: 'Sumar rival' }).click();
-  await express.getByRole('button', { name: 'Directo', exact: true }).click();
-  await express.getByRole('button', { name: 'Suscripción' }).click();
+test('Compite: 9 apartados; Competidores queda listo, se resume en Tu proyecto y Astro responde', async ({
+  page,
+}) => {
+  await analyzed(page);
+  await page.getByRole('button', { name: 'Ver análisis completo' }).click();
+  await expect(page.locator('.cs-cards > li')).toHaveCount(9);
+  await expect(page.getByText('0 de 9 apartados listos')).toBeVisible();
   expect(await violations(page)).toEqual([]);
 
-  await express.getByRole('button', { name: /Quejas/ }).click();
-  await express.getByRole('textbox', { name: /De qué se quejan/ }).fill('Tardan mucho en contestar');
-  await express.getByRole('textbox', { name: /De qué se quejan/ }).blur();
-  await express
+  await page.getByRole('button', { name: 'Ruta esencial: sigue por Competidores' }).click();
+  await expect(page.getByRole('heading', { name: '¿Contra quién compites?' })).toBeVisible();
+  await page.getByText('¿Qué es esto?').click();
+  await expect(page.locator('.cs-what p')).toBeVisible();
+
+  for (const [name, type, size, cost] of [
+    ['Academia Sol', 'Directo', 'Pequeño', '18'],
+    ['Profe Online', 'Directo', 'Pequeño', '20'],
+    ['Vídeos gratis', 'Sustituto', 'Grande', '0'],
+  ] as const) {
+    const card = await addRival(page, name);
+    await card.getByRole('button', { name: type, exact: true }).click();
+    await card.getByRole('button', { name: size, exact: true }).click();
+    const paid = card.getByRole('textbox', { name: /Lo que cobra/ });
+    await paid.fill(cost);
+    await paid.blur();
+  }
+  await expect(page.locator('.cs-conclusion')).toContainText('Compites con 2 directos y 1 sustituto');
+  // El «0» es gratis, no «sin precio».
+  await expect(page.locator('.cs-card').filter({ hasText: 'Vídeos gratis' })).toContainText('Gratis');
+  await expect(page.locator('.cs-grid')).toContainText('Academia Sol');
+  expect(await violations(page)).toEqual([]);
+
+  // Astro responde con reglas y lo dice.
+  await page.getByText('Preguntar a Astro').click();
+  await expect(page.getByText('todavía no es una IA')).toBeVisible();
+  await page.getByRole('group', { name: 'Preguntas frecuentes' }).getByRole('button').first().click();
+  await expect(page.locator('.cs-reply')).not.toBeEmpty();
+  expect(await violations(page)).toEqual([]);
+
+  // Al volver, la tarjeta está lista y recupera el foco.
+  await page.getByRole('button', { name: 'Los 9 apartados' }).click();
+  await expect(page.getByText('1 de 9 apartados listos', { exact: true })).toBeVisible();
+  await expect(page.locator('#cs-tile-competidores')).toBeFocused();
+  await expect(page.locator('#cs-tile-competidores')).toContainText('Listo');
+
+  await page.goto('./#/proyecto');
+  await expect(page.locator('.hub-card').getByText(/1 de 9 apartados listos\. Compites con/)).toBeVisible();
+});
+
+test('Compite por apartados: rival, queja, mapa, semáforo y frase guardada', async ({ page }) => {
+  await analyzed(page);
+
+  // 1 · Competidores: quién es y cómo cobra.
+  await page.goto('./#/valida/competidores');
+  const card = await addRival(page, 'Academia Norte');
+  await card.getByRole('button', { name: 'Directo', exact: true }).click();
+  await card.getByRole('button', { name: 'Suscripción' }).click();
+  expect(await violations(page)).toEqual([]);
+
+  // 3 · Público: sus quejas, sin volver a preguntar el nombre.
+  await page.goto('./#/valida/publico');
+  const complaints = page.getByRole('region', { name: 'Quejas sobre tus rivales' });
+  await complaints.getByRole('textbox', { name: /De qué se quejan/ }).fill('Tardan mucho en contestar');
+  await complaints.getByRole('textbox', { name: /De qué se quejan/ }).blur();
+  await complaints
     .getByRole('button', { name: 'Plazo claro por escrito y, si no se cumple, no lo cobras' })
     .click();
+  expect(await violations(page)).toEqual([]);
 
-  await express.getByRole('button', { name: /Mapa/ }).click();
-  await express.getByRole('combobox', { name: 'Eje horizontal' }).selectOption('Rapidez');
-  await express.getByRole('combobox', { name: 'Eje vertical' }).selectOption('Precio');
-  const board = express.locator('.bd');
+  // 9 · Estrategia: el mapa lo pones tú.
+  await page.goto('./#/valida/estrategia');
+  const map = page.getByRole('region', { name: 'Mapa de posicionamiento' });
+  await map.getByRole('combobox', { name: 'Eje horizontal' }).selectOption('Rapidez');
+  await map.getByRole('combobox', { name: 'Eje vertical' }).selectOption('Precio');
+  const board = map.locator('.bd');
   await board.scrollIntoViewIfNeeded();
   const size = (await board.boundingBox())?.width ?? 0;
   // Tu ficha, tocando el mapa (abajo a la derecha); el rival, arriba a la izquierda.
   await board.click({ position: { x: size * 0.8, y: size * 0.8 } });
-  await express.getByRole('button', { name: /1 Academia Norte/ }).click();
+  await map.getByRole('button', { name: /1 Academia Norte/ }).click();
   await board.click({ position: { x: size * 0.2, y: size * 0.2 } });
-  await expect(express.getByRole('status')).toContainText('más rapidez y menos precio');
+  await expect(map.getByRole('status')).toContainText('más rapidez y menos precio');
   // Arrastrar y mover con el teclado.
-  const token = express.getByRole('button', { name: /^1\. Academia Norte: Rapidez/ });
+  const token = map.getByRole('button', { name: /^1\. Academia Norte: Rapidez/ });
   await token.scrollIntoViewIfNeeded();
   const from = await token.boundingBox();
   if (!from) throw new Error('sin ficha');
@@ -160,22 +214,25 @@ test('Análisis exprés: rival, queja, semáforo y frase guardada', async ({ pag
   await token.press('ArrowLeft');
   expect(await violations(page)).toEqual([]);
 
-  await express.getByRole('button', { name: /Semáforo/ }).click();
-  await express.getByRole('button', { name: 'Rapidez' }).click();
-  await express.getByRole('button', { name: 'Tu idea en Rapidez: bien' }).click();
-  await express.getByRole('button', { name: 'Academia Norte en Rapidez: mal' }).click();
-  await expect(express.getByText('Aquí ganas')).toBeVisible();
+  // 5 · Producto: el semáforo.
+  await page.goto('./#/valida/producto');
+  const lights = page.getByRole('region', { name: 'Tú contra ellos, punto por punto' });
+  await lights.getByRole('button', { name: 'Rapidez' }).click();
+  await lights.getByRole('button', { name: 'Tu idea en Rapidez: bien' }).click();
+  await lights.getByRole('button', { name: 'Academia Norte en Rapidez: mal' }).click();
+  await expect(lights.getByText('Aquí ganas')).toBeVisible();
   expect(await violations(page)).toEqual([]);
 
-  await express.getByRole('button', { name: /Tu frase/ }).click();
-  await expect(express.getByText(/Frente a Academia Norte, nuestro hueco está en rapidez/)).toBeVisible();
-  await express.getByRole('button', { name: 'Guardar en el proyecto' }).click();
-  await expect(express.getByRole('status')).toHaveText('Guardada.');
+  // 9 · Estrategia: la frase sale sola y se guarda.
+  await page.goto('./#/valida/estrategia');
+  const phrase = page.getByRole('region', { name: 'Tu frase' });
+  await expect(phrase.getByText(/Frente a Academia Norte, nuestro hueco está en rapidez/)).toBeVisible();
+  await phrase.getByRole('button', { name: 'Guardar en el proyecto' }).click();
+  await expect(phrase.getByRole('status')).toHaveText('Guardada.');
 
   await page.goto('./#/proyecto');
   await expect(page.locator('.hub-card').getByText(/Frente a Academia Norte/)).toBeVisible();
-  await page.goto('./#/valida/compite');
+  await page.goto('./#/valida/estrategia');
   await page.reload();
-  await page.getByRole('button', { name: /Tu frase/ }).click();
-  await expect(express.getByText(/Frente a Academia Norte/)).toBeVisible();
+  await expect(phrase.getByText(/Frente a Academia Norte/)).toBeVisible();
 });

@@ -174,10 +174,10 @@ export function saveAudience(text: string, done = ''): Promise<boolean> {
   );
 }
 
-/** Tus fichas de competidores (`compite.sheet`). */
-export function addMyRival(name: string): Promise<boolean> {
+/** Tus fichas de competidores (`compite.sheet`). `extra`: lo que ya se sabe, con su fuente. */
+export function addMyRival(name: string, extra: MyRivalChange = {}, id = rivalId()): Promise<boolean> {
   return writeClassic(
-    fromPanel((panel) => withMyRival(panel, name, rivalId())),
+    fromPanel((panel) => withMyRival(panel, name, id, extra)),
     { done: 'Competidor añadido', where: 'añadir un competidor' },
   );
 }

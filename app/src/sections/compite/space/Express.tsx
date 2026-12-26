@@ -1,13 +1,12 @@
 /**
- * Análisis exprés en cuatro pasos: tus rivales, sus quejas, el semáforo y tu frase. Se guarda solo
- * según escribes y se puede cambiar cuando quieras.
+ * Tres piezas del análisis exprés, cada una en su apartado: las quejas de tus rivales (Público y
+ * Opiniones), el semáforo (Producto) y tu frase (Estrategia). Se guardan solas según escribes.
  */
 import { useState } from 'preact/hooks';
 import type { PanelObject } from '../../../classic/panel';
 import { boardGap, boardOf } from '../../../domain/compite/board';
 import {
   CRITERIA,
-  EXPRESS_RIVALS,
   MAX_CRITERIA,
   ME,
   MIN_CRITERIA,
@@ -20,21 +19,10 @@ import {
   promiseOf,
   type Light,
 } from '../../../domain/compite/express';
-import { BILLING, RIVAL_TYPES, myRivals, type MyRival } from '../../../domain/compite/myRivals';
-import {
-  addMyRival,
-  changeMyRival,
-  removeMyRival,
-  savePhrase,
-  savePromise,
-  setLight,
-  toggleCriterion,
-} from '../../../state/compite';
-import { Icon } from '../../../ui/Icon';
+import type { MyRival } from '../../../domain/compite/myRivals';
+import { changeMyRival, savePhrase, savePromise, setLight, toggleCriterion } from '../../../state/compite';
+import { Choices } from '../areas/Choices';
 import { Field } from '../Field';
-import { BoardStep } from './BoardStep';
-
-type Step = 'rivals' | 'complaints' | 'map' | 'lights' | 'phrase';
 
 const LIGHTS: readonly { readonly id: Light; readonly label: string; readonly mark: string }[] = [
   { id: 'g', label: 'bien', mark: '✓' },
@@ -42,116 +30,15 @@ const LIGHTS: readonly { readonly id: Light; readonly label: string; readonly ma
   { id: 'r', label: 'mal', mark: '✕' },
 ];
 
-function Choices<T extends string>({
-  legend,
-  options,
-  value,
-  onPick,
+export function Complaints({
+  rivals,
+  promise,
 }: {
-  readonly legend: string;
-  readonly options: readonly { readonly id: T; readonly label: string }[];
-  readonly value: T | '';
-  readonly onPick: (id: T | '') => void;
+  readonly rivals: readonly MyRival[];
+  readonly promise: string;
 }) {
-  return (
-    <fieldset class="ex-set">
-      <legend>{legend}</legend>
-      <div class="ex-chips">
-        {options.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            class="ex-chip"
-            aria-pressed={value === o.id}
-            onClick={() => {
-              onPick(value === o.id ? '' : o.id);
-            }}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-function Rivals({ rivals }: { readonly rivals: readonly MyRival[] }) {
-  const [name, setName] = useState('');
-  const add = () => {
-    if (!name.trim()) return;
-    void addMyRival(name);
-    setName('');
-  };
-  return (
-    <>
-      <p class="ex-help">Apunta de 3 a 5. Solo el nombre es obligatorio.</p>
-      {rivals.map((r) => (
-        <article key={r.id} class="ex-card" aria-label={r.name}>
-          <header>
-            <h4>{r.name}</h4>
-            <button
-              type="button"
-              class="ex-x"
-              aria-label={`Quitar ${r.name}`}
-              onClick={() => void removeMyRival(r.id, r.name)}
-            >
-              <Icon name="close" size={16} />
-            </button>
-          </header>
-          <Field label="Web o red social" value={r.web} onSave={(web) => void changeMyRival(r.id, { web })} />
-          <Choices
-            legend="Tipo"
-            options={RIVAL_TYPES}
-            value={r.type}
-            onPick={(type) => void changeMyRival(r.id, { type })}
-          />
-          {r.type !== '' && <p class="ex-help">{RIVAL_TYPES.find((t) => t.id === r.type)?.help}</p>}
-          <Choices
-            legend="Cómo cobra"
-            options={BILLING}
-            value={r.billing}
-            onPick={(billing) => void changeMyRival(r.id, { billing })}
-          />
-        </article>
-      ))}
-      {rivals.length < EXPRESS_RIVALS && (
-        <form
-          class="ex-add"
-          onSubmit={(e) => {
-            e.preventDefault();
-            add();
-          }}
-        >
-          <input
-            class="text-input"
-            aria-label="Nombre del rival"
-            placeholder="Nombre del rival"
-            maxLength={40}
-            value={name}
-            onInput={(e) => {
-              setName(e.currentTarget.value);
-            }}
-          />
-          <button type="submit" class="btn btn--primary btn--small">
-            Sumar rival
-          </button>
-        </form>
-      )}
-      <details class="ex-help">
-        <summary>¿Directo, indirecto o sustituto?</summary>
-        {RIVAL_TYPES.map((t) => (
-          <p key={t.id}>
-            <b>{t.label}:</b> {t.help}
-          </p>
-        ))}
-      </details>
-    </>
-  );
-}
-
-function Complaints({ rivals, promise }: { readonly rivals: readonly MyRival[]; readonly promise: string }) {
   const ideas = hookIdeas(rivals);
-  if (!rivals.length) return <p class="ex-help">Primero apunta un rival en el paso 1.</p>;
+  if (!rivals.length) return <p class="ex-help">Primero apunta un rival en el apartado Competidores.</p>;
   return (
     <>
       <p class="ex-help">Abre sus reseñas de 1 a 3 estrellas y copia lo que más se repite.</p>
@@ -193,7 +80,7 @@ function Complaints({ rivals, promise }: { readonly rivals: readonly MyRival[]; 
   );
 }
 
-function Traffic({
+export function Traffic({
   panel,
   rivals,
 }: {
@@ -275,7 +162,7 @@ function Traffic({
   );
 }
 
-function Sentence({
+export function Sentence({
   panel,
   rivals,
 }: {
@@ -363,51 +250,5 @@ function Sentence({
         </div>
       )}
     </>
-  );
-}
-
-export function Express({ panel }: { readonly panel: PanelObject | null }) {
-  const [step, setStep] = useState<Step | null>(null);
-  const rivals = myRivals(panel).slice(0, EXPRESS_RIVALS);
-  const lights = lightsOf(panel);
-  const steps: readonly { readonly id: Step; readonly title: string; readonly state: string }[] = [
-    { id: 'rivals', title: 'Rivales', state: `${String(rivals.length)} de ${String(EXPRESS_RIVALS)}` },
-    {
-      id: 'complaints',
-      title: 'Quejas',
-      state: `${String(rivals.filter((r) => r.bad.trim()).length)} apuntadas`,
-    },
-    { id: 'map', title: 'Mapa', state: `${String(Object.keys(boardOf(panel).points).length)} puestas` },
-    { id: 'lights', title: 'Semáforo', state: `${String(lights.criteria.length)} criterios` },
-    { id: 'phrase', title: 'Tu frase', state: phraseOf(panel) ? 'guardada' : 'pendiente' },
-  ];
-  return (
-    <section class="sp-block ex" aria-labelledby="ex-t">
-      <h3 id="ex-t">Análisis exprés · 5 minutos</h3>
-      <ol class="ex-steps">
-        {steps.map((s, i) => (
-          <li key={s.id}>
-            <button
-              type="button"
-              class="ex-step"
-              aria-expanded={step === s.id}
-              onClick={() => {
-                setStep(step === s.id ? null : s.id);
-              }}
-            >
-              <span class="ex-n" aria-hidden="true">
-                {i + 1}
-              </span>{' '}
-              <b>{s.title}</b> <small>{s.state}</small>
-            </button>
-          </li>
-        ))}
-      </ol>
-      {step === 'rivals' && <Rivals rivals={rivals} />}
-      {step === 'complaints' && <Complaints rivals={rivals} promise={promiseOf(panel)} />}
-      {step === 'map' && <BoardStep panel={panel} rivals={rivals} />}
-      {step === 'lights' && <Traffic panel={panel} rivals={rivals} />}
-      {step === 'phrase' && <Sentence panel={panel} rivals={rivals} />}
-    </section>
   );
 }

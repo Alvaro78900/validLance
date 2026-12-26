@@ -196,7 +196,10 @@ export interface BriefAdjust {
 export function withAdjust(panel: PanelObject, change: BriefAdjust): PanelObject {
   let next = panel;
   if (change.sector !== undefined) next = patch(next, 'idea', { sector: change.sector });
-  if (change.name !== undefined) next = patch(next, 'idea', { name: change.name.slice(0, 40) });
+  // Solo si cambia de verdad: el nombre automático puede pasar de 40 letras y recortarlo lo convertiría
+  // en «tuyo», y saldría el aviso de que tu idea ha cambiado sin que la hayas tocado.
+  if (change.name !== undefined && change.name !== textAt(section(next, 'idea'), 'name'))
+    next = patch(next, 'idea', { name: change.name.slice(0, 40) });
   if (change.scope !== undefined) next = withBrief(next, { scope: change.scope });
   const adj: Record<string, unknown> = {};
   if (change.model !== undefined) adj['model'] = change.model;

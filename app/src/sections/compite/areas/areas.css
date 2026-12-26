@@ -1,0 +1,519 @@
+/* Los apartados del análisis: conclusión arriba, gráfico o tabla en medio y una acción al final. */
+.cs {
+  --purple: #a96be0;
+  --purple-ink: #dcc0ff;
+
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.cs-head {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.cs-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-left: -6px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.cs-what {
+  width: 100%;
+}
+
+.cs-what summary,
+.cs-astro summary,
+.cs-sugg summary,
+.cs-summary summary {
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+}
+
+.cs-what p {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* Estado: forma y texto, no solo color */
+.cs-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.cs-state--pending {
+  color: var(--muted);
+}
+
+.cs-state--doing {
+  color: var(--warn);
+}
+
+.cs-state--done {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.cs-conclusion {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid rgb(196 30 58 / 45%);
+  border-radius: var(--radius);
+  background: linear-gradient(160deg, rgb(110 20 35 / 45%), var(--surface) 70%);
+  color: var(--white);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.cs-missing {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+
+.cs ul.cs-counts,
+.cs ul.cs-sheets,
+.cs ul.cs-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Competidores: cuántos de cada tipo */
+.cs-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cs-counts li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 10px 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 0.8125rem;
+}
+
+.cs-counts b {
+  font-size: 1.5rem;
+  color: var(--white);
+}
+
+.cs-shape {
+  color: var(--faint);
+}
+
+.cs-shape--direct {
+  color: var(--red-ink);
+}
+
+.cs-shape--indirect {
+  color: var(--white);
+}
+
+.cs-shape--substitute {
+  color: var(--warn);
+}
+
+.cs-block {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cs-block > h3 {
+  font-size: 1.0625rem;
+}
+
+/* Grupos de rivales: tabla 3 × 3 */
+.cs-grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 0.8125rem;
+}
+
+.cs-grid th {
+  padding: 4px 2px;
+  color: var(--muted);
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.cs-grid tbody th {
+  text-align: left;
+}
+
+.cs-grid thead th:first-child {
+  width: 4.6rem;
+}
+
+.cs-grid td {
+  height: 56px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  vertical-align: top;
+}
+
+.cs-you {
+  display: block;
+  color: var(--red-ink);
+  font-weight: 700;
+}
+
+.cs-chipname {
+  display: block;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* Fichas */
+.cs-sheets {
+  display: grid;
+  gap: 8px;
+}
+
+.cs-card {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.cs-card > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.cs-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.cs-card > summary > svg {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.2s var(--ease);
+}
+
+.cs-card[open] > summary > svg {
+  transform: rotate(90deg);
+}
+
+.cs .cp-mr-av {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--red);
+  border-radius: 8px;
+  background: var(--maroon);
+  color: var(--white);
+  font-weight: 700;
+}
+
+.cs-card-h {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cs-card-h small {
+  color: var(--muted);
+}
+
+.cs-card-b {
+  display: grid;
+  gap: 10px;
+  padding: 0 12px 12px;
+}
+
+.cs .cp-mr-f {
+  display: grid;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+
+.cs-src {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.cs-note {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.cs-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.cs-tag--real {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.cs-tag--none {
+  border-style: dashed;
+}
+
+.cs-look {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.cs-look a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+}
+
+.cs-sugg-g {
+  display: grid;
+  gap: 6px;
+  padding-block: 6px;
+}
+
+.cs-sugg-g h4 {
+  font-size: 0.9375rem;
+}
+
+/* «Qué hacer con esto» y Astro */
+.cs-todo {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid rgb(196 30 58 / 40%);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.cs-todo h3 {
+  color: var(--red-ink);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cs-todo .btn {
+  width: 100%;
+  justify-content: center;
+  min-height: 48px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.cs-astro {
+  padding: 0 14px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.cs-astro-b {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 8px;
+}
+
+.cs-reply-q {
+  color: var(--faint);
+  font-size: 0.8125rem;
+}
+
+.cs-reply p {
+  margin: 0;
+}
+
+/* Las fichas de Público y Precio ya tienen el título arriba */
+.cs .sp-sheet > h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Público: el único morado de la app (pedido para este apartado) */
+.cs--publico .eyebrow,
+.cs--publico .cs-todo h3 {
+  color: #dcc0ff;
+}
+
+.cs--publico .cs-conclusion,
+.cs--publico .cs-todo {
+  border-color: rgb(169 107 224 / 55%);
+}
+
+/* Las 9 tarjetas del análisis completo */
+.cs-home,
+.cs-ready {
+  display: grid;
+  gap: 10px;
+}
+
+.cs-ready p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.cs-meter {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.cs-meter i {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line-strong);
+}
+
+.cs-meter i.is-doing {
+  background: repeating-linear-gradient(90deg, var(--warn) 0 4px, transparent 4px 7px);
+}
+
+.cs-meter i.is-done {
+  background: var(--ok);
+}
+
+.cs-route {
+  justify-content: center;
+  min-height: 48px;
+}
+
+.cs-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 10px;
+}
+
+.cs-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 12px;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cs-tile:hover {
+  border-color: var(--red);
+}
+
+.cs-tile-n {
+  display: grid;
+  grid-row: 1 / span 4;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  font-weight: 800;
+}
+
+.cs-tile--essential .cs-tile-n {
+  border-color: var(--red);
+  background: var(--maroon);
+  color: var(--white);
+}
+
+.cs-tile--publico .cs-tile-n {
+  border-color: var(--purple);
+  background: #3a1160;
+}
+
+.cs-tile-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cs-tile b {
+  font-size: 1.0625rem;
+  color: var(--white);
+}
+
+.cs-tile-q {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.cs-tile-line {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.cs-tile-tag {
+  color: var(--red-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cs-tile--advanced .cs-tile-tag {
+  color: var(--faint);
+}
+
+.cs-summary {
+  min-width: 0;
+}
+
+.cs-report {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

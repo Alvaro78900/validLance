@@ -27,6 +27,8 @@ El propietario está aprendiendo a programar: **explícale todo en español senc
 - TypeScript estricto, módulos pequeños, nombres de código en inglés y comentarios y textos en español.
 - Lógica en funciones puras con pruebas. Nada de `innerHTML` ni parecidos con datos de la persona (el linter lo impide). CSP estricta.
 - Colores prioritarios: **granate, negro y blanco**; el rojo, para las acciones. **Nada de morado.**
+  Única excepción (pedida por el propietario): en Compite, la estrella y el apartado «Público» usan
+  morado oscuro.
 - Barra de abajo, en este orden: **Tu proyecto · Valida · Agentes (en el centro, con Astro en medio, Orión y los demás alrededor) · Lanza · Comunidad**.
 - **Datos compartidos con la clásica:** la nueva lee y escribe `lv_panel_v1` con el formato exacto de la clásica. Escribe siempre con `writeClassic` (copia de seguridad antes, «Deshacer» y aviso si la clásica pisa el cambio). Nunca cambies ese formato.
 - La lógica copiada de la clásica lleva **pruebas de oro** (`app/scripts/clasica/oro-*.mjs`): la nueva tiene que responder exactamente lo mismo que `app.js`.

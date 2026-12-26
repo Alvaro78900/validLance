@@ -5,8 +5,21 @@ import { tabLabel } from './BottomBar';
 import { effectivePanel, recordAt, textAt } from '../classic/state';
 import { classic } from '../state/classic';
 
-const SUB_LABEL: Readonly<Record<SubId, string>> = { compite: 'Compite', analisis: 'Análisis completo' };
 import { Icon } from './Icon';
+
+const SUB_LABEL: Readonly<Record<SubId, string>> = {
+  compite: 'Compite',
+  analisis: 'Análisis completo',
+  competidores: 'Competidores',
+  mercado: 'Mercado',
+  publico: 'Público',
+  precio: 'Precio',
+  producto: 'Producto',
+  marketing: 'Marketing',
+  web: 'Web y buscadores',
+  opiniones: 'Opiniones',
+  estrategia: 'Estrategia',
+};
 
 export function Header() {
   const current = route.value;

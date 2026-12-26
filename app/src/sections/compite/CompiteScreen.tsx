@@ -1,13 +1,13 @@
 /**
- * Compite: un espacio de trabajo, no un recorrido. Escribes tu idea, el análisis se actualiza solo, y
- * abres y cierras las herramientas de competencia que quieras, en el orden que quieras. Lee y guarda tus datos compartidos con la clásica (lo mismo que ella, con copia y «Deshacer»).
- * Se descarga aparte, solo al abrir Compite.
+ * El análisis completo: tu idea arriba (se actualiza sola) y los 9 apartados como tarjetas, con su
+ * estado y su conclusión. Debajo, el resumen, el informe y las fuentes. Lee y guarda tus datos
+ * compartidos con la clásica (lo mismo que ella, con copia y «Deshacer»). Se descarga aparte.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { PanelObject } from '../../classic/panel';
 import { effectivePanel, recordAt, textAt } from '../../classic/state';
 import { MODELS } from '../../data/classic.generated';
-import { analyze, withAdopt } from '../../domain/compite/analyze';
+import { analyze } from '../../domain/compite/analyze';
 import {
   appendStem,
   briefText,
@@ -23,57 +23,37 @@ import {
   type BriefAdjust,
 } from '../../domain/compite/brief';
 import type { StemKey } from '../../domain/compite/intake';
-import { selectedRival } from '../../domain/compite/choices';
-import { edgeOf, myRivals, type MyRival } from '../../domain/compite/myRivals';
+import { edgeOf, myRivals, RIVAL_TYPES, SIZES, type MyRival } from '../../domain/compite/myRivals';
 import { audienceOf, priceDecision, type PriceDecision } from '../../domain/compite/decisions';
-import { buildFlow, formatNumber, type MarketAdjust } from '../../domain/compite/market';
+import { buildFlow, formatNumber } from '../../domain/compite/market';
 import { nicheForRan } from '../../domain/compite/niches';
+import { overview } from '../../domain/compite/overview';
 import { reportFileName, reportText, type SavedReading } from '../../domain/compite/report';
 import { pickableFrom } from '../../domain/idea/businessModel';
 import { activeModel, modelBarLabel } from '../../domain/project/model';
 import { readProjectIdea } from '../../domain/project/reading';
 import { copyText, downloadText } from '../../lib/download';
 import { classic } from '../../state/classic';
-import {
-  discardEdit,
-  resetAdjust,
-  resetMarket,
-  saveAdjust,
-  saveAnalysis,
-  saveBriefText,
-  saveMarket,
-} from '../../state/compite';
+import { discardEdit, resetAdjust, saveAdjust, saveAnalysis, saveBriefText } from '../../state/compite';
 import { reportError } from '../../state/errors';
 import { showToast } from '../../state/toasts';
-import { once } from '../../ui/LazyView';
 import { Icon } from '../../ui/Icon';
-import { Skeleton } from '../../ui/Skeleton';
 import { ModelSheet } from '../proyecto/ModelSheet';
+import { AreaCards } from './areas/AreaCards';
+import { openTool, takeAdjust } from './areas/nav';
 import { BriefEdit, BriefRecap } from './BriefCard';
 import { SimulationNote } from './common';
-import type { DetailCards as DetailCardsView } from './DetailCards';
-import {
-  allOpen,
-  rememberCards,
-  rememberedCards,
-  toggleAll,
-  toggleCard,
-  withCard,
-  type CardId,
-  type OpenCards,
-} from './detailState';
-import { MAIN_TOOLS, TOOLS } from './tools';
+import { Sources } from './RealCompetitors';
+import { Overview } from './space/Overview';
 import './compite.css';
-
-/** El «Detalle por áreas» se descarga aparte, a la vez que se ve el resumen. */
-const loadDetail = once(() => import('./DetailCards').then((m) => m.DetailCards));
+import './space/space.css';
+import './areas/areas.css';
 
 const TOO_SHORT = 'Cuéntanos tu idea con al menos una frase: qué ofreces y a quién.';
 const SAVE_DELAY_MS = 500;
 /** Tras dejar de escribir, cuánto se espera para actualizar el análisis solo. */
 const LIVE_DELAY_MS = 900;
 
-const reducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** El presupuesto que escribiste en «Ajusta tu análisis», como texto. */
 const budgetText = (panel: PanelObject): string => {
   const value = recordAt(recordAt(recordAt(panel, 'compite'), 'brief'), 'adj')['budget'];
@@ -105,7 +85,11 @@ function sheetText(rivals: readonly MyRival[], edge: string): string {
   const lines = ['## Mis competidores (apuntados por ti)'];
   for (const r of rivals) {
     const parts = [
+      RIVAL_TYPES.find((t) => t.id === r.type)?.label.toLowerCase() ?? '',
+      SIZES.find((t) => t.id === r.size)?.label.toLowerCase() ?? '',
+      r.offer && `ofrece: ${r.offer}`,
       r.price === null ? '' : `precio: ${formatNumber(r.price, r.price % 1 ? 2 : 0)}`,
+      r.priceNote && `precio publicado: ${r.priceNote}`,
       r.good && `hace bien: ${r.good}`,
       r.bad && `flojea en: ${r.bad}`,
       r.web && `web: ${r.web}`,
@@ -165,26 +149,9 @@ export function CompiteScreen() {
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState('');
   const [adjOpen, setAdjOpen] = useState(false);
-  const [openCards, setOpenState] = useState<OpenCards>(rememberedCards);
-  const setOpenCards = (next: OpenCards | ((open: OpenCards) => OpenCards)) => {
-    setOpenState((open) => {
-      const value = typeof next === 'function' ? next(open) : next;
-      rememberCards(value);
-      return value;
-    });
-  };
-  const [Detail, setDetail] = useState<typeof DetailCardsView | null>(null);
-  const [detailFailed, setDetailFailed] = useState(false);
-  /** Lo que marcan los deslizadores del mercado mientras se guarda (para verlo al momento). */
-  const [mktDraft, setMktDraft] = useState<MarketAdjust | null>(null);
   const [modelOpen, setModelOpen] = useState(false);
   const textSave = useDelayedSave(saveBriefText);
   const fieldSave = useDelayedSave((change: BriefAdjust) => saveAdjust(change));
-  const marketSave = useDelayedSave((change: MarketAdjust) =>
-    saveMarket(change).finally(() => {
-      setMktDraft(null);
-    }),
-  );
   const lastStored = useRef(stored);
 
   // Si tu idea cambia fuera de aquí (la clásica, otra pestaña, «Deshacer»), se ve al momento.
@@ -206,36 +173,24 @@ export function CompiteScreen() {
   );
   const reading = useMemo(() => readBrief(live), [live]);
   const stale = ran ? isStale(live) : false;
-  // El detalle se pide en cuanto hay un análisis que enseñar (o al pulsar «Reintentar»).
-  const hasRan = ran !== null;
-  useEffect(() => {
-    if (!hasRan || Detail || detailFailed) return;
-    let alive = true;
-    loadDetail()
-      .then((view) => {
-        if (alive) setDetail(() => view);
-      })
-      .catch((error: unknown) => {
-        reportError(error, 'cargar el detalle de Compite', { notify: false });
-        if (alive) setDetailFailed(true);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [hasRan, Detail, detailFailed]);
-
   const flow = useMemo(
-    () =>
-      ran ? buildFlow(ranAnalysis(ran), { ...marketAdjust(panel), ...mktDraft }, userRivals(panel)) : null,
-    [panel, ran, mktDraft],
+    () => (ran ? buildFlow(ranAnalysis(ran), marketAdjust(panel), userRivals(panel)) : null),
+    [panel, ran],
   );
   const engine = modelEngine(full);
   const model = activeModel(panel);
   const compite = recordAt(full, 'compite');
   const adopt = flags(compite['adopt']);
-  const score = flow ? withAdopt(flow.rep, adopt) : null;
   const niche = ran ? nicheForRan(ran) : null;
   const editMode = !ran || editing;
+
+  // «Ajústalo» desde un apartado: se abre aquí el ajuste de lo detectado en tu idea.
+  useEffect(() => {
+    if (!takeAdjust()) return;
+    setEditing(true);
+    setAdjOpen(true);
+    setFocusText((n) => n + 1);
+  }, []);
 
   /** Actualiza el análisis con lo que ves (sin animación ni pasos: al momento). */
   async function applyNow(quiet: boolean) {
@@ -272,20 +227,6 @@ export function CompiteScreen() {
       window.clearTimeout(timer);
     };
   }, [needsUpdate, applying, draft, fields, panel]);
-
-  /** Lleva a una tarjeta del detalle, abriéndola (`Aa()` de la clásica). */
-  function scrollToCard(id: CardId, focus: boolean) {
-    requestAnimationFrame(() => {
-      const card = document.getElementById(`cp-fc-${id}`);
-      card?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
-      if (focus) card?.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
-    });
-  }
-
-  function openCard(id: CardId) {
-    setOpenCards((open) => withCard(open, id));
-    scrollToCard(id, true);
-  }
 
   function addStem(key: StemKey) {
     setTouched(true);
@@ -333,11 +274,11 @@ export function CompiteScreen() {
   const projectReading = readProjectIdea(panel);
 
   return (
-    <div class="section-inner cp">
+    <div class="section-inner cp cs">
       <header class="section-head">
         <p class="eyebrow">Compite</p>
         <h2 class="section-title">Tu competencia</h2>
-        <p class="muted">Escribe tu idea y apunta lo que sabes. Tú decides.</p>
+        <p class="muted">9 apartados. Empieza por los 4 esenciales. Tú decides.</p>
       </header>
 
       {editMode ? (
@@ -411,91 +352,51 @@ export function CompiteScreen() {
         />
       )}
 
-      {flow && score && ran ? (
+      <AreaCards panel={panel} />
+
+      {flow && ran ? (
         <>
-          <Toolbar
-            open={openCards}
-            status={toolStatus(panel)}
-            onToggle={(id) => {
-              const opening = !openCards[id];
-              setOpenCards(toggleCard(openCards, id));
-              if (opening) scrollToCard(id, false);
-            }}
-            onAll={() => {
-              setOpenCards(toggleAll(openCards));
-            }}
-            onCopy={() => {
-              const r = report();
-              if (!r) return;
-              void copyText(r.text).then((ok) => {
-                showToast(ok ? 'Informe copiado como texto' : 'No se pudo copiar. Prueba con Descargar.', {
-                  tone: ok ? 'info' : 'error',
+          <details class="cs-summary">
+            <summary>Resumen rápido de tu mercado</summary>
+            <Overview data={overview(panel, ran, flow, niche)} onOpen={openTool} />
+          </details>
+          <div class="cs-report">
+            <button
+              type="button"
+              class="btn btn--small"
+              onClick={() => {
+                const r = report();
+                if (!r) return;
+                void copyText(r.text).then((ok) => {
+                  showToast(ok ? 'Informe copiado como texto' : 'No se pudo copiar. Prueba con Descargar.', {
+                    tone: ok ? 'info' : 'error',
+                  });
                 });
-              });
-            }}
-            onDownload={() => {
-              const r = report();
-              if (!r) return;
-              try {
-                downloadText(r.file, r.text, 'text/markdown');
-                showToast('Informe descargado', { tone: 'info' });
-              } catch (err) {
-                reportError(err, 'descargar el informe');
-              }
-            }}
-          />
-          {Detail ? (
-            <Detail
-              flow={flow}
-              ran={ran}
-              niche={niche}
-              hits={(ran.det?.['niche'] as { hits?: string[] } | null | undefined)?.hits ?? []}
-              score={score}
-              open={openCards}
-              onClose={(id) => {
-                setOpenCards(toggleCard(openCards, id));
               }}
-              onFix={() => {
-                setEditing(true);
-                setAdjOpen(true);
-                setFocusText((n) => n + 1);
+            >
+              <Icon name="copy" size={16} /> Copiar informe
+            </button>
+            <button
+              type="button"
+              class="btn btn--small"
+              onClick={() => {
+                const r = report();
+                if (!r) return;
+                try {
+                  downloadText(r.file, r.text, 'text/markdown');
+                  showToast('Informe descargado', { tone: 'info' });
+                } catch (err) {
+                  reportError(err, 'descargar el informe');
+                }
               }}
-              onMarket={(change) => {
-                const next = { ...mktDraft, ...change };
-                setMktDraft(next);
-                marketSave.schedule(next);
-              }}
-              onMarketReset={() => {
-                marketSave.cancel();
-                setMktDraft(null);
-                void resetMarket();
-              }}
-              road={flags(compite['road'])}
-              star={flags(compite['star'])}
-              adopt={adopt}
-              selected={selectedRival(panel)}
-              price={priceDecision(panel)}
-              rivals={myRivals(panel)}
-              edge={edgeOf(panel)}
-              audience={audienceOf(panel)}
-              onOpen={openCard}
-            />
-          ) : detailFailed ? (
-            <div class="note">
-              No he podido cargar las herramientas. ¿Tienes conexión?{' '}
-              <button
-                type="button"
-                class="btn btn--small"
-                onClick={() => {
-                  setDetailFailed(false);
-                }}
-              >
-                Reintentar
-              </button>
-            </div>
-          ) : (
-            <Skeleton lines={3} label="Cargando las herramientas…" />
-          )}
+            >
+              <Icon name="download" size={16} /> Descargar
+            </button>
+          </div>
+          <details class="cs-summary">
+            <summary>Fuentes</summary>
+            <Sources flow={flow} />
+          </details>
           <SimulationNote />
         </>
       ) : null}
@@ -509,104 +410,5 @@ export function CompiteScreen() {
         }}
       />
     </div>
-  );
-}
-
-interface ToolbarProps {
-  readonly status: ToolStatus;
-  readonly open: OpenCards;
-  readonly onToggle: (id: CardId) => void;
-  readonly onAll: () => void;
-  readonly onCopy: () => void;
-  readonly onDownload: () => void;
-}
-
-/** Lo que llevas puesto en cada una de las tres principales (vacío hasta que tú pongas algo). */
-type ToolStatus = Partial<Record<CardId, string>>;
-
-function toolStatus(panel: PanelObject | null): ToolStatus {
-  const rivals = myRivals(panel).length;
-  const price = panel ? priceDecision(panel) : null;
-  const audience = panel ? audienceOf(panel) : '';
-  return {
-    ...(rivals ? { mine: `${String(rivals)} ${rivals === 1 ? 'apuntado' : 'apuntados'}` } : {}),
-    ...(price && price.v !== null
-      ? { est: `${formatNumber(price.v, price.v % 1 ? 2 : 0)} ${price.u || '€'}` }
-      : {}),
-    ...(audience ? { aud: audience } : {}),
-  };
-}
-
-/** Panel de fichas: tres principales con su estado; el resto, en «Más análisis». Nada viene abierto. */
-function Toolbar({ open, status, onToggle, onAll, onCopy, onDownload }: ToolbarProps) {
-  const extraOpen = TOOLS.some((t) => !MAIN_TOOLS.has(t.id) && open[t.id]);
-  const [more, setMore] = useState(extraOpen);
-  const showMore = more || extraOpen;
-  const done = [...MAIN_TOOLS].filter((id) => status[id]).length;
-  const tile = (t: (typeof TOOLS)[number]) => {
-    const main = MAIN_TOOLS.has(t.id);
-    const value = status[t.id];
-    return (
-      <button
-        key={t.id}
-        type="button"
-        class={`cp-tool${main ? ' cp-tool--main' : ''}${value ? ' has-data' : ''}`}
-        aria-pressed={open[t.id] ? 'true' : 'false'}
-        onClick={() => {
-          onToggle(t.id);
-        }}
-      >
-        <span class="cp-tool-i">
-          <Icon name={t.icon} size={main ? 24 : 20} />
-        </span>
-        <span class="cp-tool-l">{t.label}</span>
-        {main && ' '}
-        {main && <span class="cp-tool-s">{value ?? 'Sin datos'}</span>}
-      </button>
-    );
-  };
-  return (
-    <section class="card cp-tools" aria-labelledby="cp-tools-t">
-      <div class="cp-tools-hd">
-        <h2 id="cp-tools-t" class="cp-tools-t">
-          Tu panel
-        </h2>
-        <span class="cp-tools-n">
-          {done}/{MAIN_TOOLS.size} con datos
-        </span>
-      </div>
-      <div class="cp-meter" aria-hidden="true">
-        {[...MAIN_TOOLS].map((id) => (
-          <i key={id} class={status[id] ? 'on' : ''} />
-        ))}
-      </div>
-      <div role="group" aria-label="Abre o cierra cada herramienta" class="cp-tools-w">
-        <div class="cp-tools-main">{TOOLS.filter((t) => MAIN_TOOLS.has(t.id)).map(tile)}</div>
-        <button
-          type="button"
-          class="btn btn--small btn--ghost cp-more"
-          aria-expanded={showMore ? 'true' : 'false'}
-          onClick={() => {
-            setMore(!showMore);
-          }}
-        >
-          <Icon name={showMore ? 'close' : 'plus'} size={16} /> Más análisis
-        </button>
-        {showMore && <div class="cp-tools-extra">{TOOLS.filter((t) => !MAIN_TOOLS.has(t.id)).map(tile)}</div>}
-      </div>
-      <div class="cp-tools-ft">
-        {showMore && (
-          <button type="button" class="btn btn--small btn--ghost" onClick={onAll}>
-            {allOpen(open) ? 'Cerrar todas' : 'Abrir todas'}
-          </button>
-        )}
-        <button type="button" class="btn btn--small" onClick={onCopy}>
-          <Icon name="copy" size={16} /> Copiar informe
-        </button>
-        <button type="button" class="btn btn--small" onClick={onDownload}>
-          <Icon name="download" size={16} /> Descargar
-        </button>
-      </div>
-    </section>
   );
 }

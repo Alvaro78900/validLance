@@ -4,13 +4,16 @@
  * aparte). Se para fuera de pantalla y con la app en segundo plano; con «menos movimiento», quieto.
  */
 import type { SunColors } from './colors';
-import { BEAM, ORB, STAR, VERTEX } from './shaders';
+import { BEAM, GALAXY, STAR, VERTEX } from './shaders';
 
 export interface SceneTargets {
-  readonly orb: () => HTMLElement | null;
+  /** El botón de la espiral: su centro y su anchura mandan dónde y cómo de grande se dibuja. */
+  readonly galaxy: () => HTMLElement | null;
   readonly suns: readonly { readonly el: () => HTMLElement | null; readonly colors: SunColors }[];
   /** 0 (en calma) o 1 (analizando). */
   readonly energy: () => number;
+  /** Cuánto va de la aparición de las estrellas, de 0 a 1. */
+  readonly reveal: () => number;
 }
 
 export interface Scene {
@@ -55,10 +58,10 @@ function compile(gl: WebGLRenderingContext, fragment: string): Program | null {
 export function startScene(canvas: HTMLCanvasElement, targets: SceneTargets): Scene | null {
   const gl = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: false });
   if (!gl) return null;
-  const orb = compile(gl, ORB);
+  const galaxy = compile(gl, GALAXY);
   const sun = compile(gl, STAR);
   const beam = compile(gl, BEAM);
-  if (!orb || !sun || !beam) return null;
+  if (!galaxy || !sun || !beam) return null;
 
   const quad = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -76,6 +79,9 @@ export function startScene(canvas: HTMLCanvasElement, targets: SceneTargets): Sc
   let last = performance.now();
   let time = 12;
   let energy = 0;
+  /** Con las estrellas fuera, la espiral baja su brillo y abre sus brazos por detrás de ellas. */
+  let dim = 1;
+  let spread = 1.12;
 
   interface Body {
     x: number;
@@ -119,8 +125,21 @@ export function startScene(canvas: HTMLCanvasElement, targets: SceneTargets): Sc
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
 
-    const c = body(targets.orb(), box);
+    const c = body(targets.galaxy(), box);
     const stars = targets.suns.map((s) => ({ at: body(s.el(), box), colors: s.colors }));
+    const starsOut = stars.some((s) => s.at);
+    const ease = still.matches ? 1 : Math.min(1, dt * 3);
+    dim += ((starsOut ? 0.62 : 1) - dim) * ease;
+    spread += ((starsOut ? 1.55 : 1.12) - spread) * ease;
+    const radius = c ? c.r * spread : 0;
+    if (c) {
+      use(galaxy as Program, c.x - radius * 1.3, c.y - radius * 0.9, radius * 2.6, radius * 1.8);
+      gl.uniform2f((galaxy as Program).u('uCenter'), c.x, c.y);
+      gl.uniform1f((galaxy as Program).u('uR'), radius);
+      gl.uniform1f((galaxy as Program).u('uEnergy'), energy);
+      gl.uniform1f((galaxy as Program).u('uDim'), dim);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
     for (const s of stars) {
       if (!c || !s.at) continue;
       const pad = 14 * scale;
@@ -128,17 +147,9 @@ export function startScene(canvas: HTMLCanvasElement, targets: SceneTargets): Sc
       const y0 = Math.min(c.y, s.at.y) - pad;
       use(beam as Program, x0, y0, Math.abs(c.x - s.at.x) + pad * 2, Math.abs(c.y - s.at.y) + pad * 2);
       const dir = Math.sign(s.at.x - c.x);
-      gl.uniform2f((beam as Program).u('uA'), c.x + dir * c.r, c.y);
+      gl.uniform2f((beam as Program).u('uA'), c.x + dir * radius * 0.14, c.y);
       gl.uniform2f((beam as Program).u('uB'), s.at.x - dir * s.at.r, s.at.y);
       gl.uniform3f((beam as Program).u('uHot'), ...s.colors.hot);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-    }
-    if (c) {
-      const half = c.r * 2;
-      use(orb as Program, c.x - half, c.y - half, half * 2, half * 2);
-      gl.uniform2f((orb as Program).u('uCenter'), c.x, c.y);
-      gl.uniform1f((orb as Program).u('uR'), c.r);
-      gl.uniform1f((orb as Program).u('uEnergy'), energy);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
     for (const s of stars) {
@@ -150,6 +161,7 @@ export function startScene(canvas: HTMLCanvasElement, targets: SceneTargets): Sc
       gl.uniform3f((sun as Program).u('uDark'), ...s.colors.dark);
       gl.uniform3f((sun as Program).u('uMid'), ...s.colors.mid);
       gl.uniform3f((sun as Program).u('uHot'), ...s.colors.hot);
+      gl.uniform1f((sun as Program).u('uReveal'), still.matches ? 1 : targets.reveal());
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
   }

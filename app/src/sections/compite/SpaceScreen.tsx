@@ -1,45 +1,70 @@
 /**
- * Compite, primera pantalla: la esfera de energía. Al tocarla se hace el análisis de competencia de la
- * app; después salen dos estrellas, «Público» y «Precio», con sus fichas. El resto del análisis sigue
- * en «Ver análisis completo».
+ * Compite, primera pantalla: la espiral cósmica en el centro. Al tocarla se encienden las balizas
+ * mientras se hace el análisis, y aparecen las estrellas «Público» y «Precio», que llevan a sus
+ * apartados. Los 9 apartados están en «Ver análisis completo».
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { navigate } from '../../app/navigation';
+import { hrefFor, type Route, type SubId } from '../../app/router';
 import { effectivePanel } from '../../classic/state';
 import { analyze } from '../../domain/compite/analyze';
 import { briefText, isStale, ranBrief, ranFlow, readBrief } from '../../domain/compite/brief';
 import { cleanPrice } from '../../domain/compite/decisions';
 import { buildFlow } from '../../domain/compite/market';
-import { nicheForRan } from '../../domain/compite/niches';
-import { overview } from '../../domain/compite/overview';
+import { readyCount, SECTIONS } from '../../domain/compite/sections';
 import { MIN_IDEA, missingData, type QuestionId } from '../../domain/compite/space';
 import { classic } from '../../state/classic';
 import { saveAnalysis, saveAudience, saveBriefText, savePrice } from '../../state/compite';
 import { reportError } from '../../state/errors';
-import { once } from '../../ui/LazyView';
-import { Skeleton } from '../../ui/Skeleton';
-import type { CardId } from './detailState';
-import { Express } from './space/Express';
-import { Overview } from './space/Overview';
-import { Question } from './space/Question';
-import type { SpaceTool as SpaceToolView } from './space/SpaceTool';
-import { Toolbox } from './space/Toolbox';
-import { AudienceCard, PriceCard } from './space/Sheets';
 import { PURPLE, RED } from './space/colors';
+import { Question } from './space/Question';
 import type { Scene } from './space/scene';
+import { revealAt } from './space/spiral';
+import { Beacons, Spiral } from './space/Spiral';
 import './space/space.css';
 
-type Star = 'audience' | 'price';
 type Phase = 'idle' | 'asking' | 'analyzing' | 'error';
 
-/** Las herramientas se descargan al abrir la primera. */
-const loadTool = once(() => import('./space/SpaceTool').then((m) => m.SpaceTool));
-
-/** Lo mínimo que se ve la energía acelerada (el cálculo en sí es casi instantáneo). */
-const ANALYZE_MS = 2200;
+/** Lo que se ven las balizas (el cálculo en sí es casi instantáneo). */
+const ANALYZE_MS = 2600;
 
 const calm = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const sectionRoute = (sub: SubId): Route => ({ kind: 'tab', tab: 'valida', sub });
+
+/** Una de las dos estrellas: lleva a su apartado. */
+function StarLink({
+  sub,
+  kind,
+  name,
+  hint,
+  disc,
+  fresh,
+}: {
+  readonly sub: 'publico' | 'precio';
+  readonly kind: 'audience' | 'price';
+  readonly name: string;
+  readonly hint: string;
+  readonly disc: { current: HTMLSpanElement | null };
+  readonly fresh: boolean;
+}) {
+  const route = sectionRoute(sub);
+  return (
+    <a
+      class={`sp-star sp-star--${kind}${fresh ? ' is-new' : ''}`}
+      href={hrefFor(route)}
+      onClick={(event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        navigate(route);
+      }}
+    >
+      <span ref={disc} class="sp-disc" />
+      <span class="sp-lock" aria-hidden="true" />
+      <span class="sp-name">{name}</span> <span class="sp-sub">{hint}</span>
+    </a>
+  );
+}
 
 export function SpaceScreen() {
   const panel = classic.value.panel;
@@ -47,11 +72,11 @@ export function SpaceScreen() {
   const flow = ranFlow(panel);
   const [phase, setPhase] = useState<Phase>('idle');
   const [questions, setQuestions] = useState<readonly QuestionId[]>([]);
-  const [star, setStar] = useState<Star | null>(null);
-  const [tool, setTool] = useState<CardId | null>(null);
-  const [Tool, setToolView] = useState<typeof SpaceToolView | null>(null);
+  /** Las estrellas acaban de salir (para su animación); si ya estaban, se ven sin más. */
+  const [fresh, setFresh] = useState(false);
+  const born = useRef<number | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const orb = useRef<HTMLSpanElement>(null);
+  const galaxy = useRef<HTMLSpanElement>(null);
   const audience = useRef<HTMLSpanElement>(null);
   const price = useRef<HTMLSpanElement>(null);
   const scene = useRef<Scene | null>(null);
@@ -59,19 +84,20 @@ export function SpaceScreen() {
   const [drawn, setDrawn] = useState(false);
   const done = phase === 'idle' && ran !== null && flow !== null;
 
-  // Los dibujos se cargan después de la pantalla; sin WebGL se quedan los círculos de CSS.
+  // Los dibujos se cargan después de la pantalla; sin WebGL se quedan los de CSS y SVG.
   useEffect(() => {
     let alive = true;
     import('./space/scene')
       .then(({ startScene }) => {
         if (!alive || !canvas.current) return;
         scene.current = startScene(canvas.current, {
-          orb: () => orb.current,
+          galaxy: () => galaxy.current,
           suns: [
             { el: () => audience.current, colors: PURPLE },
             { el: () => price.current, colors: RED },
           ],
           energy: () => energy.current,
+          reveal: () => revealAt(born.current, performance.now()),
         });
         setDrawn(scene.current !== null);
       })
@@ -87,15 +113,19 @@ export function SpaceScreen() {
   energy.current = phase === 'analyzing' ? 1 : 0;
   useEffect(() => {
     scene.current?.refresh();
-  }, [phase, star, done]);
+  }, [phase, done]);
 
   async function run() {
     setPhase('analyzing');
-    setStar(null);
+    setFresh(false);
     try {
       const current = classic.value.panel ?? {};
       const viab = buildFlow(analyze(readBrief(current).inp)).rep.viab;
       const [ok] = await Promise.all([saveAnalysis(viab, new Date(), true), wait(calm() ? 0 : ANALYZE_MS)]);
+      if (ok && !calm()) {
+        born.current = performance.now();
+        setFresh(true);
+      }
       setPhase(ok ? 'idle' : 'error');
     } catch (error) {
       reportError(error, 'analizar tu competencia', { notify: false });
@@ -132,90 +162,55 @@ export function SpaceScreen() {
     if (!rest.length) void run();
   }
 
-  // La herramienta elegida: se descarga, se abre y se lleva a la vista.
-  useEffect(() => {
-    if (!tool) return;
-    let alive = true;
-    loadTool()
-      .then((view) => {
-        if (!alive) return;
-        setToolView(() => view);
-        requestAnimationFrame(() => {
-          const card = document.getElementById(`cp-fc-${tool}`);
-          card?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
-          card?.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
-        });
-      })
-      .catch((error: unknown) => {
-        reportError(error, 'cargar la herramienta de Compite');
-      });
-    return () => {
-      alive = false;
-    };
-  }, [tool]);
-
-  function openFull() {
-    navigate({ kind: 'tab', tab: 'valida', sub: 'analisis' });
-  }
-
   const status =
     phase === 'analyzing'
       ? 'Analizando tu competencia…'
       : done
         ? 'Toca una estrella para ver más'
-        : 'Toca la esfera para empezar';
+        : 'Toca la espiral para empezar';
   const stale = done && isStale(effectivePanel(panel));
   const question = phase === 'asking' ? questions[0] : undefined;
 
   return (
-    <div class={`sp${done ? ' is-done' : ''}${drawn ? ' is-drawn' : ''}`}>
+    <div
+      class={`sp${done ? ' is-done' : ''}${drawn ? ' is-drawn' : ''}${phase === 'analyzing' ? ' is-scanning' : ''}`}
+    >
       <h2 class="sr-only">Análisis de competencia</h2>
       <div class="sp-stage">
         <canvas ref={canvas} class="sp-canvas" aria-hidden="true" />
+        {phase === 'analyzing' && <Beacons />}
         {done && (
-          <button
-            type="button"
-            class="sp-star sp-star--audience"
-            aria-pressed={star === 'audience'}
-            aria-describedby="sp-audience-d"
-            onClick={() => {
-              setStar(star === 'audience' ? null : 'audience');
-            }}
-          >
-            <span ref={audience} class="sp-disc" />
-            <span class="sp-name">Público</span>
-            <span id="sp-audience-d" class="sp-sub">
-              A quién le venden
-            </span>
-          </button>
+          <StarLink
+            sub="publico"
+            kind="audience"
+            name="Público"
+            hint="A quién le venden"
+            disc={audience}
+            fresh={fresh}
+          />
         )}
         <button
           type="button"
-          class="sp-orb"
+          class="sp-galaxy"
           aria-label={done ? 'Repetir el análisis de competencia' : 'Analizar mi competencia'}
           aria-disabled={phase === 'analyzing' || phase === 'asking'}
           onClick={() => {
             if (phase !== 'asking') start();
           }}
         >
-          <span ref={orb} class="sp-disc" />
+          <span ref={galaxy} class="sp-disc">
+            <Spiral />
+          </span>
         </button>
         {done && (
-          <button
-            type="button"
-            class="sp-star sp-star--price"
-            aria-pressed={star === 'price'}
-            aria-describedby="sp-price-d"
-            onClick={() => {
-              setStar(star === 'price' ? null : 'price');
-            }}
-          >
-            <span ref={price} class="sp-disc" />
-            <span class="sp-name">Precio</span>
-            <span id="sp-price-d" class="sp-sub">
-              Manejo del precio
-            </span>
-          </button>
+          <StarLink
+            sub="precio"
+            kind="price"
+            name="Precio"
+            hint="Dónde te colocas"
+            disc={price}
+            fresh={fresh}
+          />
         )}
       </div>
 
@@ -254,48 +249,23 @@ export function SpaceScreen() {
         </div>
       )}
 
-      {done && star === 'audience' && <AudienceCard panel={panel} ran={ran} flow={flow} onOpen={setTool} />}
-      {done && star === 'price' && (
-        <PriceCard panel={panel} ran={ran} flow={flow} niche={nicheForRan(ran)} onOpen={setTool} />
-      )}
-
-      {done && (
-        <>
-          <Express panel={panel} />
-          <Overview data={overview(panel, ran, flow, nicheForRan(ran))} onOpen={setTool} />
-          <Toolbox
-            active={tool}
-            onToggle={(id) => {
-              setTool(tool === id ? null : id);
-            }}
-          >
-            {tool &&
-              (Tool ? (
-                <Tool
-                  panel={panel}
-                  ran={ran}
-                  tool={tool}
-                  onOpen={setTool}
-                  onClose={() => {
-                    setTool(null);
-                  }}
-                  onFix={openFull}
-                />
-              ) : (
-                <Skeleton lines={3} label="Cargando la herramienta…" />
-              ))}
-          </Toolbox>
-        </>
-      )}
-
       {done && (
         <div class="sp-actions">
-          <button type="button" class="btn btn--primary" onClick={openFull}>
+          <button
+            type="button"
+            class="btn btn--primary"
+            onClick={() => {
+              navigate(sectionRoute('analisis'));
+            }}
+          >
             Ver análisis completo
           </button>
           <button type="button" class="btn btn--ghost" onClick={start}>
             Repetir análisis
           </button>
+          <p class="fine sp-count">
+            {readyCount(panel)} de {SECTIONS.length} apartados listos
+          </p>
         </div>
       )}
     </div>

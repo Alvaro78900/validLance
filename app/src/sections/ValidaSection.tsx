@@ -1,4 +1,5 @@
 import { route } from '../app/navigation';
+import { isSectionId } from '../domain/compite/sectionIds';
 import { ClassicLink, ComingSoonNote } from '../ui/ClassicLink';
 import { Icon } from '../ui/Icon';
 import { LazyView, once } from '../ui/LazyView';
@@ -7,8 +8,11 @@ import { SectionLink } from '../ui/SectionLink';
 /** Compite se descarga aparte, solo al abrirlo. */
 export const loadCompite = once(() => import('./compite/CompiteScreen').then((m) => m.CompiteScreen));
 
-/** La primera pantalla de Compite (la esfera). */
+/** La primera pantalla de Compite (la espiral). */
 const loadSpace = once(() => import('./compite/SpaceScreen').then((m) => m.SpaceScreen));
+
+/** Un apartado del análisis (Competidores, Mercado…). */
+const loadArea = once(() => import('./compite/areas/SectionScreen').then((m) => m.SectionScreen));
 
 export function ValidaSection() {
   const current = route.value;
@@ -16,6 +20,8 @@ export function ValidaSection() {
     return <LazyView key="space" load={loadSpace} label="Compite" />;
   if (current.kind === 'tab' && current.sub === 'analisis')
     return <LazyView key="full" load={loadCompite} label="Compite" />;
+  if (current.kind === 'tab' && current.sub && isSectionId(current.sub))
+    return <LazyView key="area" load={loadArea} label="Compite" />;
   return (
     <div class="section-inner">
       <header class="section-head">
