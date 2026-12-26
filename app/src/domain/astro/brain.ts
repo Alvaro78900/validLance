@@ -38,6 +38,7 @@ const SUGGESTED: Partial<Record<SectionId, readonly string[]>> = {
   ],
   publico: ['¿Qué hago ahora?', '¿Cómo elijo mi público?', '¿Qué les pregunto?', '¿Qué me falta?'],
   precio: ['¿Qué hago ahora?', '¿Cómo pongo el precio?', '¿Cuántas ventas necesito?', '¿Qué me falta?'],
+  estrategia: ['¿Qué hago ahora?', '¿Qué es un DAFO?', '¿Cómo elijo mis 3 acciones?', '¿Qué me falta?'],
 };
 
 export function suggestedQuestions(section: SectionId): readonly string[] {
@@ -66,7 +67,7 @@ const WHERE: Readonly<Record<SectionId, string>> = {
   marketing: 'En sus redes y en las bibliotecas de anuncios de Meta y Google.',
   web: 'Busca en Google lo que escribiría tu cliente y mira quién sale primero.',
   opiniones: 'En Google Maps, en las tiendas de apps y en webs de opiniones.',
-  estrategia: 'Sale de los demás apartados: rellénalos y vuelve.',
+  estrategia: 'Sale de los demás apartados: rellénalos y toca una caja del diagnóstico.',
 };
 
 interface Rule {
@@ -77,6 +78,32 @@ interface Rule {
 
 /** En orden: la primera que encaja, responde. */
 const RULES: readonly Rule[] = [
+  {
+    words: /dafo|foda/,
+    answer: () => ({
+      text: 'Es una foto en 4 cajas: fortalezas y debilidades (lo tuyo) y oportunidades y amenazas (lo de fuera). Toca una caja para ver sus puntos.',
+    }),
+  },
+  {
+    words: /\bcame\b/,
+    answer: () => ({
+      text: 'Qué hacer con cada caja: Corregir debilidades, Afrontar amenazas, Mantener fortalezas y Explotar oportunidades.',
+    }),
+  },
+  {
+    words: /(elijo|elegir|escojo|escoger|priori).*accion|3 acciones|tres acciones/,
+    sections: ['estrategia'],
+    answer: () => ({
+      text: 'Elige las que acercan tu primera venta, cuestan poco y puedes empezar esta semana. Si dudas, empieza por explotar una queja que se repita.',
+    }),
+  },
+  {
+    words: /compar(a|o|en)|argument|que (les )?digo/,
+    sections: ['estrategia'],
+    answer: () => ({
+      text: 'Toca un rival en la comparativa: verás frases para decir y en qué te gana. Di solo lo que sea verdad.',
+    }),
+  },
   {
     words: /indirect/,
     answer: () => ({ text: `Indirecto: ${help('indirect')}` }),

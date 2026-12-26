@@ -194,21 +194,24 @@ test('Compite por apartados: rival, queja, mapa, semáforo y frase guardada', as
     .click();
   expect(await violations(page)).toEqual([]);
 
-  // 9 · Estrategia: el mapa lo pones tú.
+  // 9 · Estrategia: el mapa lo pones tú, tocando 2 criterios.
   await page.goto('./#/valida/estrategia');
-  const map = page.getByRole('region', { name: 'Mapa de posicionamiento' });
-  await map.getByRole('combobox', { name: 'Eje horizontal' }).selectOption('Rapidez');
-  await map.getByRole('combobox', { name: 'Eje vertical' }).selectOption('Precio');
-  const board = map.locator('.bd');
+  const map = page.getByRole('region', { name: 'Posición' });
+  await map.getByRole('button', { name: 'Rapidez', exact: true }).click();
+  await map.getByRole('button', { name: 'Confianza', exact: true }).click();
+  const board = map.locator('.es-map');
   await board.scrollIntoViewIfNeeded();
   const size = (await board.boundingBox())?.width ?? 0;
   // Tu ficha, tocando el mapa (abajo a la derecha); el rival, arriba a la izquierda.
   await board.click({ position: { x: size * 0.8, y: size * 0.8 } });
-  await map.getByRole('button', { name: /1 Academia Norte/ }).click();
+  await map
+    .getByRole('group', { name: 'Ficha que colocas' })
+    .getByRole('button', { name: 'Academia Norte' })
+    .click();
   await board.click({ position: { x: size * 0.2, y: size * 0.2 } });
-  await expect(map.getByRole('status')).toContainText('más rapidez y menos precio');
+  await expect(map.getByRole('status')).toContainText('más rapidez y menos confianza');
   // Arrastrar y mover con el teclado.
-  const token = map.getByRole('button', { name: /^1\. Academia Norte: Rapidez/ });
+  const token = map.getByRole('button', { name: /^AN\. Academia Norte: Rapidez/ });
   await token.scrollIntoViewIfNeeded();
   const from = await token.boundingBox();
   if (!from) throw new Error('sin ficha');
@@ -233,6 +236,7 @@ test('Compite por apartados: rival, queja, mapa, semáforo y frase guardada', as
 
   // 9 · Estrategia: la frase sale sola y se guarda.
   await page.goto('./#/valida/estrategia');
+  await page.locator('details.es-before > summary').click();
   const phrase = page.getByRole('region', { name: 'Tu frase' });
   await expect(phrase.getByText(/Frente a Academia Norte, nuestro hueco está en rapidez/)).toBeVisible();
   await phrase.getByRole('button', { name: 'Guardar en el proyecto' }).click();
@@ -242,6 +246,7 @@ test('Compite por apartados: rival, queja, mapa, semáforo y frase guardada', as
   await expect(page.locator('.hub-card').getByText(/Frente a Academia Norte/)).toBeVisible();
   await page.goto('./#/valida/estrategia');
   await page.reload();
+  await page.locator('details.es-before > summary').click();
   await expect(phrase.getByText(/Frente a Academia Norte/)).toBeVisible();
 });
 
@@ -363,4 +368,66 @@ test('Público y Precio: decides con barras, tu margen y el mapa, y quedan listo
   await page.reload();
   await page.goto('./#/valida/precio');
   await expect(page.locator('.cs-conclusion')).toContainText('Cobras 25 €');
+});
+
+test('Estrategia: diagnóstico, comparativa y un plan de 3 acciones que deja el apartado listo', async ({
+  page,
+}) => {
+  await analyzed(page);
+  await page.goto('./#/valida/competidores');
+  for (const [name, cost] of [
+    ['Academia Sol', '30'],
+    ['Profe Online', '12'],
+  ] as const) {
+    const card = await addRival(page, name);
+    const paid = card.getByRole('textbox', { name: /Lo que cobra/ });
+    await paid.fill(cost);
+    await paid.blur();
+  }
+  await page.goto('./#/valida/publico');
+  await page.getByRole('tab', { name: 'Quejas' }).click();
+  const complaints = page.getByRole('region', { name: 'Quejas sobre tus rivales' });
+  await complaints.getByRole('button', { name: 'Tarda' }).click();
+
+  await page.goto('./#/valida/estrategia');
+  await expect(page.locator('.cs-missing')).toContainText('Falta: elegir tus 3 acciones.');
+  expect(await violations(page)).toEqual([]);
+
+  // Diagnóstico: abrir Oportunidades y llevar su punto al plan.
+  const diagnosis = page.getByRole('region', { name: 'Diagnóstico' });
+  await diagnosis.getByRole('button', { name: /Oportunidades/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Oportunidades' });
+  await sheet.getByRole('button', { name: 'Añadir al plan' }).first().click();
+  await expect(sheet.getByRole('button', { name: 'En tu plan' })).toBeVisible();
+  await sheet.getByRole('textbox', { name: 'Añade el tuyo' }).fill('Hay dos institutos al lado');
+  await sheet.getByRole('button', { name: 'Añadir', exact: true }).click();
+  await expect(sheet.getByText('Hay dos institutos al lado', { exact: true })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+
+  // Comparativa: tocar un rival enseña qué decir.
+  const compare = page.getByRole('region', { name: 'Comparativa' });
+  await compare.getByRole('button', { name: /Academia Sol/ }).click();
+  const card = page.getByRole('dialog', { name: 'Frente a Academia Sol' });
+  await expect(card.getByText('Te damos un plazo claro y lo cumplimos.')).toBeVisible();
+  await card.getByRole('textbox', { name: 'Tu respuesta' }).fill('Ven a una clase de prueba');
+  await card.getByRole('textbox', { name: 'Tu respuesta' }).blur();
+  expect(await violations(page)).toEqual([]);
+  await page.keyboard.press('Escape');
+
+  // Plan: dos acciones más escritas y ya está listo.
+  const plan = page.getByRole('region', { name: 'Tu plan' });
+  for (const text of ['Poner el precio en la web', 'Pedir 3 opiniones']) {
+    await plan.getByRole('textbox', { name: 'O escribe una acción' }).fill(text);
+    await plan.getByRole('button', { name: 'Añadir', exact: true }).click();
+  }
+  await expect(page.locator('.cs-conclusion')).toContainText('Tu siguiente paso:');
+  await plan.getByRole('checkbox', { name: 'Hecha' }).first().check();
+  await expect(page.locator('.cs-conclusion')).toContainText('Poner el precio en la web');
+  await expect(plan.getByText('1 de 3 hechas')).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+
+  await page.goto('./#/proyecto');
+  await expect(page.locator('.hub-card').getByText(/Siguiente: Poner el precio en la web/)).toBeVisible();
 });

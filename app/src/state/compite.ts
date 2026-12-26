@@ -36,6 +36,17 @@ import {
 } from '../domain/compite/myRivals';
 import { withWhy, type Decision } from '../domain/compite/decide';
 import {
+  withAllShown,
+  withOwn,
+  withPlay,
+  withPlayToggled,
+  withReply,
+  withoutItem,
+  withoutPlay,
+  type Item,
+  type Quadrant,
+} from '../domain/compite/estrategia';
+import {
   withSegment,
   withServe,
   withIdeal,
@@ -320,3 +331,57 @@ export const saveMyRating = (value: string): Promise<boolean> =>
 
 export const saveMyPromo = (value: string): Promise<boolean> =>
   quiet((panel) => withMyPromo(panel, value), 'guardar tu promoción');
+
+export function addOwnPoint(q: Quadrant, text: string): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withOwn(panel, q, text, rivalId())),
+    { done: '', where: 'añadir un punto a tu diagnóstico', small: true },
+  );
+}
+
+export function removePoint(item: Pick<Item, 'id' | 'own'>): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withoutItem(panel, item)),
+    { done: 'Punto quitado', where: 'quitar un punto del diagnóstico' },
+  );
+}
+
+export function showHiddenPoints(): Promise<boolean> {
+  return writeClassic(fromPanel(withAllShown), { done: '', where: 'recuperar puntos', small: true });
+}
+
+export function addPlay(play: { text: string; key?: string; q?: Quadrant }): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withPlay(panel, play, rivalId())),
+    { done: '', where: 'guardar tu plan', small: true },
+  );
+}
+
+export function removePlay(id: string): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withoutPlay(panel, id)),
+    { done: 'Acción quitada', where: 'quitar una acción' },
+  );
+}
+
+export function togglePlay(id: string): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withPlayToggled(panel, id)),
+    { done: '', where: 'marcar una acción', small: true },
+  );
+}
+
+export function saveReply(id: string, text: string): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withReply(panel, id, text)),
+    { done: '', where: 'guardar tu respuesta', small: true },
+  );
+}
+
+/** Los dos ejes del mapa. Cambiar uno borra las posiciones de antes. */
+export function setAxes(x: string, y: string): Promise<boolean> {
+  return writeClassic(
+    fromPanel((panel) => withAxis(withAxis(panel, 'x', x), 'y', y)),
+    { done: '', where: 'guardar tu mapa', small: true },
+  );
+}

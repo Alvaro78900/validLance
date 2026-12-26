@@ -4,7 +4,8 @@
  */
 import { useState } from 'preact/hooks';
 import type { PanelObject } from '../../../classic/panel';
-import { boardGap, boardOf } from '../../../domain/compite/board';
+import { boardGap } from '../../../domain/compite/board';
+import { mapBoard } from '../../../domain/compite/estrategia';
 import {
   CRITERIA,
   MAX_CRITERIA,
@@ -236,7 +237,7 @@ export function Sentence({
   const wins = advantages(lights, rivals);
   const rival = mainRival(rivals, chosen);
   const fromMap = boardGap(
-    boardOf(panel),
+    mapBoard(panel),
     ME,
     rivals.map((r) => r.id),
   );

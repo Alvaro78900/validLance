@@ -240,3 +240,15 @@ Las dos estrellas siguen en la pantalla principal: Público abre el apartado 3 y
 | Quejas, ideas de gancho y tu frase | Público → «Quejas» (cada rival, en una ficha que se abre) |
 | Precios de la competencia y consejo | Precio → «Del mercado» |
 | Herramientas «Mi precio» y «Mi público» | Última pestaña de su apartado («Del mercado» y «Del sector») |
+
+## 16. Paso 3 hecho: Estrategia como informe de una página
+
+Sin pestañas: 1. Diagnóstico (DAFO en 4 cajas), 2. Comparativa (tabla con los rivales en columnas),
+3. Posición (mapa) y 4. Tu plan (ruta de 3 acciones). El detalle se abre en una hoja. Las «alertas de
+cambios» van en el paso 6, con el informe en PDF.
+
+| Antes | Ahora |
+|---|---|
+| Mapa de posicionamiento con dos listas | «Posición»: se eligen 2 criterios tocándolos (mismos datos) |
+| Tu frase | Plegada al final, en «De la versión anterior» |
+| Riesgos y estrategia, Plan de acción y Viabilidad | Plegadas al final, en «De la versión anterior» (pendiente de decidir si se quitan) |

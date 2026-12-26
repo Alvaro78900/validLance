@@ -4,9 +4,9 @@
  */
 import type { PanelObject } from '../../classic/panel';
 import { recordAt } from '../../classic/state';
-import { boardOf } from './board';
 import { competitorsStatus, type SectionStatus } from './competitors';
-import { lightsOf, phraseOf } from './express';
+import { strategyStatus } from './estrategia';
+import { lightsOf } from './express';
 import { edgeOf, myRivals } from './myRivals';
 import { precioStatus } from './precio';
 import { publicoStatus } from './publico';
@@ -84,7 +84,7 @@ const BY_ID: Readonly<Record<SectionId, Omit<SectionDef, 'id'>>> = {
     name: 'Estrategia',
     question: '¿Cómo les ganas?',
     essential: true,
-    building: true,
+    building: false,
     what: 'Junta lo de los otros apartados: tus puntos fuertes y flojos, las oportunidades y los peligros. Y lo convierte en 3 acciones.',
   },
 };
@@ -96,7 +96,7 @@ export const sectionNumber = (id: SectionId): number => SECTION_IDS.indexOf(id) 
 const doing = (note: string): SectionStatus => ({ state: 'doing', conclusion: '', note });
 const pending = (note: string): SectionStatus => ({ state: 'pending', conclusion: '', note });
 
-type BuildingId = Exclude<SectionId, 'competidores' | 'publico' | 'precio'>;
+type BuildingId = Exclude<SectionId, 'competidores' | 'publico' | 'precio' | 'estrategia'>;
 
 /** Lo que ya has puesto de un apartado en construcción (nunca «Listo» todavía). */
 function partial(id: BuildingId, panel: PanelObject): SectionStatus {
@@ -114,13 +114,6 @@ function partial(id: BuildingId, panel: PanelObject): SectionStatus {
       const noted = rivals.filter((r) => r.bad.trim() || r.good.trim()).length;
       if (noted) return doing(`Llevas: opiniones de ${count(noted)}.`);
       return pending('Falta: apuntar lo que dicen sus reseñas.');
-    }
-    case 'estrategia': {
-      const starred = Object.values(recordAt(compite, 'star')).filter(Boolean).length;
-      const road = Object.values(recordAt(compite, 'road')).filter(Boolean).length;
-      if (phraseOf(panel) || starred || road || Object.keys(boardOf(panel).points).length)
-        return doing('Llevas: parte de tu estrategia.');
-      return pending('Falta: tu frase y 3 acciones.');
     }
     case 'mercado': {
       const mkt = recordAt(compite, 'mkt');
@@ -144,6 +137,8 @@ export function sectionStatus(id: SectionId, panel: PanelObject | null): Section
       return publicoStatus(data);
     case 'precio':
       return precioStatus(data);
+    case 'estrategia':
+      return strategyStatus(data);
     default:
       return partial(id, data);
   }

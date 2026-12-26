@@ -28,8 +28,12 @@ async function section(page: Page, id: string): Promise<void> {
 }
 const tool = (page: Page, name: string) =>
   page.locator('.sp-planets').getByRole('button', { name, exact: true });
-/** En Público y Precio las herramientas de detalle están en la última pestaña. */
+/** Las herramientas de detalle: en la última pestaña (Público, Precio) o plegadas (Estrategia). */
 async function detailTab(page: Page, id: string): Promise<void> {
+  if (id === 'estrategia') {
+    const before = page.locator('details.es-before');
+    if ((await before.getAttribute('open')) === null) await before.locator(':scope > summary').click();
+  }
   const name = id === 'publico' ? 'Del sector' : id === 'precio' ? 'Del mercado' : null;
   if (name) await page.getByRole('tab', { name }).click();
 }
@@ -156,6 +160,7 @@ test('Compite: cada herramienta se abre en su apartado; mercado, viabilidad y fu
 
   // La viabilidad lleva a las fuentes, sin salir del apartado.
   await section(page, 'estrategia');
+  await detailTab(page, 'estrategia');
   await tool(page, 'Viabilidad').click();
   await expect(page.getByRole('img', { name: /Puntuación de viabilidad: \d+ sobre 100/ })).toBeVisible();
   await page.getByRole('button', { name: /Ver de dónde sale cada cifra/ }).click();
@@ -219,6 +224,7 @@ test('Compite: tu mapa de la competencia, riesgos y estrategia, propuestas y pla
 
   // Riesgos y estrategia: abrir un riesgo y marcar una prioridad (`compite.star`).
   await section(page, 'estrategia');
+  await detailTab(page, 'estrategia');
   await tool(page, 'Riesgos y estrategia').click();
   await expect(page.getByRole('heading', { name: /Riesgos/ }).first()).toBeVisible();
   await expect(page.getByText('0 de 3 prioridades marcadas')).toBeVisible();
@@ -237,6 +243,7 @@ test('Compite: tu mapa de la competencia, riesgos y estrategia, propuestas y pla
 
   // Plan de acción: marcar el primer hito (`compite.road`).
   await section(page, 'estrategia');
+  await detailTab(page, 'estrategia');
   await tool(page, 'Plan de acción').click();
   await page.getByRole('button', { name: 'Ver fase' }).click();
   const first = page.getByRole('checkbox').first();
@@ -314,6 +321,7 @@ test('Compite: tu precio y tu público, aconsejados por la competencia pero deci
 
   // La viabilidad enseña tu precio, y desde ahí se abre la herramienta en su pestaña.
   await section(page, 'estrategia');
+  await detailTab(page, 'estrategia');
   await tool(page, 'Viabilidad').click();
   await page.getByRole('button', { name: 'Revisar mi precio' }).click();
   await expect(page).toHaveURL(/#\/valida\/precio$/);

@@ -7,7 +7,7 @@ import { SectionLink } from '../../ui/SectionLink';
 import { hasIdea } from '../../classic/panel';
 import { effectivePanel, recordAt } from '../../classic/state';
 import { phraseOf } from '../../domain/compite/express';
-import { areasLine, summaryLine } from '../../domain/project/competitionLine';
+import { areasLine, nextPlayLine, summaryLine } from '../../domain/project/competitionLine';
 import { hubCards, hubSuggestion, type HubSuggestion } from '../../domain/project/hub';
 import { firstName, readProfile } from '../../domain/route/profile';
 import { classic } from '../../state/classic';
@@ -103,6 +103,9 @@ export function HubModules() {
                 )}
                 {card.id === 'eco' && phraseOf(view.panel) && (
                   <span class="row-desc">{phraseOf(view.panel)}</span>
+                )}
+                {card.id === 'eco' && nextPlayLine(view.panel) && (
+                  <span class="row-desc">{nextPlayLine(view.panel)}</span>
                 )}
                 <span class="hub-card-get">
                   <b>Consigues:</b> {card.get}

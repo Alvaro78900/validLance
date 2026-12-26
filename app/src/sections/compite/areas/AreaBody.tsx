@@ -3,16 +3,16 @@ import type { ComponentChildren } from 'preact';
 import type { PanelObject } from '../../../classic/panel';
 import { briefText, type RanBrief } from '../../../domain/compite/brief';
 import { lookupLinks } from '../../../domain/compite/competitors';
-import { EXPRESS_RIVALS, lightsOf, phraseOf, promiseOf } from '../../../domain/compite/express';
+import { EXPRESS_RIVALS, lightsOf, promiseOf } from '../../../domain/compite/express';
 import { edgeOf, myRivals } from '../../../domain/compite/myRivals';
 import { nicheForRan, searchLinks } from '../../../domain/compite/niches';
 import type { SectionId } from '../../../domain/compite/sectionIds';
 import { saveEdge } from '../../../state/compite';
 import type { CardId } from '../detailState';
 import { Field } from '../Field';
-import { BoardStep } from '../space/BoardStep';
 import { Complaints, Sentence, Traffic } from '../space/Express';
 import { Competitors } from './Competitors';
+import { EstrategiaArea } from './estrategia/EstrategiaArea';
 import { goTo } from './nav';
 import { Todo } from './parts';
 import { PrecioArea } from './precio/PrecioArea';
@@ -218,38 +218,21 @@ export function AreaBody(props: Props): ComponentChildren {
       );
     }
 
-    case 'estrategia': {
-      const five = rivals.slice(0, EXPRESS_RIVALS);
+    case 'estrategia':
       return (
-        <>
-          <section class="cs-block ex" aria-labelledby="cs-map-t">
-            <h3 id="cs-map-t">Mapa de posicionamiento</h3>
-            <BoardStep panel={panel} rivals={five} />
-          </section>
-          <section class="cs-block ex" id="cs-phrase" aria-labelledby="cs-phrase-t">
-            <h3 id="cs-phrase-t">Tu frase</h3>
-            <Sentence panel={panel} rivals={five} />
-          </section>
-          <Tools ids={['chain', 'plan', 'viab']} props={props} />
-          {!rivals.length ? (
-            noRivals('Apunta a tus competidores')
-          ) : !phraseOf(panel) ? (
-            <Todo
-              label="Escribe y guarda tu frase"
-              onClick={() => {
-                reveal('cs-phrase');
-              }}
-            />
-          ) : ran ? (
-            <Todo
-              label="Marca tus 3 acciones"
-              onClick={() => {
-                props.setTool('chain');
-              }}
-            />
-          ) : null}
-        </>
+        <EstrategiaArea
+          panel={panel}
+          openBefore={props.tool === 'chain' || props.tool === 'plan' || props.tool === 'viab'}
+          before={
+            <>
+              <section class="cs-block ex" id="cs-phrase" aria-labelledby="cs-phrase-t">
+                <h3 id="cs-phrase-t">Tu frase</h3>
+                <Sentence panel={panel} rivals={rivals.slice(0, EXPRESS_RIVALS)} />
+              </section>
+              <Tools ids={['chain', 'plan', 'viab']} props={props} />
+            </>
+          }
+        />
       );
-    }
   }
 }

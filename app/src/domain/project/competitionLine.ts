@@ -4,6 +4,7 @@
  */
 import type { PanelObject } from '../../classic/panel';
 import { recordAt, textAt } from '../../classic/state';
+import { strategyData } from '../compite/estrategia';
 import { myRivals } from '../compite/myRivals';
 import { readyCount, SECTIONS, sectionStatus } from '../compite/sections';
 
@@ -28,4 +29,10 @@ export function areasLine(panel: PanelObject | null): string {
   const count = `${String(ready)} de ${String(SECTIONS.length)} apartados listos`;
   const { conclusion } = sectionStatus('competidores', data);
   return conclusion ? `${count}. ${conclusion}` : count;
+}
+
+/** La siguiente acción de tu plan, si tienes alguna sin hacer. */
+export function nextPlayLine(panel: PanelObject | null): string {
+  const next = strategyData(panel).plays.find((p) => !p.done);
+  return next ? `Siguiente: ${next.text}` : '';
 }

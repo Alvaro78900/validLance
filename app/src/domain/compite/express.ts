@@ -126,10 +126,10 @@ export interface Phrase {
 export function phrase(rival: MyRival | null, gap: string, promise: string): Phrase {
   const complaint = tidy(rival?.bad ?? '');
   const missing: string[] = [];
-  if (!rival) missing.push('un rival (paso 1)');
-  if (rival && !complaint) missing.push(`la queja sobre ${rival.name} (paso 2)`);
-  if (!tidy(gap)) missing.push('un hueco: en el mapa (paso 3) o en el semáforo (paso 4)');
-  if (!tidy(promise)) missing.push('tu propuesta (paso 2)');
+  if (!rival) missing.push('un rival (en Competidores)');
+  if (rival && !complaint) missing.push(`la queja sobre ${rival.name} (en Público, «Quejas»)`);
+  if (!tidy(gap)) missing.push('un hueco: en el mapa o en Producto');
+  if (!tidy(promise)) missing.push('tu propuesta (en Público, «Quejas»)');
   if (!rival || missing.length) return { text: '', missing };
   return {
     text: `Frente a ${rival.name}, nuestro hueco está en ${lower(tidy(gap))}, resolviendo «${lower(complaint)}» mediante ${lower(tidy(promise))}.`,
