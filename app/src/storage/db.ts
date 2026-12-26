@@ -38,6 +38,13 @@ export interface StoredBackup extends LegacyBackup {
   readonly id: number;
 }
 
+export interface ChatMessage {
+  readonly who: 'tu' | 'astro';
+  readonly text: string;
+  /** Enlace que ofrece Astro con su respuesta (`#/…` de esta versión o un apartado de la clásica). */
+  readonly go?: { readonly label: string; readonly hash?: string; readonly classic?: string };
+}
+
 export interface ErrorEntry {
   readonly at: string;
   readonly where: string;
@@ -52,6 +59,8 @@ export interface ErrorEntry {
 export interface KvValues {
   settings: Settings;
   legacyMeta: LegacyMeta | null;
+  /** Tu conversación con Astro (la misma en Tu proyecto y en su pestaña). */
+  chat: readonly ChatMessage[];
 }
 
 export type KvKey = keyof KvValues;

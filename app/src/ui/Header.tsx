@@ -1,10 +1,10 @@
 import { goBack, navigate, route } from '../app/navigation';
-import { tapFeedback } from '../state/haptics';
 import type { SubId } from '../app/router';
-import { tabLabel } from './BottomBar';
 import { effectivePanel, recordAt, textAt } from '../classic/state';
+import { activeModel, modelBarLabel } from '../domain/project/model';
 import { classic } from '../state/classic';
-
+import { tapFeedback } from '../state/haptics';
+import { tabLabel } from './BottomBar';
 import { Icon } from './Icon';
 
 const SUB_LABEL: Readonly<Record<SubId, string>> = {
@@ -19,6 +19,11 @@ const SUB_LABEL: Readonly<Record<SubId, string>> = {
   web: 'Web y buscadores',
   opiniones: 'Opiniones',
   estrategia: 'Estrategia',
+  tareas: 'Tareas',
+  astro: 'Astro',
+  orion: 'Orión',
+  editar: 'Editar proyecto',
+  privacidad: 'Privacidad',
 };
 
 export function Header() {
@@ -28,9 +33,13 @@ export function Header() {
   // Dentro de Ajustes o de una pantalla de una pestaña (Compite): botón «volver» en vez del logo.
   const inner = inSettings || sub !== undefined;
   const title = inSettings ? 'Ajustes' : sub ? SUB_LABEL[sub] : tabLabel(current.tab);
-  // En Compite, arriba va el nombre de tu proyecto en lugar del de la app.
-  const projectName =
-    sub === 'compite' ? textAt(recordAt(effectivePanel(classic.value.panel), 'idea'), 'name').trim() : '';
+  // En Tu proyecto y en Compite manda el nombre de tu proyecto (o tu modelo, si aún no tiene nombre).
+  const home = !inSettings && !sub && current.tab === 'proyecto';
+  const { panel } = classic.value;
+  const name =
+    textAt(recordAt(effectivePanel(panel), 'idea'), 'name').trim() || modelBarLabel(activeModel(panel));
+  const over = sub === 'compite' ? name || 'Tu proyecto' : home && name ? 'Tu proyecto' : 'ValidLance';
+  const twoLines = sub === 'compite' || (home && name !== '');
   return (
     <header class="topbar">
       {inner ? (
@@ -50,12 +59,12 @@ export function Header() {
           <img src="icon-192.png" width="28" height="28" alt="" decoding="async" />
         </span>
       )}
-      <h1 class={`topbar-title${sub === 'compite' ? ' topbar-title--project' : ''}`}>
-        <span class="topbar-app">{projectName || (sub === 'compite' ? 'Tu proyecto' : 'ValidLance')}</span>
+      <h1 class={`topbar-title${twoLines ? ' topbar-title--project' : ''}`}>
+        <span class="topbar-app">{over}</span>
         <span class="topbar-sep" aria-hidden="true">
           ·
         </span>
-        {title}
+        {home && name ? name : title}
       </h1>
       {inSettings ? (
         <span class="icon-btn-space" />

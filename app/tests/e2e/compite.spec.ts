@@ -11,7 +11,7 @@ const IDEA =
   'Clases particulares de matemáticas online para alumnos de ESO en Madrid. Mi cliente ideal son padres preocupados por las notas. Cobraría 20 € la hora y puedo invertir 600 €.';
 
 async function openCompite(page: Page): Promise<void> {
-  await openWithClassicData(page, '#/valida/analisis');
+  await openWithClassicData(page, '#/ruta/analisis');
   await expect(page.getByRole('heading', { name: 'Tu idea de negocio' })).toBeVisible();
 }
 
@@ -23,7 +23,7 @@ async function writeIdea(page: Page, text = IDEA): Promise<void> {
 
 /** Abre un apartado (las herramientas de siempre viven dentro). */
 async function section(page: Page, id: string): Promise<void> {
-  await page.goto(`./#/valida/${id}`);
+  await page.goto(`./#/ruta/${id}`);
   await expect(page.getByRole('button', { name: 'Los 9 apartados' })).toBeVisible();
 }
 const tool = (page: Page, name: string) =>
@@ -165,19 +165,19 @@ test('Compite: cada herramienta se abre en su apartado; mercado, viabilidad y fu
   await expect(page.getByRole('img', { name: /Puntuación de viabilidad: \d+ sobre 100/ })).toBeVisible();
   await page.getByRole('button', { name: /Ver de dónde sale cada cifra/ }).click();
   await expect(page.getByText('Fuentes publicadas que hemos consultado')).toBeVisible();
-  await expect(page).toHaveURL(/#\/valida\/estrategia$/);
+  await expect(page).toHaveURL(/#\/ruta\/estrategia$/);
 
   // Y también están en el análisis completo.
-  await page.goto('./#/valida/analisis');
+  await page.goto('./#/ruta/analisis');
   await page.getByText('Fuentes', { exact: true }).click();
   await expect(page.getByText('Fuentes publicadas que hemos consultado')).toBeVisible();
   expect(await violations(page)).toEqual([]);
 });
 
-test('Compite: «Atrás» vuelve a Valida', async ({ page }) => {
+test('Compite: «Volver» lleva a la Ruta', async ({ page }) => {
   await openCompite(page);
   await page.getByRole('button', { name: /Atrás|Volver/ }).click();
-  await expect(page.getByRole('heading', { name: 'Valida tu idea antes de gastar' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /¿Contra quién compites\?/ })).toBeVisible();
 });
 
 test('Compite: tu mapa de la competencia, riesgos y estrategia, propuestas y plan de acción', async ({
@@ -324,7 +324,7 @@ test('Compite: tu precio y tu público, aconsejados por la competencia pero deci
   await detailTab(page, 'estrategia');
   await tool(page, 'Viabilidad').click();
   await page.getByRole('button', { name: 'Revisar mi precio' }).click();
-  await expect(page).toHaveURL(/#\/valida\/precio$/);
+  await expect(page).toHaveURL(/#\/ruta\/precio$/);
   await expect(page.getByRole('tab', { name: 'Del mercado' })).toHaveAttribute('aria-selected', 'true');
   await expect(panel).toBeVisible();
 });

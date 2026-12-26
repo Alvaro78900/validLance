@@ -29,14 +29,15 @@ async function openWithProfile(page: Page): Promise<void> {
   await page.evaluate((value) => {
     localStorage.setItem('lv_panel_v1', value);
   }, JSON.stringify(panel));
+  await page.goto('./#/proyecto/tareas');
   await page.reload();
   await waitForApp(page);
 }
 
-test('preparar mi ruta: 5 preguntas y la ruta queda guardada como en la clásica', async ({ page }) => {
-  await openWithClassicData(page);
-  await expect(page.getByRole('heading', { name: 'Lucía, ¿preparamos tu ruta?' })).toBeVisible();
-  await page.getByRole('button', { name: 'Preparar mi ruta' }).click();
+test('preparar mis tareas: 5 preguntas y quedan guardadas como en la clásica', async ({ page }) => {
+  await openWithClassicData(page, '#/proyecto/tareas');
+  await expect(page.getByRole('heading', { name: 'Lucía, ¿preparamos tus tareas?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Preparar mis tareas' }).click();
   const sheet = page.getByRole('dialog', { name: 'Contarle a Astro mi situación' });
   await expect(sheet.getByRole('textbox', { name: 'Tu nombre' })).toHaveValue('Lucía');
   await sheet.getByRole('button', { name: 'Continuar' }).click();
@@ -60,10 +61,10 @@ test('preparar mi ruta: 5 preguntas y la ruta queda guardada como en la clásica
 
   await expect(sheet.getByRole('heading', { name: 'Esto es lo que entendí, Lucía' })).toBeVisible();
   await expect(sheet.getByText('Trabajo por cuenta ajena · Primera vez emprendiendo')).toBeVisible();
-  await sheet.getByRole('button', { name: 'Preparar mi ruta' }).click();
+  await sheet.getByRole('button', { name: 'Preparar mis tareas' }).click();
   await expect(sheet).toBeHidden();
 
-  await expect(page.getByRole('heading', { name: 'Lucía, esta es tu ruta' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lucía, estas son tus tareas' })).toBeVisible();
   await expect(
     page.getByText(/6 h a la semana · unas \d+ semanas hasta tus primeros clientes · ingresos extra/),
   ).toBeVisible();
@@ -96,7 +97,7 @@ test('preparar mi ruta: 5 preguntas y la ruta queda guardada como en la clásica
   await expect(talk).not.toBeChecked();
   await expect.poll(async () => ((await panelOf(page))['route'] as { done: object }).done).toEqual({});
 
-  await page.getByRole('button', { name: 'Ver la ruta completa' }).click();
+  await page.getByRole('button', { name: 'Ver todas las tareas' }).click();
   await expect(page.getByRole('heading', { name: 'Fase 1 · Idea y mercado' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Fase 4 · Lanzamiento' })).toBeVisible();
 });
@@ -104,7 +105,9 @@ test('preparar mi ruta: 5 preguntas y la ruta queda guardada como en la clásica
 test('el nombre hace falta, o «Prefiero no decirlo»', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Entrar sin idea' }).click();
-  await page.getByRole('button', { name: 'Preparar mi ruta' }).click();
+  await page.getByRole('button', { name: /^Organización y estrategia/ }).click();
+  await page.getByRole('link', { name: /Tareas/ }).click();
+  await page.getByRole('button', { name: 'Preparar mis tareas' }).click();
   const sheet = page.getByRole('dialog', { name: 'Contarle a Astro mi situación' });
   await sheet.getByRole('button', { name: 'Continuar' }).click();
   await expect(sheet.getByRole('alert')).toHaveText('Dime cómo te llamo o pulsa «Prefiero no decirlo».');
@@ -125,16 +128,16 @@ test('cambiar mi perfil: abre el resumen, «Cambiar» vuelve a él y se puede bo
   page,
 }) => {
   await openWithProfile(page);
-  await expect(page.getByRole('heading', { name: 'Lucía, esta es tu ruta' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lucía, estas son tus tareas' })).toBeVisible();
   await expect(page.getByText(/haz una sola cosa por semana/)).toBeVisible();
   // Estudiante con proyecto de clase: aparece la entrega.
-  await page.getByRole('button', { name: 'Ver la ruta completa' }).click();
+  await page.getByRole('button', { name: 'Ver todas las tareas' }).click();
   await expect(
     page.getByText('Prepara la entrega: tus números, lo que aprendiste y la decisión Go / No-Go'),
   ).toBeVisible();
 
   await page.getByRole('button', { name: 'Cambiar mi perfil' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Tu perfil y tu ruta' });
+  const sheet = page.getByRole('dialog', { name: 'Tu perfil y tus tareas' });
   await expect(sheet.getByRole('heading', { name: 'Lucía, este es tu perfil' })).toBeVisible();
   await sheet.getByRole('button', { name: 'Cambiar tiempo' }).click();
   await sheet.getByText('9 a 15 h').click();
@@ -146,15 +149,15 @@ test('cambiar mi perfil: abre el resumen, «Cambiar» vuelve a él y se puede bo
 
   await page.getByRole('button', { name: 'Cambiar mi perfil' }).click();
   await sheet.getByRole('button', { name: 'Borrar mi perfil de este navegador' }).click();
-  await sheet.getByRole('button', { name: 'Pulsa otra vez para borrar tu perfil y tu ruta' }).click();
+  await sheet.getByRole('button', { name: 'Pulsa otra vez para borrar tu perfil y tus tareas' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Perfil borrado.' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Una ruta a tu medida' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tu proyecto, en tareas pequeñas' })).toBeVisible();
   expect((await panelOf(page))['route']).toEqual({ done: {}, sig: '', at: 0, open: false });
 });
 
 test('accesibilidad: la ruta completa y las preguntas, sin fallos de axe', async ({ page }) => {
   await openWithProfile(page);
-  await page.getByRole('button', { name: 'Ver la ruta completa' }).click();
+  await page.getByRole('button', { name: 'Ver todas las tareas' }).click();
   const check = async (where: string) => {
     const result = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -170,24 +173,18 @@ test('accesibilidad: la ruta completa y las preguntas, sin fallos de axe', async
   await check('pregunta de situación');
 });
 
-test('centro de control: lo que recomienda Astro y los 6 apartados (Compite ya aquí, el resto en la clásica)', async ({
+test('Ruta: las 5 herramientas en orden (Compite ya aquí, el resto en la clásica) y tu siguiente paso', async ({
   page,
 }) => {
-  await openWithClassicData(page);
-  await expect(page.getByRole('heading', { name: '¿Por dónde quieres empezar?' })).toBeVisible();
-  const astro = page.getByRole('region', { name: 'Sugerencia de Astro' });
-  await expect(astro.getByText('Empieza por «Análisis de competencia»')).toBeVisible();
-  const cards = page
-    .getByRole('list')
-    .filter({ has: page.getByRole('link', { name: /Análisis de competencia/ }) });
-  await expect(cards.getByRole('link')).toHaveCount(6);
-  await expect(
-    page.getByRole('link', { name: /Análisis de competencia.*Listo para analizar.*Recomendado/ }),
-  ).toHaveAttribute('href', /#\/valida\/compite$/);
-  await expect(page.getByRole('link', { name: /Panel y decisión Go \/ No-Go.*\d+ %/ })).toHaveAttribute(
-    'href',
-    /\/#panel$/,
-  );
+  await openWithClassicData(page, '#/ruta');
+  const stops = page.locator('.trail').getByRole('link');
+  await expect(stops).toHaveCount(5);
+  const names = ['Compite', 'Valida', 'Decisión', 'Genera', 'Lanza'];
+  for (const [i, name] of names.entries()) await expect(stops.nth(i)).toContainText(name);
+  await expect(stops.nth(0)).toContainText('Te toca');
+  await expect(stops.nth(0)).toHaveAttribute('href', /#\/ruta\/compite$/);
+  await expect(stops.nth(1)).toHaveAttribute('href', /\/#valida$/);
+  await expect(stops.nth(2)).toHaveAttribute('href', /\/#panel$/);
 
   // Con el análisis hecho en la clásica, el siguiente paso es probar el precio.
   await page.evaluate(() => {
@@ -197,13 +194,15 @@ test('centro de control: lo que recomienda Astro y los 6 apartados (Compite ya a
   });
   await page.reload();
   await waitForApp(page);
-  await expect(astro.getByText('Tu siguiente paso')).toBeVisible();
-  await expect(astro.getByText('Estrategia de precios y target')).toBeVisible();
-  await expect(page.getByRole('link', { name: /Análisis de competencia.*Informe listo/ })).toBeVisible();
+  await expect(stops.nth(0)).toContainText('Análisis hecho');
+  await page.goto('./#/proyecto');
+  await expect(page.getByText('Prueba tu precio')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ir a Precio' })).toHaveAttribute('href', /#\/ruta\/precio$/);
 
-  // Compite ya está en la versión nueva: se abre aquí mismo, con el análisis guardado a la vista.
-  await page.getByRole('link', { name: /Análisis de competencia/ }).click();
-  await expect(page).toHaveURL(/#\/valida\/compite$/);
+  // El análisis guardado se ve en Compite, a dos toques de la barra.
+  await page.goto('./#/ruta');
+  await stops.nth(0).click();
+  await expect(page).toHaveURL(/#\/ruta\/compite$/);
   await expect(page.getByRole('link', { name: /^Público/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ver análisis completo' })).toBeVisible();
 });

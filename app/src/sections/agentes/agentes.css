@@ -62,6 +62,12 @@
   list-style: none;
   position: absolute;
   inset: 0;
+  /* La lista cubre a Astro: que solo recojan el toque los agentes. */
+  pointer-events: none;
+}
+
+.orbit-hit {
+  pointer-events: auto;
 }
 
 .orbit-node {
@@ -122,7 +128,7 @@
 }
 
 .orbit-name {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--text);
 }
@@ -162,4 +168,58 @@
   from {
     opacity: 0;
   }
+}
+
+/* La pantalla: título, constelación en el centro y el botón al alcance del pulgar. */
+.agents-tab {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  max-width: 560px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 20px calc(16px + var(--safe-right)) 20px calc(16px + var(--safe-left));
+}
+
+.agents-head {
+  text-align: center;
+}
+
+.astro-core {
+  align-content: center;
+  text-decoration: none;
+}
+
+.astro-role {
+  position: relative;
+  color: rgb(255 255 255 / 85%);
+  font-size: 0.75rem;
+}
+
+.orbit-hit {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  width: 100%;
+  min-height: 60px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.orbit-state {
+  color: var(--faint);
+  font-size: 0.6875rem;
+}
+
+.orbit-node--early .orbit-state {
+  color: var(--red-ink);
+}
+
+.orbit-hit:active,
+.astro-core:active {
+  transform: scale(0.96);
 }

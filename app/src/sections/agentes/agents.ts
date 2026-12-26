@@ -10,19 +10,7 @@ export interface Agent {
   readonly role: string;
   readonly description: string;
   readonly state: AgentState;
-  /** Sección de la versión clásica donde se abre hoy. */
-  readonly classicSection: string;
 }
-
-export const ASTRO: Agent = {
-  id: 'astro',
-  name: 'Astro',
-  role: 'Mentor general · Gratis',
-  description:
-    'Te acompaña en toda la ruta: concreta tu idea, analiza la competencia, crea tu landing, mide la demanda y te ayuda a decidir si seguir.',
-  state: 'active',
-  classicSection: 'agentes',
-};
 
 export const ORBIT: readonly Agent[] = [
   {
@@ -32,7 +20,6 @@ export const ORBIT: readonly Agent[] = [
     description:
       'Profesor de inversión y trading: aprende con ejemplos y simulaciones. Educa, nunca aconseja.',
     state: 'early',
-    classicSection: 'agentes',
   },
   {
     id: 'saas',
@@ -40,7 +27,6 @@ export const ORBIT: readonly Agent[] = [
     role: 'Software y apps (SaaS)',
     description: 'Software por suscripción.',
     state: 'forming',
-    classicSection: 'agentes',
   },
   {
     id: 'shop',
@@ -48,7 +34,6 @@ export const ORBIT: readonly Agent[] = [
     role: 'E-commerce y producto',
     description: 'Tienda y producto físico.',
     state: 'forming',
-    classicSection: 'agentes',
   },
   {
     id: 'serv',
@@ -56,7 +41,6 @@ export const ORBIT: readonly Agent[] = [
     role: 'Servicios y freelance',
     description: 'Consultoría, agencia y marca personal.',
     state: 'forming',
-    classicSection: 'agentes',
   },
   {
     id: 'info',
@@ -64,7 +48,6 @@ export const ORBIT: readonly Agent[] = [
     role: 'Formación e infoproductos',
     description: 'Cursos, comunidades y contenido.',
     state: 'forming',
-    classicSection: 'agentes',
   },
 ];
 

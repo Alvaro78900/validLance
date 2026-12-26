@@ -20,6 +20,7 @@ import { collectLegacy, redactSecrets } from '../storage/legacy';
 import { applyImportFile, loadState, resetNewData, saveSettings } from '../storage/repo';
 import { downloadText } from '../lib/download';
 import { commitClassic, connectClassic, project, undoAction, type CommitResult } from './classic';
+import { attachChatDatabase } from './chatStore';
 import { attachErrorDatabase, reportError } from './errors';
 import { showToast } from './toasts';
 
@@ -46,6 +47,7 @@ export async function initStore(
   try {
     database = await openDatabase(options.dbName);
     attachErrorDatabase(database);
+    attachChatDatabase(database);
     const loaded = await loadState(database, storage());
     settings.value = loaded.settings;
     legacyMeta.value = loaded.legacyMeta;

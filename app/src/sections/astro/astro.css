@@ -1,0 +1,97 @@
+/* Astro: la conversación llena la pantalla y el sitio de escribir se queda abajo. */
+.astro-tab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 calc(16px + var(--safe-right)) 0 calc(16px + var(--safe-left));
+}
+
+.astro-tools {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.astro-tools .text-link {
+  min-height: 48px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.chat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  min-height: 0;
+}
+
+.chat-log {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 0 12px;
+}
+
+.chat-msg {
+  display: grid;
+  gap: 10px;
+  max-width: 88%;
+  overflow-wrap: anywhere;
+}
+
+/* Astro habla sin caja, con un trazo rojo; lo tuyo va en granate. Así se distingue sin leer. */
+.chat-msg--astro {
+  padding-left: 14px;
+  border-left: 2px solid var(--red);
+}
+
+.chat-msg--tu {
+  align-self: flex-end;
+  padding: 10px 14px;
+  border-radius: 16px 16px 4px;
+  background: var(--maroon);
+  color: var(--white);
+}
+
+.chat-go {
+  justify-self: start;
+}
+
+.chat-end {
+  scroll-margin-bottom: 140px;
+}
+
+.chat-foot {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 0 14px;
+  background: linear-gradient(transparent, var(--black) 18%);
+}
+
+.sheet .chat-foot {
+  margin: 0 -20px -24px;
+  padding: 10px 20px 16px;
+  background: var(--surface);
+}
+
+.chat-quick {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chat-quick .chip {
+  flex: none;
+  min-height: 44px;
+}

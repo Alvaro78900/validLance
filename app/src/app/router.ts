@@ -4,12 +4,16 @@
  */
 import { SECTION_IDS } from '../domain/compite/sectionIds';
 
-export const TABS = ['proyecto', 'valida', 'agentes', 'lanza', 'comunidad'] as const;
+/** En el orden de la barra: Agentes va en el centro. */
+export const TABS = ['proyecto', 'ruta', 'agentes', 'comunidad', 'tu'] as const;
 export type TabId = (typeof TABS)[number];
 
-/** Pantallas dentro de una pestaña (`#/valida/compite`, y los 9 apartados de Compite). */
+/** Pantallas dentro de una pestaña (`#/ruta/compite`, los 9 apartados de Compite, `#/tu/editar`…). */
 export const SUBS = {
-  valida: ['compite', 'analisis', ...SECTION_IDS],
+  ruta: ['compite', 'analisis', ...SECTION_IDS],
+  proyecto: ['tareas'],
+  agentes: ['astro', 'orion'],
+  tu: ['editar', 'privacidad'],
 } as const satisfies Partial<Record<TabId, readonly string[]>>;
 export type SubId = (typeof SUBS)[keyof typeof SUBS][number];
 
@@ -17,6 +21,12 @@ export type Route =
   { readonly kind: 'tab'; readonly tab: TabId; readonly sub?: SubId } | { readonly kind: 'ajustes' };
 
 export const DEFAULT_ROUTE: Route = { kind: 'tab', tab: 'proyecto' };
+
+/** Pestañas de antes: sus enlaces guardados siguen funcionando y llevan a su sitio nuevo. */
+const MOVED: Readonly<Record<string, TabId>> = {
+  valida: 'ruta',
+  lanza: 'ruta',
+};
 
 function isTab(value: string): value is TabId {
   return (TABS as readonly string[]).includes(value);
@@ -30,9 +40,15 @@ function subOf(tab: TabId, value: string | undefined): SubId | undefined {
 export function parseHash(hash: string): Route {
   const [path = '', second] = hash.replace(/^#\/?/, '').split('?')[0]?.split('/') ?? [];
   if (path === 'ajustes') return { kind: 'ajustes' };
-  if (!isTab(path)) return DEFAULT_ROUTE;
-  const sub = subOf(path, second);
-  return sub ? { kind: 'tab', tab: path, sub } : { kind: 'tab', tab: path };
+  const tab = MOVED[path] ?? path;
+  if (!isTab(tab)) return DEFAULT_ROUTE;
+  const sub = subOf(tab, second);
+  return sub ? { kind: 'tab', tab, sub } : { kind: 'tab', tab };
+}
+
+/** ¿Es un enlace de la barra de antes? (Para dejar en la dirección el nuevo.) */
+export function isMovedHash(hash: string): boolean {
+  return (/^#\/?([a-z]+)/.exec(hash)?.[1] ?? '') in MOVED;
 }
 
 export function hrefFor(route: Route): string {
@@ -42,7 +58,7 @@ export function hrefFor(route: Route): string {
 
 /** Secciones de la clásica que ya están en la versión nueva, con su dirección aquí. */
 const PORTED: Readonly<Record<string, Route>> = {
-  compite: { kind: 'tab', tab: 'valida', sub: 'compite' },
+  compite: { kind: 'tab', tab: 'ruta', sub: 'compite' },
 };
 
 /** La ruta de una sección si ya está en la versión nueva; `null` si todavía vive en la clásica. */

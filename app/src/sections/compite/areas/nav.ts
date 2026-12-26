@@ -22,7 +22,7 @@ export const TOOL_SECTION: Readonly<Record<CardId, SectionId | null>> = {
 };
 
 export function goTo(sub: SubId): void {
-  navigate({ kind: 'tab', tab: 'valida', sub });
+  navigate({ kind: 'tab', tab: 'ruta', sub });
 }
 
 let wantedTool: CardId | null = null;

@@ -21,7 +21,7 @@ const violations = async (page: Page) =>
 /** Analiza una idea completa (sin animaciones) y deja las dos estrellas a la vista. */
 async function analyzed(page: Page): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('./#/valida/compite');
+  await page.goto('./#/ruta/compite');
   await page.getByRole('button', { name: 'Analizar mi competencia' }).click();
   await page.getByRole('textbox', { name: '¿Qué vas a vender y a quién?' }).fill(FULL_IDEA);
   await page.getByRole('button', { name: 'Seguir' }).click();
@@ -35,7 +35,7 @@ const addRival = async (page: Page, name: string) => {
 };
 
 test('Compite: tocas la espiral, contestas lo que falta y salen Público y Precio', async ({ page }) => {
-  await openWithClassicData(page, '#/valida');
+  await openWithClassicData(page, '#/ruta');
   // El proyecto de prueba ya trae público: se quita para ver las preguntas completas.
   await page.evaluate(() => {
     const panel = JSON.parse(localStorage.getItem('lv_panel_v1') ?? '{}') as { idea?: { audience?: string } };
@@ -43,7 +43,7 @@ test('Compite: tocas la espiral, contestas lo que falta y salen Público y Preci
     localStorage.setItem('lv_panel_v1', JSON.stringify(panel));
   });
   await page.reload();
-  await page.getByRole('link', { name: /Competencia/ }).click();
+  await page.getByRole('link', { name: /¿Contra quién compites\?/ }).click();
   await expect(page.getByText('Toca la espiral para empezar')).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveCount(0);
   expect(await violations(page)).toEqual([]);
@@ -102,7 +102,7 @@ test('Compite: tocas la espiral, contestas lo que falta y salen Público y Preci
   expect(await violations(page)).toEqual([]);
 
   // Al volver, ya está analizado.
-  await page.goto('./#/valida/compite');
+  await page.goto('./#/ruta/compite');
   await page.reload();
   await expect(page.getByText('Toca una estrella para ver más')).toBeVisible();
 
@@ -115,7 +115,7 @@ test('Compite: tocas la espiral, contestas lo que falta y salen Público y Preci
 
 test('Compite: lo que ya dices en la idea no se vuelve a preguntar', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('./#/valida/compite');
+  await page.goto('./#/ruta/compite');
   await page.getByRole('button', { name: 'Analizar mi competencia' }).click();
   await page
     .getByRole('textbox', { name: '¿Qué vas a vender y a quién?' })
@@ -170,21 +170,22 @@ test('Compite: 9 apartados; Competidores queda listo, se resume en Tu proyecto y
   await expect(page.locator('#cs-tile-competidores')).toContainText('Listo');
 
   await page.goto('./#/proyecto');
-  await expect(page.locator('.hub-card').getByText(/1 de 9 apartados listos\. Compites con/)).toBeVisible();
+  await page.getByRole('button', { name: /^Competencia/ }).click();
+  await expect(page.getByRole('dialog').getByText(/Compites con/)).toBeVisible();
 });
 
 test('Compite por apartados: rival, queja, mapa, semáforo y frase guardada', async ({ page }) => {
   await analyzed(page);
 
   // 1 · Competidores: quién es y cómo cobra.
-  await page.goto('./#/valida/competidores');
+  await page.goto('./#/ruta/competidores');
   const card = await addRival(page, 'Academia Norte');
   await card.getByRole('button', { name: 'Directo', exact: true }).click();
   await card.getByRole('button', { name: 'Suscripción' }).click();
   expect(await violations(page)).toEqual([]);
 
   // 3 · Público: sus quejas, sin volver a preguntar el nombre.
-  await page.goto('./#/valida/publico');
+  await page.goto('./#/ruta/publico');
   await page.getByRole('tab', { name: 'Quejas' }).click();
   const complaints = page.getByRole('region', { name: 'Quejas sobre tus rivales' });
   await complaints.getByRole('textbox', { name: /De qué se quejan/ }).fill('Tardan mucho en contestar');
@@ -195,7 +196,7 @@ test('Compite por apartados: rival, queja, mapa, semáforo y frase guardada', as
   expect(await violations(page)).toEqual([]);
 
   // 9 · Estrategia: el mapa lo pones tú, tocando 2 criterios.
-  await page.goto('./#/valida/estrategia');
+  await page.goto('./#/ruta/estrategia');
   const map = page.getByRole('region', { name: 'Posición' });
   await map.getByRole('button', { name: 'Rapidez', exact: true }).click();
   await map.getByRole('button', { name: 'Confianza', exact: true }).click();
@@ -226,7 +227,7 @@ test('Compite por apartados: rival, queja, mapa, semáforo y frase guardada', as
   expect(await violations(page)).toEqual([]);
 
   // 5 · Producto: el semáforo.
-  await page.goto('./#/valida/producto');
+  await page.goto('./#/ruta/producto');
   const lights = page.getByRole('region', { name: 'Tú contra ellos, punto por punto' });
   await lights.getByRole('button', { name: 'Rapidez' }).click();
   await lights.getByRole('button', { name: 'Tu idea en Rapidez: bien' }).click();
@@ -235,7 +236,7 @@ test('Compite por apartados: rival, queja, mapa, semáforo y frase guardada', as
   expect(await violations(page)).toEqual([]);
 
   // 9 · Estrategia: la frase sale sola y se guarda.
-  await page.goto('./#/valida/estrategia');
+  await page.goto('./#/ruta/estrategia');
   await page.locator('details.es-before > summary').click();
   const phrase = page.getByRole('region', { name: 'Tu frase' });
   await expect(phrase.getByText(/Frente a Academia Norte, nuestro hueco está en rapidez/)).toBeVisible();
@@ -243,8 +244,9 @@ test('Compite por apartados: rival, queja, mapa, semáforo y frase guardada', as
   await expect(phrase.getByRole('status')).toHaveText('Guardada.');
 
   await page.goto('./#/proyecto');
-  await expect(page.locator('.hub-card').getByText(/Frente a Academia Norte/)).toBeVisible();
-  await page.goto('./#/valida/estrategia');
+  await page.getByRole('button', { name: /^Competencia/ }).click();
+  await expect(page.getByRole('dialog').getByText(/Frente a Academia Norte/)).toBeVisible();
+  await page.goto('./#/ruta/estrategia');
   await page.reload();
   await page.locator('details.es-before > summary').click();
   await expect(phrase.getByText(/Frente a Academia Norte/)).toBeVisible();
@@ -252,7 +254,7 @@ test('Compite por apartados: rival, queja, mapa, semáforo y frase guardada', as
 
 test('Público y Precio: decides con barras, tu margen y el mapa, y quedan listos', async ({ page }) => {
   await analyzed(page);
-  await page.goto('./#/valida/competidores');
+  await page.goto('./#/ruta/competidores');
   for (const [name, cost] of [
     ['Academia Sol', '20'],
     ['Profe Online', '30'],
@@ -264,7 +266,7 @@ test('Público y Precio: decides con barras, tu margen y el mapa, y quedan listo
   }
 
   // Público: dos grupos, quién va a por cada uno y cuál es el tuyo.
-  await page.goto('./#/valida/publico');
+  await page.goto('./#/ruta/publico');
   await page.getByRole('button', { name: 'Añade 2 grupos de clientes' }).click();
   await expect(page.locator('#pu-new')).toBeFocused();
   for (const group of ['Padres de ESO', 'Adultos']) {
@@ -310,7 +312,7 @@ test('Público y Precio: decides con barras, tu margen y el mapa, y quedan listo
   expect(await violations(page)).toEqual([]);
 
   // Precio: se prueba, se ve el margen y se guarda solo al tocar el botón. Con flechas en las pestañas.
-  await page.goto('./#/valida/precio');
+  await page.goto('./#/ruta/precio');
   await page.getByRole('tab', { name: 'Tu precio' }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('tab', { name: 'Qué incluyen' })).toBeFocused();
@@ -364,9 +366,10 @@ test('Público y Precio: decides con barras, tu margen y el mapa, y quedan listo
 
   // Todo se resume en Tu proyecto.
   await page.goto('./#/proyecto');
-  await expect(page.locator('.hub-card').getByText(/2 de 9 apartados listos/)).toBeVisible();
+  await page.getByRole('button', { name: /^Competencia/ }).click();
+  await expect(page.getByRole('dialog').getByText('Listo', { exact: true })).toHaveCount(2);
   await page.reload();
-  await page.goto('./#/valida/precio');
+  await page.goto('./#/ruta/precio');
   await expect(page.locator('.cs-conclusion')).toContainText('Cobras 25 €');
 });
 
@@ -374,7 +377,7 @@ test('Estrategia: diagnóstico, comparativa y un plan de 3 acciones que deja el 
   page,
 }) => {
   await analyzed(page);
-  await page.goto('./#/valida/competidores');
+  await page.goto('./#/ruta/competidores');
   for (const [name, cost] of [
     ['Academia Sol', '30'],
     ['Profe Online', '12'],
@@ -384,12 +387,12 @@ test('Estrategia: diagnóstico, comparativa y un plan de 3 acciones que deja el 
     await paid.fill(cost);
     await paid.blur();
   }
-  await page.goto('./#/valida/publico');
+  await page.goto('./#/ruta/publico');
   await page.getByRole('tab', { name: 'Quejas' }).click();
   const complaints = page.getByRole('region', { name: 'Quejas sobre tus rivales' });
   await complaints.getByRole('button', { name: 'Tarda' }).click();
 
-  await page.goto('./#/valida/estrategia');
+  await page.goto('./#/ruta/estrategia');
   await expect(page.locator('.cs-missing')).toContainText('Falta: elegir tus 3 acciones.');
   expect(await violations(page)).toEqual([]);
 
@@ -429,5 +432,6 @@ test('Estrategia: diagnóstico, comparativa y un plan de 3 acciones que deja el 
   expect(await violations(page)).toEqual([]);
 
   await page.goto('./#/proyecto');
-  await expect(page.locator('.hub-card').getByText(/Siguiente: Poner el precio en la web/)).toBeVisible();
+  await page.getByRole('button', { name: /^Competencia/ }).click();
+  await expect(page.getByRole('dialog').getByText(/^Siguiente: Poner el precio en la web/)).toBeVisible();
 });

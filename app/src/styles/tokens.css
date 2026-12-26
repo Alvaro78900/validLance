@@ -1,6 +1,7 @@
 /*
  * Colores y medidas de ValidLance.
- * Prioridad: granate, negro y blanco. El rojo es solo para acciones. Nada de morado.
+ * Negro, rojo, granate y blanco. Celeste, solo en la esfera de Compite; morado, solo en la estrella Público.
+ * Bien, regular y mal se distinguen con icono, palabra y tono, no con otro color.
  */
 :root {
   --black: #0a0607;
@@ -21,8 +22,8 @@
   --text: #f3ecee;
   --muted: #c4b6ba;
   --faint: #9b8b90;
-  --ok: #7fd1a6;
-  --warn: #f0c26a;
+  --ok: #ffffff;
+  --warn: #ff8a9c;
 
   --radius: 16px;
   --radius-sm: 10px;

@@ -1,25 +1,28 @@
 /**
- * Tu proyecto: la entrada «¿Cuál es tu idea?» y, después, el centro de control: lo que te recomienda
- * Astro, tus 6 apartados, tu hoja de ruta, tu idea tal como la entiende Astro, tu modelo y tus datos.
+ * Tu proyecto, la pantalla principal: el agujero negro en el centro, tus 4 zonas alrededor, tu siguiente
+ * paso con un único botón y Astro abajo.
  */
-import { navigate } from '../app/navigation';
-import { classicUrl } from '../app/router';
+import { useState } from 'preact/hooks';
+import { places } from '../app/navigation';
+import holeUrl from '../assets/agujero-negro.webp';
 import { needsEntry } from '../classic/panel';
-import { classic, project } from '../state/classic';
+import { nextStep, zones, type Zone, type ZoneId } from '../domain/project/journey';
+import { classic } from '../state/classic';
 import { status } from '../state/store';
+import { GoLink } from '../ui/GoLink';
 import { Icon } from '../ui/Icon';
-import { InstallCard } from '../ui/Install';
+import { LazyView, once } from '../ui/LazyView';
+import { Sheet } from '../ui/Sheet';
 import { Skeleton } from '../ui/Skeleton';
 import { IdeaEntry } from './proyecto/IdeaEntry';
-import { ModelCard, ProjectCard } from './proyecto/ProjectCards';
 import { RouteCard } from './proyecto/RouteCard';
-import { HubHero, HubModules } from './proyecto/HubCards';
+import { ZoneSheet } from './proyecto/ZoneSheet';
 
-/** Lo primero de Tu proyecto: la entrada si aún no has empezado; si no, tu idea y tu modelo. */
-function ProjectArea() {
-  const view = classic.value;
-  if (view.broken) {
-    return (
+const loadChat = once(() => import('./astro/Chat').then((m) => m.Chat));
+
+function Broken() {
+  return (
+    <div class="section-inner">
       <section class="card card--accent" aria-labelledby="proj-broken">
         <h2 id="proj-broken" class="card-title">
           <Icon name="alert" size={18} /> No puedo leer tu proyecto
@@ -28,73 +31,143 @@ function ProjectArea() {
           Los datos que compartes con la versión clásica están dañados. Para no perder nada, no escribo
           encima. Puedes recuperar una copia de seguridad en Ajustes.
         </p>
+        <GoLink class="btn" to={{ route: { kind: 'ajustes' } }}>
+          Ir a Ajustes
+        </GoLink>
       </section>
-    );
-  }
-  if (needsEntry(view.panel ?? { ver: 5 }, view.astroWelcomed)) return <IdeaEntry mode="first" />;
-  return (
-    <>
-      <HubHero />
-      <HubModules />
-      <RouteCard />
-      {project.value ? <ProjectCard /> : <IdeaEntry mode="later" />}
-      <ModelCard />
-    </>
+    </div>
   );
 }
 
-function DataCard() {
+function ZoneButton({ zone, onOpen }: { readonly zone: Zone; readonly onOpen: () => void }) {
   return (
-    <section class="card" aria-labelledby="data-title">
-      <div class="card-row">
-        <h2 id="data-title" class="card-title">
-          <Icon name="lock" size={18} /> Tus datos, en tu dispositivo
+    <button
+      type="button"
+      class={`zone zone--${zone.id} zone--${zone.side}${zone.pending ? ' is-pending' : ''}`}
+      onClick={onOpen}
+    >
+      <span class="zone-name">{zone.name}</span>
+      <span class="zone-line">{zone.line}</span>
+    </button>
+  );
+}
+
+function NextStep() {
+  const { panel, agentIdeaText } = classic.value;
+  const step = nextStep(panel, agentIdeaText);
+  return (
+    <section class="next" aria-labelledby="next-title">
+      <div class="next-text">
+        <h2 id="next-title" class="eyebrow">
+          Tu siguiente paso
         </h2>
+        <p class="next-what">{step.title}</p>
       </div>
-      {status.value === 'memory' ? (
-        <p class="muted">
-          Este navegador no deja guardar datos ahora mismo (¿modo privado?). Puedes mirar, pero no se guardará
-          nada nuevo.
-        </p>
-      ) : classic.value.broken ? (
-        <p class="muted">
-          Tus datos de la versión clásica están dañados. Puedes recuperar una copia de seguridad en Ajustes.
-        </p>
-      ) : (
-        <p class="muted">
-          No salen de aquí. Tu idea, tu modelo y tu perfil se comparten con la versión clásica: lo que cambies
-          en una lo verás en la otra. Antes de cambiar nada guardo una copia.
-        </p>
-      )}
-      <a
-        class="text-link"
-        href="#/ajustes"
-        onClick={(event) => {
-          event.preventDefault();
-          navigate({ kind: 'ajustes' });
-        }}
-      >
-        Copias, exportar, importar o borrar <Icon name="chevron" size={16} />
-      </a>
+      <GoLink class="btn btn--primary btn--wide" to={step.to}>
+        {step.button}
+      </GoLink>
     </section>
   );
 }
 
-export function ProyectoSection() {
+function AskAstro() {
+  const [text, setText] = useState('');
+  const [asked, setAsked] = useState<string | null>(null);
+  const close = () => {
+    setAsked(null);
+  };
   return (
-    <div class="section-inner">
-      {status.value === 'loading' ? <Skeleton lines={4} label="Cargando tu proyecto…" /> : <ProjectArea />}
-      {status.value !== 'loading' && <DataCard />}
-      <p class="note" hidden={status.value === 'loading'}>
-        Estás en la <strong>versión nueva</strong>, que se está construyendo por partes. Lo que aún no está
-        aquí lo tienes en la{' '}
-        <a class="text-link" href={classicUrl('hub')}>
-          versión clásica
-        </a>
-        .
-      </p>
-      {/* Al final: el navegador puede ofrecer instalar un rato después, y así no empuja nada hacia abajo. */}
-      <InstallCard />
+    <>
+      <form
+        class="ask"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setAsked(text.trim());
+          setText('');
+        }}
+      >
+        <input
+          class="ask-input"
+          aria-label="Pregunta a Astro por tu proyecto"
+          placeholder="Pregunta a Astro"
+          autoComplete="off"
+          maxLength={300}
+          value={text}
+          onInput={(event) => {
+            setText(event.currentTarget.value);
+          }}
+        />
+        <button type="submit" class="ask-send" aria-label={text.trim() ? 'Enviar' : 'Abrir la conversación'}>
+          <Icon name={text.trim() ? 'send' : 'chat'} size={20} />
+        </button>
+      </form>
+      <Sheet open={asked !== null} title="Astro" onClose={close}>
+        <LazyView load={loadChat} label="Astro" props={{ first: asked ?? '', onGo: close }} />
+      </Sheet>
+    </>
+  );
+}
+
+function Universe() {
+  const [open, setOpen] = useState<ZoneId | null>(null);
+  const { panel, agentIdea } = classic.value;
+  const list = zones(panel, agentIdea);
+  const side = (which: Zone['side']) => (
+    <div class={`zones zones--${which}`}>
+      {list
+        .filter((z) => z.side === which)
+        .map((z) => (
+          <ZoneButton
+            key={z.id}
+            zone={z}
+            onOpen={() => {
+              setOpen(z.id);
+            }}
+          />
+        ))}
     </div>
   );
+  return (
+    <div class="universe">
+      <div class="universe-stage">
+        <img class="universe-hole" src={holeUrl} width="1000" height="640" alt="" decoding="async" />
+        {side('left')}
+        {side('right')}
+      </div>
+      <div class="universe-foot">
+        <NextStep />
+        <AskAstro />
+      </div>
+      <ZoneSheet
+        id={open}
+        onClose={() => {
+          setOpen(null);
+        }}
+      />
+    </div>
+  );
+}
+
+export function ProyectoSection() {
+  const view = classic.value;
+  if (status.value === 'loading')
+    return (
+      <div class="section-inner">
+        <Skeleton lines={4} label="Cargando tu proyecto…" />
+      </div>
+    );
+  if (view.broken) return <Broken />;
+  if (needsEntry(view.panel ?? { ver: 5 }, view.astroWelcomed))
+    return (
+      <div class="section-inner">
+        <IdeaEntry mode="first" />
+      </div>
+    );
+  if (places.value.proyecto === 'tareas')
+    return (
+      <div class="section-inner">
+        <RouteCard />
+      </div>
+    );
+  return <Universe />;
 }

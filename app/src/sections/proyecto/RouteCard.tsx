@@ -1,15 +1,16 @@
 /**
- * «Hoja de ruta de Astro» en Tu proyecto, como la de la clásica: si aún no le has contado tu situación,
+ * «Tareas» (la «hoja de ruta» de la clásica), dentro de Organización y estrategia: si aún no le has contado tu situación,
  * te invita a hacerlo; si ya lo hiciste, te enseña lo que toca esta semana, tu avance y la ruta completa.
  * Los pasos se marcan a mano o solos (cuando la app ve que ya lo hiciste).
  */
 import { useState } from 'preact/hooks';
-import { classicUrl } from '../../app/router';
+import { GoLink } from '../../ui/GoLink';
 import { SectionLink } from '../../ui/SectionLink';
 import { firstName, formatHours, readProfile, routeInfo, type RouteInfo } from '../../domain/route/profile';
 import { isStepDone, optionLabel, type RouteStep } from '../../domain/route/route';
 import { classic } from '../../state/classic';
 import { toggleRouteStep } from '../../state/project';
+import { ASTRO } from '../../domain/project/places';
 import { Icon } from '../../ui/Icon';
 import { ProfileSheet } from './ProfileSheet';
 
@@ -19,7 +20,7 @@ const MODULE_NAMES: Readonly<Record<string, string>> = {
   valida: 'Valida',
   genera: 'Genera',
   lanza: 'Lanza',
-  panel: 'Panel',
+  panel: 'Decisión',
 };
 
 /** Texto con **negritas** (las notas de Astro), sin meter HTML. */
@@ -138,29 +139,28 @@ function RouteBody({ info, onEdit }: { readonly info: RouteInfo; readonly onEdit
           <Icon name="route" size={22} />
         </span>
         <div class="route-heading">
-          <p class="eyebrow">Hoja de ruta de Astro</p>
+          <p class="eyebrow">Tareas</p>
           <h2 id="route-title" class="card-title">
-            {name ? `${name}, esta es tu ruta` : 'Esta es tu ruta'}
+            {name ? `${name}, estas son tus tareas` : 'Estas son tus tareas'}
           </h2>
           <p class="muted">{line}</p>
         </div>
       </header>
-      <div class="route-progress" role="img" aria-label={`Avance de tu ruta: ${String(progress.pct)} %`}>
+      <div class="route-progress" role="img" aria-label={`Avance de tus tareas: ${String(progress.pct)} %`}>
         <b>{progress.pct} %</b>
         <span class="route-bar">
           <i style={{ width: `${String(Math.max(progress.pct, 2))}%` }} />
         </span>
         <small>
-          {progress.n} de {progress.total} pasos
+          {progress.n} de {progress.total} tareas
         </small>
       </div>
 
       {info.finished ? (
         <div class="route-now">
-          <p class="eyebrow">Ruta completada</p>
+          <p class="eyebrow">Todo hecho</p>
           <p>
-            Has recorrido todos los pasos. Revisa el Go / No-Go del Panel y decide con tus datos: seguir,
-            ajustar o parar.
+            Has terminado todas las tareas. Abre Decisión y decide con tus datos: seguir, ajustar o parar.
           </p>
         </div>
       ) : (
@@ -206,13 +206,12 @@ function RouteBody({ info, onEdit }: { readonly info: RouteInfo; readonly onEdit
             setOpen(!open);
           }}
         >
-          {open ? 'Ocultar la ruta completa' : 'Ver la ruta completa'}
+          {open ? 'Ocultar el resto' : 'Ver todas las tareas'}
           <Icon name="chevron" size={16} />
         </button>
-        <a class="btn btn--ghost" href={classicUrl('hub')}>
-          Hablar de mi ruta con Astro <Icon name="external" size={14} />
-          <span class="sr-only">(se abre en la versión clásica)</span>
-        </a>
+        <GoLink class="btn btn--ghost" to={ASTRO}>
+          Hablar con Astro
+        </GoLink>
         <button type="button" class="btn btn--ghost" onClick={onEdit}>
           Cambiar mi perfil
         </button>
@@ -232,9 +231,9 @@ function RouteInvite({ onEdit }: { readonly onEdit: () => void }) {
           <Icon name="route" size={22} />
         </span>
         <div class="route-heading">
-          <p class="eyebrow">Hoja de ruta de Astro</p>
+          <p class="eyebrow">Tareas</p>
           <h2 id="route-title" class="card-title">
-            {name ? `${name}, ¿preparamos tu ruta?` : 'Una ruta a tu medida'}
+            {name ? `${name}, ¿preparamos tus tareas?` : 'Tu proyecto, en tareas pequeñas'}
           </h2>
           <p class="muted">
             {profile.skip
@@ -244,7 +243,7 @@ function RouteInvite({ onEdit }: { readonly onEdit: () => void }) {
         </div>
       </header>
       <button type="button" class="btn btn--primary btn--wide" onClick={onEdit}>
-        <Icon name="route" size={18} /> Preparar mi ruta <Icon name="chevron" size={18} />
+        <Icon name="route" size={18} /> Preparar mis tareas <Icon name="chevron" size={18} />
       </button>
     </section>
   );

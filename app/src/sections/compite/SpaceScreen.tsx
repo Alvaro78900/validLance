@@ -30,7 +30,7 @@ const ANALYZE_MS = 2600;
 
 const calm = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const sectionRoute = (sub: SubId): Route => ({ kind: 'tab', tab: 'valida', sub });
+const sectionRoute = (sub: SubId): Route => ({ kind: 'tab', tab: 'ruta', sub });
 
 /** Una de las dos estrellas: lleva a su apartado. */
 function StarLink({

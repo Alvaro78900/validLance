@@ -6,16 +6,38 @@
  * así el botón «atrás» del móvil funciona y sabemos si «volver» saldría de la app.
  */
 import { signal } from '@preact/signals';
-import { DEFAULT_ROUTE, hrefFor, parseHash, sameRoute, type Route, type TabId } from './router';
+import {
+  DEFAULT_ROUTE,
+  hrefFor,
+  isMovedHash,
+  parseHash,
+  sameRoute,
+  type Route,
+  type SubId,
+  type TabId,
+} from './router';
 
 export const route = signal<Route>(DEFAULT_ROUTE);
 /** La última pestaña visitada (para la barra cuando estás en Ajustes). */
 export const lastTab = signal<TabId>('proyecto');
 export const visitedTabs = signal<ReadonlySet<TabId>>(new Set<TabId>(['proyecto']));
 
+/** Dónde te quedaste en cada pestaña (la pantalla de dentro), para volver a ese mismo sitio. */
+export const places = signal<Readonly<Partial<Record<TabId, SubId>>>>({});
+
+/** La ruta de una pestaña, en el sitio donde la dejaste. */
+export function placeOf(tab: TabId): Route {
+  const sub = places.value[tab];
+  return sub ? { kind: 'tab', tab, sub } : { kind: 'tab', tab };
+}
+
 function apply(next: Route): void {
   if (!sameRoute(next, route.value)) route.value = next;
   if (next.kind === 'tab') {
+    if (places.value[next.tab] !== next.sub) {
+      const others = Object.entries(places.value).filter(([tab]) => tab !== next.tab);
+      places.value = Object.fromEntries(next.sub ? [...others, [next.tab, next.sub]] : others);
+    }
     lastTab.value = next.tab;
     if (!visitedTabs.value.has(next.tab)) visitedTabs.value = new Set([...visitedTabs.value, next.tab]);
   }
@@ -29,18 +51,25 @@ export function historyDepth(state: unknown): number {
 }
 
 export function startNavigation(win: Window = window): void {
-  apply(parseHash(win.location.hash));
   const sync = (): void => {
-    apply(parseHash(win.location.hash));
+    const next = parseHash(win.location.hash);
+    if (isMovedHash(win.location.hash)) win.history.replaceState(win.history.state, '', hrefFor(next));
+    apply(next);
   };
+  sync();
   win.addEventListener('hashchange', sync);
   win.addEventListener('popstate', sync);
 }
 
-/** Va a una ruta y deja el paso en el historial. */
+/**
+ * Va a una ruta y deja el paso en el historial. Desde una hoja abierta, ocupa el paso de la hoja:
+ * así «atrás» vuelve a la pantalla de debajo y no a una hoja que ya no está.
+ */
 export function navigate(next: Route, win: Window = window): void {
   if (sameRoute(next, route.value)) return;
-  win.history.pushState({ vlDepth: historyDepth(win.history.state) + 1 }, '', hrefFor(next));
+  const state: unknown = win.history.state;
+  if (isOverlayStep(state)) win.history.replaceState({ vlDepth: historyDepth(state) }, '', hrefFor(next));
+  else win.history.pushState({ vlDepth: historyDepth(state) + 1 }, '', hrefFor(next));
   apply(next);
 }
 

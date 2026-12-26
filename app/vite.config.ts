@@ -76,7 +76,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,png,webp,svg,webmanifest}'],
         navigateFallback: `${BASE}index.html`,
         navigateFallbackAllowlist: [/^\/validLance\/nueva\//],
         cleanupOutdatedCaches: true,

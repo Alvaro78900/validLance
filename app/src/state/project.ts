@@ -80,7 +80,7 @@ export async function saveProfile(
       withProfile(panel, draftPatch(draft), { now: now.getTime(), finish: true, agentIdea }),
     ),
     {
-      done: mode === 'edit' ? 'Perfil guardado.' : 'Tu ruta está lista. Empieza por lo de esta semana.',
+      done: mode === 'edit' ? 'Perfil guardado.' : 'Tus tareas están listas. Empieza por lo de esta semana.',
       where: 'guardar tu perfil',
     },
   );
@@ -90,7 +90,7 @@ export async function saveProfile(
 export async function skipProfile(draft: ProfileDraft, now: Date = new Date()): Promise<boolean> {
   return writeClassic(
     fromPanel((panel) => withProfile(panel, { ...draftPatch(draft), skip: true }, { now: now.getTime() })),
-    { done: 'Vale. Cuando quieras, prepara tu ruta desde Tu proyecto.', where: 'saltar el perfil' },
+    { done: 'Vale. Cuando quieras, prepara tus tareas desde Tu proyecto.', where: 'saltar el perfil' },
   );
 }
 
@@ -123,7 +123,7 @@ export async function toggleRouteStep(id: string, done: boolean, now: Date = new
     },
     {
       done: message,
-      where: done ? 'marcar un paso de tu ruta' : 'desmarcar un paso de tu ruta',
+      where: done ? 'marcar una tarea' : 'desmarcar una tarea',
       small: true,
     },
   );

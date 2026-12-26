@@ -198,7 +198,7 @@ button.text-link {
 }
 
 .badge--active {
-  background: rgb(127 209 166 / 15%);
+  background: rgb(255 255 255 / 12%);
   color: var(--ok);
 }
 
@@ -1217,125 +1217,8 @@ button.text-link {
 }
 
 /* Centro de control (Tu proyecto) */
-.hub-hero {
-  display: grid;
-  gap: 16px;
-}
-
-.hub-astro {
-  display: grid;
-  gap: 6px;
-  padding: 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  background: rgb(10 6 7 / 55%);
-}
-
-.hub-astro-title {
-  font-size: 1.0625rem;
-  font-weight: 700;
-  color: var(--white);
-}
-
-.hub-astro-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.hub-astro-actions .btn,
 .route-actions .btn {
-  gap: 6px;
-}
-
-.hub-modules {
-  display: grid;
-  gap: 12px;
-}
-
-.hub-grid {
-  display: grid;
-  gap: 10px;
-  list-style: none;
-}
-
-@media (min-width: 640px) {
-  .hub-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-.hub-card {
-  display: grid;
-  gap: 6px;
-  height: 100%;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  text-decoration: none;
-  transition:
-    transform 0.1s,
-    border-color 0.15s;
-}
-
-.hub-card:hover {
-  border-color: var(--line-strong);
-}
-
-.hub-card:active {
-  transform: scale(0.98);
-}
-
-.hub-card.is-rec {
-  border-color: var(--red);
-  background: linear-gradient(160deg, rgb(110 20 35 / 40%), var(--surface) 70%);
-}
-
-.hub-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.hub-card-title {
-  font-weight: 700;
-  color: var(--white);
-}
-
-.hub-card-get {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.hub-card-get b {
-  color: var(--text);
-}
-
-.hub-bar {
-  height: 4px;
-  margin-top: 4px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: var(--surface-3);
-}
-
-.hub-bar i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--maroon), var(--red));
-}
-
-.hub-card-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 2px;
+  flex: 1 1 auto;
 }
 
 .badge--rec {
@@ -1343,12 +1226,174 @@ button.text-link {
   color: var(--white);
 }
 
-.hub-open {
+/* Lista de un menú: filas con una línea entre ellas, sin cajas. */
+.menu {
+  list-style: none;
+}
+
+.menu > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.menu-title {
+  color: var(--faint);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 4px;
+  border: 0;
+  background: none;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menu-row > .icon {
+  flex: none;
+  color: var(--red-ink);
+}
+
+.menu-row:hover .row-title {
+  color: var(--red-ink);
+}
+
+.menu-row:active {
+  background: var(--surface-2);
+}
+
+.go-out {
+  display: inline-grid;
+  flex: none;
+  color: var(--faint);
+}
+
+.btn .go-out {
+  color: inherit;
+}
+
+/* Cómo va algo: forma y palabra, además del tono. */
+.state {
   display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--faint);
+  font-size: 0.8125rem;
+}
+
+.state::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid currentcolor;
+  border-radius: 50%;
+}
+
+.state--doing {
+  color: var(--red-ink);
+}
+
+.state--doing::before {
+  background: linear-gradient(90deg, currentcolor 50%, transparent 50%);
+}
+
+.state--done {
+  color: var(--white);
+}
+
+.state--done::before {
+  background: currentcolor;
+}
+
+.more summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.zone-empty {
+  display: grid;
+  gap: 18px;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.figures div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.figures dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.figures dd {
+  color: var(--white);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* Escribir a Astro */
+.ask {
+  display: flex;
   align-items: center;
   gap: 4px;
-  margin-left: auto;
-  color: var(--red-ink);
-  font-size: 0.875rem;
-  font-weight: 700;
+  padding: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: rgb(20 11 13 / 82%);
+}
+
+.ask:focus-within {
+  border-color: var(--red-ink);
+}
+
+.ask-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+}
+
+.ask-input:focus {
+  outline: none;
+}
+
+.ask-input::placeholder {
+  color: var(--faint);
+}
+
+.ask-send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--maroon);
+  color: var(--white);
+  cursor: pointer;
+}
+
+.ask-send:active {
+  background: var(--red);
 }

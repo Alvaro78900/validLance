@@ -3,100 +3,54 @@
  * Las pestañas ya abiertas se quedan montadas (ocultas): volver a ellas es instantáneo y conserva el scroll.
  */
 import type { ComponentChildren, ComponentType } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { AjustesScreen } from '../sections/AjustesScreen';
 import { ComunidadSection } from '../sections/ComunidadSection';
-import { LanzaSection } from '../sections/LanzaSection';
 import { ProyectoSection } from '../sections/ProyectoSection';
-import { ValidaSection } from '../sections/ValidaSection';
-import { reportError } from '../state/errors';
+import { RutaSection } from '../sections/RutaSection';
+import { TuSection } from '../sections/TuSection';
 import { BottomBar, tabLabel } from '../ui/BottomBar';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { Header } from '../ui/Header';
+import { LazyView, once } from '../ui/LazyView';
 import { OfflineBanner } from '../ui/OfflineBanner';
-import { Skeleton } from '../ui/Skeleton';
 import { Toasts } from '../ui/Toasts';
-import { route, visitedTabs } from './navigation';
-import { TABS, type TabId } from './router';
+import { placeOf, route, visitedTabs } from './navigation';
+import { hrefFor, TABS, type TabId } from './router';
 
-/** Agentes se descarga aparte. La promesa se guarda para no pedirlo dos veces. */
-let agentesModule: Promise<ComponentType> | null = null;
-export function loadAgentes(): Promise<ComponentType> {
-  agentesModule ??= import('../sections/agentes/AgentesSection').then((m) => m.AgentesSection);
-  agentesModule.catch(() => {
-    agentesModule = null;
-  });
-  return agentesModule;
-}
-
-function LazyAgentes() {
-  const [Section, setSection] = useState<ComponentType | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    loadAgentes()
-      .then((loaded) => {
-        if (alive) setSection(() => loaded);
-      })
-      .catch((error: unknown) => {
-        reportError(error, 'cargar Agentes', { notify: false });
-        if (alive) setFailed(true);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [attempt]);
-  if (Section) return <Section />;
-  if (failed) {
-    return (
-      <div class="section-inner">
-        <p class="note">No he podido cargar esta sección. ¿Tienes conexión?</p>
-        <button
-          type="button"
-          class="btn"
-          onClick={() => {
-            setFailed(false);
-            setAttempt((n) => n + 1);
-          }}
-        >
-          Reintentar
-        </button>
-      </div>
-    );
-  }
-  return (
-    <div class="section-inner">
-      <Skeleton lines={5} label="Cargando agentes…" />
-    </div>
-  );
-}
+/** Agentes (con Astro y Orión dentro) se descarga aparte. */
+export const loadAgents = once(() =>
+  import('../sections/agentes/AgentesSection').then((m) => m.AgentesSection),
+);
+const LazyAgents = () => <LazyView load={loadAgents} label="Agentes" />;
 
 const SECTIONS: Readonly<Record<TabId, ComponentType>> = {
+  ruta: RutaSection,
   proyecto: ProyectoSection,
-  valida: ValidaSection,
-  agentes: LazyAgentes,
-  lanza: LanzaSection,
+  agentes: LazyAgents,
   comunidad: ComunidadSection,
+  tu: TuSection,
 };
 
-/** Panel con su propio scroll. Guarda la posición para devolverla al volver. */
+/** Panel con su propio scroll. Guarda por dónde ibas en cada pantalla para devolverlo al volver. */
 function Pane({
   id,
+  place,
   label,
   active,
   children,
 }: {
   id: string;
+  place: string;
   label: string;
   active: boolean;
   children: ComponentChildren;
 }) {
   const ref = useRef<HTMLElement>(null);
-  const saved = useRef(0);
+  const saved = useRef(new Map<string, number>());
   useLayoutEffect(() => {
-    if (active && ref.current) ref.current.scrollTop = saved.current;
-  }, [active]);
+    if (active && ref.current) ref.current.scrollTop = saved.current.get(place) ?? 0;
+  }, [active, place]);
   return (
     <section
       ref={ref}
@@ -105,7 +59,7 @@ function Pane({
       aria-label={label}
       hidden={!active}
       onScroll={(event) => {
-        if (active) saved.current = event.currentTarget.scrollTop;
+        if (active) saved.current.set(place, event.currentTarget.scrollTop);
       }}
     >
       {children}
@@ -136,11 +90,11 @@ function useKeepFieldsVisible(): void {
   }, []);
 }
 
-/** Cuando el móvil está libre, descarga Agentes por adelantado para que abrirla sea instantáneo. */
-function usePrefetchAgentes(): void {
+/** Cuando el móvil está libre, descarga Agentes por adelantado para que abrirlo sea instantáneo. */
+function usePrefetchAgents(): void {
   useEffect(() => {
     const run = (): void => {
-      void loadAgentes().catch(() => undefined);
+      void loadAgents().catch(() => undefined);
     };
     if ('requestIdleCallback' in window) {
       const handle = window.requestIdleCallback(run, { timeout: 4000 });
@@ -159,7 +113,7 @@ export function App() {
   const current = route.value;
   const visited = visitedTabs.value;
   useKeepFieldsVisible();
-  usePrefetchAgentes();
+  usePrefetchAgents();
 
   const title = current.kind === 'ajustes' ? 'Ajustes' : tabLabel(current.tab);
   useEffect(() => {
@@ -177,6 +131,7 @@ export function App() {
             <Pane
               key={tab}
               id={`sec-${tab}`}
+              place={hrefFor(placeOf(tab))}
               label={tabLabel(tab)}
               active={current.kind === 'tab' && current.tab === tab}
             >
@@ -187,7 +142,7 @@ export function App() {
           );
         })}
         {current.kind === 'ajustes' && (
-          <Pane id="sec-ajustes" label="Ajustes" active>
+          <Pane id="sec-ajustes" place="ajustes" label="Ajustes" active>
             <ErrorBoundary where="ajustes">
               <AjustesScreen />
             </ErrorBoundary>

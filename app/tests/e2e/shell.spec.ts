@@ -1,7 +1,20 @@
 import AxeBuilder from '@axe-core/playwright';
 import { PANEL, expect, openWithClassicData, tabBar, test, waitForApp } from './fixtures';
 
-const TABS = ['Tu proyecto', 'Valida', 'Agentes', 'Lanza', 'Comunidad'];
+const TABS = ['Tu proyecto', 'Ruta', 'Agentes', 'Comunidad', 'Tú'];
+const SCREENS = [
+  '',
+  '#/ruta',
+  '#/agentes',
+  '#/agentes/astro',
+  '#/agentes/orion',
+  '#/comunidad',
+  '#/tu',
+  '#/tu/editar',
+  '#/tu/privacidad',
+  '#/proyecto/tareas',
+  '#/ajustes',
+];
 
 test('la barra tiene las 5 pestañas en orden, con Agentes en el centro', async ({ page }) => {
   await page.goto('./');
@@ -9,7 +22,6 @@ test('la barra tiene las 5 pestañas en orden, con Agentes en el centro', async 
   await expect(links).toHaveCount(5);
   const names = await links.allInnerTexts();
   expect(names.map((n) => n.trim())).toEqual(TABS);
-  await expect(links.nth(2)).toHaveAttribute('aria-label', /Astro en el centro/);
   await expect(links.nth(0)).toHaveAttribute('aria-current', 'page');
 });
 
@@ -25,8 +37,7 @@ test('sin datos: pregunta «¿Cuál es tu idea?» y, al empezar, la guarda donde
   await page.getByRole('button', { name: /vecinos alquilen huertos/ }).click();
   await expect(idea).toHaveValue('Una app para que los vecinos alquilen huertos urbanos por meses');
   await page.getByRole('button', { name: 'Empezar' }).click();
-  await expect(page.getByRole('heading', { name: 'Lo que he entendido' })).toBeVisible();
-  await expect(page.getByText('SaaS & Apps Web')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ir a Compite' })).toBeVisible();
   const saved = await page.evaluate(() => ({
     panel: JSON.parse(localStorage.getItem('lv_panel_v1') ?? '{}') as Record<string, Record<string, unknown>>,
     welcome: localStorage.getItem('lv_splash_welcome_v1'),
@@ -52,7 +63,9 @@ test('entrar sin idea deja «Otro» y luego puedes escribirla y usar el modelo q
 }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Entrar sin idea' }).click();
-  await expect(page.getByText('Otro / Híbrido')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /Otro \/ Híbrido/ })).toBeVisible();
+  await tabBar(page).getByRole('link', { name: 'Tú' }).click();
+  await page.getByRole('link', { name: /Editar proyecto/ }).click();
   await page
     .getByRole('textbox', { name: '¿Cuál es tu idea?' })
     .fill('Tienda online de ropa de segunda mano para niños');
@@ -64,7 +77,7 @@ test('entrar sin idea deja «Otro» y luego puedes escribirla y usar el modelo q
 });
 
 test('cambiar el modelo: «Otro» pide cómo lo llamas y se guarda como en la clásica', async ({ page }) => {
-  await openWithClassicData(page);
+  await openWithClassicData(page, '#/tu/editar');
   await page.getByRole('button', { name: 'Cambiar modelo' }).click();
   const sheet = page.getByRole('dialog', { name: 'Cambia tu modelo de negocio' });
   await expect(sheet.getByRole('radio', { name: /SaaS \/ Aplicaciones Web/ })).toBeChecked();
@@ -83,7 +96,9 @@ test('cambiar el modelo: «Otro» pide cómo lo llamas y se guarda como en la cl
 test('con datos de la versión clásica: los lee sin tocarlos', async ({ page }) => {
   await openWithClassicData(page);
   await expect(page.getByRole('heading', { name: 'Café en bici' })).toBeVisible();
+  await page.goto('./#/tu/editar');
   await expect(page.getByText('SaaS & Apps Web', { exact: true })).toBeVisible();
+  await page.goto('./#/tu/privacidad');
   await expect(page.getByText(/se comparten con la versión clásica/)).toBeVisible();
   const classic = await page.evaluate(() => localStorage.getItem('lv_panel_v1'));
   expect(classic).toBe(PANEL);
@@ -107,44 +122,138 @@ test('cambiar de pestaña es instantáneo, conserva el scroll y el botón atrás
   await page.setViewportSize({ width: 390, height: 560 });
   await page.goto('./');
   const bar = tabBar(page);
-  await bar.getByRole('link', { name: /Agentes/ }).click();
-  const agentes = page.locator('#sec-agentes');
-  await expect(page.getByRole('heading', { name: 'Tu constelación de agentes' })).toBeVisible();
-  await agentes.evaluate((el) => {
-    el.scrollTop = 400;
+  await bar.getByRole('link', { name: 'Tú' }).click();
+  const tu = page.locator('#sec-tu');
+  await expect(page.getByRole('link', { name: /Privacidad/ })).toBeVisible();
+  await tu.evaluate((el) => {
+    el.scrollTop = 200;
   });
-  await bar.getByRole('link', { name: 'Valida' }).click();
-  await expect(page).toHaveURL(/#\/valida$/);
+  await bar.getByRole('link', { name: 'Ruta' }).click();
+  await expect(page).toHaveURL(/#\/ruta$/);
   const started = Date.now();
-  await bar.getByRole('link', { name: /Agentes/ }).click();
-  await expect(agentes).toBeVisible();
+  await bar.getByRole('link', { name: 'Tú' }).click();
+  await expect(tu).toBeVisible();
   expect(Date.now() - started).toBeLessThan(1000);
-  expect(await agentes.evaluate((el) => el.scrollTop)).toBe(400);
+  expect(await tu.evaluate((el) => el.scrollTop)).toBe(200);
 
   await page.goBack();
-  await expect(page).toHaveURL(/#\/valida$/);
-  await expect(bar.getByRole('link', { name: 'Valida' })).toHaveAttribute('aria-current', 'page');
+  await expect(page).toHaveURL(/#\/ruta$/);
+  await expect(bar.getByRole('link', { name: 'Ruta' })).toHaveAttribute('aria-current', 'page');
   await page.goBack();
-  await expect(page).toHaveURL(/#\/agentes$/);
+  await expect(page).toHaveURL(/#\/tu$/);
 });
 
-test('los enlaces directos abren la sección', async ({ page }) => {
-  await page.goto('./#/comunidad');
-  await expect(tabBar(page).getByRole('link', { name: 'Comunidad' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('heading', { name: 'Comunidad', level: 2 })).toBeVisible();
+test('cada pestaña recuerda dónde estabas; tocarla otra vez lleva a su inicio', async ({ page }) => {
+  await openWithClassicData(page, '#/ruta/precio');
+  const bar = tabBar(page);
+  await bar.getByRole('link', { name: 'Tu proyecto' }).click();
+  await expect(page.getByRole('heading', { name: 'Tu siguiente paso' })).toBeVisible();
+  await bar.getByRole('link', { name: 'Ruta' }).click();
+  await expect(page).toHaveURL(/#\/ruta\/precio$/);
+  await bar.getByRole('link', { name: 'Ruta' }).click();
+  await expect(page).toHaveURL(/#\/ruta$/);
+  await expect(page.getByRole('link', { name: /¿Contra quién compites\?/ })).toBeVisible();
+});
+
+test('los enlaces directos abren la sección, y los de la barra de antes siguen valiendo', async ({
+  page,
+}) => {
+  await page.goto('./#/tu');
+  await expect(tabBar(page).getByRole('link', { name: 'Tú' })).toHaveAttribute('aria-current', 'page');
   await page.goto('./#/algo-raro');
   await expect(tabBar(page).getByRole('link', { name: 'Tu proyecto' })).toHaveAttribute(
     'aria-current',
     'page',
   );
+  await page.goto('./#/valida/precio');
+  await expect(page).toHaveURL(/#\/ruta\/precio$/);
+  await expect(page.getByRole('heading', { level: 1, name: /Precio/ })).toBeVisible();
+});
+
+test('Tu proyecto: las 4 zonas, y cada una se puede empezar desde ahí', async ({ page }) => {
+  await openWithClassicData(page);
+  const sheet = page.getByRole('dialog');
+  for (const [zone, start] of [
+    ['Validación', 'Empezar Valida'],
+    ['Competencia', 'Empezar Compite'],
+    ['Información', 'Contarle a Astro mi situación'],
+    ['Organización y estrategia', 'Tareas'],
+  ] as const) {
+    const button = page.getByRole('button', { name: `${zone} Pendiente` });
+    await button.click();
+    await expect(sheet.getByRole('heading', { name: zone })).toBeVisible();
+    await expect(sheet.getByText(start)).toBeVisible();
+    await page.goBack();
+    await expect(sheet).toBeHidden();
+    await expect(button).toBeFocused();
+  }
+  // Salir por un enlace de la hoja: «volver» regresa a Tu proyecto con un solo toque.
+  await page.getByRole('button', { name: /^Organización/ }).click();
+  await sheet.getByRole('link', { name: /Tareas/ }).click();
+  await expect(page).toHaveURL(/#\/proyecto\/tareas$/);
+  await expect(sheet).toBeHidden();
+  await page.getByRole('button', { name: 'Volver' }).click();
+  await expect(page.getByRole('heading', { name: 'Tu siguiente paso' })).toBeVisible();
+  // Una hoja que abre otra: primero se cierra una y luego sale la otra.
+  await page.getByRole('button', { name: /^Información/ }).click();
+  await sheet.getByRole('button', { name: 'Contarle a Astro mi situación' }).click();
+  await expect(page.getByRole('dialog', { name: 'Contarle a Astro mi situación' })).toBeVisible();
+  await page.goBack();
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/#\/proyecto$|nueva\/$|nueva\/#$/);
+});
+
+test('Astro: una sola conversación en Tu proyecto y en su pestaña, que se guarda', async ({ page }) => {
+  await openWithClassicData(page);
+  await page.getByRole('textbox', { name: 'Pregunta a Astro por tu proyecto' }).fill('¿Qué hago ahora?');
+  await page.keyboard.press('Enter');
+  const sheet = page.getByRole('dialog', { name: 'Astro' });
+  await expect(sheet.getByRole('link', { name: 'Ir a Compite' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await tabBar(page).getByRole('link', { name: 'Agentes' }).click();
+  await page.getByRole('link', { name: 'Hablar con Astro' }).click();
+  const log = page.locator('#sec-agentes').getByRole('log');
+  await expect(log).toContainText('¿Qué hago ahora?');
+  await page.reload();
+  await expect(log).toContainText('¿Qué hago ahora?');
+  await page.getByRole('button', { name: 'Nueva conversación' }).click();
+  await expect(log).not.toContainText('¿Qué hago ahora?');
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(log).toContainText('¿Qué hago ahora?');
+});
+
+test('Agentes: Astro en el centro y los demás alrededor, tocándolos directamente', async ({ page }) => {
+  await page.goto('./#/agentes');
+  const around = page.getByRole('list', { name: 'Alrededor de Astro' });
+  await expect(around.getByRole('listitem')).toHaveCount(5);
+  await around.getByRole('button', { name: /Andrómeda/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Andrómeda' }).getByText('Se está formando')).toBeVisible();
+  await page.goBack();
+  await around.getByRole('link', { name: /Orión/ }).click();
+  await expect(page).toHaveURL(/#\/agentes\/orion$/);
+  await expect(page.getByText(/No te dice qué comprar, vender o mantener/)).toBeVisible();
+  await page.getByRole('button', { name: 'Volver' }).click();
+  await page.getByRole('link', { name: /Tu mentor/ }).click();
+  await expect(page).toHaveURL(/#\/agentes\/astro$/);
+});
+
+test('Tú → Editar proyecto: cambiar la idea', async ({ page }) => {
+  await openWithClassicData(page, '#/tu/editar');
+  await page.getByRole('button', { name: 'Cambiar mi idea' }).click();
+  const idea = page.getByRole('textbox', { name: '¿Cuál es tu idea?' });
+  await expect(idea).toHaveValue('Café de especialidad repartido en bici a oficinas del centro');
+  await idea.fill('Tienda online de ropa de segunda mano para niños');
+  await page.getByRole('button', { name: 'Guardar mi idea' }).click();
+  await expect(page.getByRole('heading', { name: 'Lo que he entendido' })).toBeVisible();
+  await expect(page.getByText('Tienda online de ropa de segunda mano para niños').first()).toBeVisible();
 });
 
 test('Ajustes se abre y «volver» regresa a donde estabas', async ({ page }) => {
-  await page.goto('./#/lanza');
+  await page.goto('./#/comunidad');
   await page.getByRole('link', { name: 'Ajustes' }).click();
   await expect(page.getByRole('heading', { name: 'Tus datos' })).toBeVisible();
   await page.getByRole('button', { name: 'Volver' }).click();
-  await expect(page).toHaveURL(/#\/lanza$/);
+  await expect(page).toHaveURL(/#\/comunidad$/);
 });
 
 test('Ajustes abierto desde un enlace directo: «volver» lleva a Tu proyecto', async ({ page }) => {
@@ -168,8 +277,8 @@ test('sin conexión avisa y todo sigue funcionando', async ({ page, context }) =
   await page.waitForLoadState('networkidle');
   await context.setOffline(true);
   await expect(page.getByText(/Sin conexión\. Lo tuyo sigue funcionando/)).toBeVisible();
-  await tabBar(page).getByRole('link', { name: 'Lanza' }).click();
-  await expect(page.getByRole('heading', { name: 'Decide y lanza' })).toBeVisible();
+  await tabBar(page).getByRole('link', { name: 'Ruta' }).click();
+  await expect(page.getByRole('link', { name: /¿Alguien lo quiere\?/ })).toBeVisible();
   await context.setOffline(false);
   await expect(page.getByText(/Sin conexión/)).toBeHidden();
 });
@@ -204,13 +313,14 @@ test('sensación de app: sin resaltado azul, sin seleccionar texto en botones, c
 test('nada se sale de la pantalla a lo ancho (320 px)', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await openWithClassicData(page);
-  for (const hash of ['', '#/valida', '#/agentes', '#/lanza', '#/comunidad', '#/ajustes']) {
+  for (const hash of SCREENS) {
     await page.goto(`./${hash}`);
     await waitForApp(page);
     await page.waitForTimeout(150);
     const { total, overflow } = await page.evaluate(() => {
       const visible = [...document.querySelectorAll('.pane:not([hidden]) *')].filter(
-        (el) => el.getBoundingClientRect().width > 0,
+        // A propósito: el agujero negro se corta en el borde y las preguntas rápidas se deslizan de lado.
+        (el) => el.getBoundingClientRect().width > 0 && !el.matches('.universe-hole, .chat-quick *'),
       );
       return {
         total: visible.length,
@@ -227,7 +337,7 @@ test('nada se sale de la pantalla a lo ancho (320 px)', async ({ page }) => {
 
 test('accesibilidad: sin fallos de axe en ninguna pantalla', async ({ page }) => {
   await openWithClassicData(page);
-  for (const hash of ['', '#/valida', '#/agentes', '#/lanza', '#/comunidad', '#/ajustes']) {
+  for (const hash of SCREENS) {
     await page.goto(`./${hash}`);
     await waitForApp(page);
     await page.waitForTimeout(200);

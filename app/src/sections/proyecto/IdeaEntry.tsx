@@ -11,10 +11,13 @@ import { Icon } from '../../ui/Icon';
 interface IdeaEntryProps {
   /** first: la primera vez (con «Entrar sin idea») · later: ya entraste sin idea. */
   readonly mode: 'first' | 'later';
+  /** La idea que ya tenías, para cambiarla. */
+  readonly start?: string;
+  readonly onSaved?: () => void;
 }
 
-export function IdeaEntry({ mode }: IdeaEntryProps) {
-  const [text, setText] = useState('');
+export function IdeaEntry({ mode, start = '', onSaved }: IdeaEntryProps) {
+  const [text, setText] = useState(start);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -25,7 +28,9 @@ export function IdeaEntry({ mode }: IdeaEntryProps) {
     setBusy(true);
     const ok = mode === 'first' ? await enterIdea(idea) : await saveIdea(idea);
     setBusy(false);
-    if (ok) document.getElementById('proj-name')?.focus({ preventScroll: true });
+    if (!ok) return;
+    onSaved?.();
+    document.getElementById('proj-name')?.focus({ preventScroll: true });
   };
 
   const submit = (): void => {

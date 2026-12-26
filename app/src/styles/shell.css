@@ -150,7 +150,7 @@
   white-space: nowrap;
 }
 
-/* Agentes, en el centro y destacado */
+/* Agentes, en el centro, rojo y elevado */
 .tab--center {
   color: var(--white);
 }
@@ -166,9 +166,9 @@
   height: 54px;
   margin-top: -22px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #a3283d, var(--maroon) 55%, var(--maroon-deep));
+  background: radial-gradient(circle at 35% 30%, #e0405a, var(--red) 50%, var(--maroon));
   border: 3px solid var(--black);
-  box-shadow: 0 6px 18px rgb(110 20 35 / 55%);
+  box-shadow: 0 6px 20px rgb(196 30 58 / 45%);
   color: var(--white);
   transition:
     transform 0.15s var(--ease),
@@ -177,7 +177,7 @@
 
 .tab--center[aria-current='page'] .tab-orb {
   box-shadow:
-    0 0 0 2px var(--red),
+    0 0 0 2px var(--red-ink),
     0 6px 22px rgb(196 30 58 / 55%);
 }
 

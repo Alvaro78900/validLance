@@ -1,6 +1,7 @@
-# Nueva organización y motor visual · Paso 0 (plan, sin código)
+# Nueva organización y motor visual
 
-Estado: **a la espera del OK del propietario.** Dos encargos en uno:
+Estado: **paso 1 hecho.** Las recomendaciones de la sección 7 están aceptadas. Cambio pedido después por el
+propietario: **Agentes va en el centro de la barra**, con Astro y Orión dentro. Dos encargos en uno:
 
 - **A · Organizar la interfaz** (manda en estructura y navegación).
 - **B · Movimiento y visualización** (manda en aspecto; no cambia contenidos ni funciones).
@@ -12,7 +13,7 @@ PRIMERA VEZ (una sola vez, sin barra)
   Inicio ─ «Empezar» ─► Análisis de perfil ─► Astro procesa tu perfil ─► Tu proyecto
          └ «Continuar mi proyecto» ─► Tu proyecto
 
-BARRA:   Ruta  ·  Astro  ·  TU PROYECTO  ·  Orión  ·  Tú
+BARRA:   Tu proyecto  ·  Ruta  ·  AGENTES  ·  Comunidad  ·  Tú
 
 Ruta ──────── Compite ─── Público · Precio
               │           └ Análisis completo ─► 9 apartados
@@ -21,7 +22,10 @@ Ruta ──────── Compite ─── Público · Precio
               ├ Genera      (landing · encuesta)
               └ Lanza       (forma jurídica, trámites)
 
-Astro ─────── una conversación · modo autónomo · especialistas
+Agentes ───── Astro: una conversación · modo autónomo
+              ├ Orión: galaxia (Inversión · Trading) · Mi plan (y Mi cartera)
+              │        Mesa · Laboratorio · Diario · Memoria
+              └ Vega, Lyra, Andrómeda y Sirio: se están formando
 
 Tu proyecto ─ Validación · Competencia · Información
               Organización y estrategia ─ Por dónde empezar · Diferénciate · Tareas
@@ -29,10 +33,9 @@ Tu proyecto ─ Validación · Competencia · Información
               ├ Tu siguiente paso (un botón)
               └ Chat con Astro (la misma conversación)
 
-Orión ─────── galaxia: Inversión · Trading ─► Mi plan (y Mi cartera)
-              └ Más herramientas ─► Mesa · Laboratorio · Diario · Memoria
+Comunidad ─── publicar · opinar · créditos
 
-Tú ────────── Mi perfil · Editar proyecto · Informe · Comunidad · Premium
+Tú ────────── Mi perfil · Editar proyecto · Informe · Premium
               Privacidad · Ajustes · Borrar datos
 ```
 
@@ -45,10 +48,10 @@ Tú ────────── Mi perfil · Editar proyecto · Informe · Co
 | Landing o encuesta | Ruta → Genera → una de las dos | 3 |
 | Tareas, Marketing, Diferénciate, Plan a tu medida | Tu proyecto → Organización y estrategia → apartado | 3 |
 | Habilidades | Tu proyecto → Información | 2 |
-| Hablar con Astro | Astro | 1 |
-| Mi plan (Orión) | Orión → Mi plan | 2 |
-| Mi cartera, Mesa, Laboratorio, Diario | Orión → Mi plan o Más herramientas → una | 3 |
-| Comunidad, informe, perfil, ajustes | Tú → fila | 2 |
+| Hablar con Astro | Agentes → Astro, o escribir abajo en Tu proyecto | 2 |
+| Mi plan, Mi cartera, Mesa, Laboratorio, Diario | Agentes → Orión → una (todas a la vista) | 3 |
+| Comunidad | Comunidad | 1 |
+| Informe, perfil, ajustes | Tú → fila | 2 |
 
 Por Ruta → Compite → Ver análisis completo → apartado son 4. Por eso el panel Competencia de Tu proyecto
 enlaza directo a los 9.
@@ -122,7 +125,7 @@ nueva la abre con un enlace. La columna «Paso» es el orden de trabajo de la se
 
 | Qué | Hoy | Quedará en | Paso |
 |---|---|---|---:|
-| Chat, respuestas rápidas, contexto, voz y nueva conversación | Clásica: flotante | Pestaña Astro y abajo en Tu proyecto: la misma conversación | 7 |
+| Chat, respuestas rápidas, contexto, voz y nueva conversación | Clásica: flotante | Agentes → Astro y abajo en Tu proyecto: la misma conversación | 7 |
 | Mover o apartar el botón flotante | Clásica | Deja de hacer falta: Astro tiene sitio fijo. En los demás apartados, un botón «Preguntar a Astro» | 7 |
 | Respuestas de Astro dentro de Compite | Nueva | Pasan a esa conversación única | 7 |
 | Explica, aconseja, recuerda y acompaña | Clásica | Astro | 7 |
@@ -130,14 +133,14 @@ nueva la abre con un enlace. La columna «Paso» es el orden de trabajo de la se
 | Resumen de noticias | Clásica | Astro | 7 |
 | Básico, IA en el dispositivo e IA con clave propia | Clásica | Tú → Ajustes → Cerebro de Astro | 7 |
 | IA con tu proyecto (servidor propio) | Clásica: ventana | Tú → Ajustes → Cerebro de Astro | 7 |
-| Constelación y fichas de agentes | Nueva: Agentes | Pestaña Astro → Especialistas (**pregunta 3**) | 7 |
+| Constelación y fichas de agentes | Nueva: Agentes | Agentes, el centro de la barra | 1 |
 | Personajes 3D y cielo animado | Clásica | Los sustituye el motor nuevo; se enseña antes de retirar nada | 7 |
 
 ### 3.6 Orión (contenido y protecciones intactos)
 
 | Qué | Hoy | Quedará en | Paso |
 |---|---|---|---:|
-| Galaxia, planetas Inversión y Trading, chat y test de nivel | Clásica | Pestaña Orión | 7 |
+| Galaxia, planetas Inversión y Trading, chat y test de nivel | Clásica | Agentes → Orión | 7 |
 | Mi plan (revisar, exportar en texto y CSV, chat) y Mi cartera | Clásica | Orión → Mi plan | 7 |
 | Mesa: sesiones, clima, radar, lectura técnica y macro | Clásica | Orión → Más herramientas → Mesa | 7 |
 | Laboratorio de código y documentos | Clásica | Orión → Más herramientas → Laboratorio | 7 |
@@ -151,7 +154,7 @@ nueva la abre con un enlace. La columna «Paso» es el orden de trabajo de la se
 | Qué | Hoy | Quedará en | Paso |
 |---|---|---|---:|
 | Cuenta: registro, entrar, salir, contraseña, exportar y borrar | Clásica: menú | Tú → Cuenta (opcional) | 7 |
-| Comunidad: publicar, opinar, créditos, pausa, denuncias y avisos | Nueva: pestaña con enlace a la clásica | Tú → Comunidad | 1 (sitio), 7 (dentro) |
+| Comunidad: publicar, opinar, créditos, pausa, denuncias y avisos | Nueva: pestaña con enlace a la clásica | Pestaña Comunidad | 1 (sitio), 7 (dentro) |
 | Premium, Pro y Ultra | Clásica | Tú → Premium: vista previa, sin cobros | 7 |
 | Exportar, importar y copias de seguridad | Nueva: Ajustes | Tú → Ajustes | 1 |
 | Borrar ajustes; empezar de cero | Nueva / Clásica | Tú → Borrar datos, con confirmación y copia previa | 1 y 7 |
@@ -264,7 +267,7 @@ y Opiniones) del encargo anterior quedan dentro del paso 4.
    Recomendación: una capa de energía redonda y celeste que, al pulsarla, se abre en espiral.
 2. **La idea:** no está entre las 5 preguntas de la primera vez, pero Compite, Valida y Genera la usan.
    Recomendación: añadirla tras «tipo de negocio», y que se pueda saltar.
-3. **Vega, Lyra, Andrómeda y Sirio** («en formación») se quedan sin sitio. Recomendación: una lista
-   «Especialistas» dentro de Astro.
+3. **Vega, Lyra, Andrómeda y Sirio** («en formación») se quedan sin sitio. Decidido: siguen alrededor de Astro,
+   en Agentes.
 4. **Tema claro** (solo en la clásica) choca con «negro, rojo, granate y blanco». Recomendación: no pasarlo a la
    nueva y ofrecer un modo de alto contraste.

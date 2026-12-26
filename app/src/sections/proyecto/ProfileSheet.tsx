@@ -1,6 +1,6 @@
 /**
  * «Contarle a Astro mi situación»: las 5 preguntas de la clásica (nombre, situación, objetivo, tiempo y
- * dinero, y un resumen) con las que Astro prepara tu hoja de ruta. Nada se guarda hasta «Preparar mi ruta»
+ * dinero, y un resumen) con las que Astro prepara tu hoja de ruta. Nada se guarda hasta «Preparar mis tareas»
  * (o «Guardar cambios»), salvo si pulsas «Saltar por ahora», que guarda lo que hayas contestado.
  */
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
@@ -225,13 +225,13 @@ export function ProfileSheet({ open, onClose }: ProfileSheetProps) {
     edit ? 'Tu perfil' : 'Paso 5 de 5 · Resumen',
   ][step];
   const lead = [
-    'Te hago 4 preguntas rápidas para adaptar la ruta a tu tiempo, tus recursos y tus objetivos. Lo que contestes se guarda solo en tu navegador.',
+    'Te hago 4 preguntas rápidas para adaptar las tareas a tu tiempo, tus recursos y tus objetivos. Lo que contestes se guarda solo en tu navegador.',
     'Así sé cuánto tiempo real tienes y qué cuidar.',
     'No hay respuesta mejor ni peor: cambia el ritmo y lo que priorizo.',
-    'Sin presupuesto también se puede validar: la ruta se adapta a lo que tengas.',
+    'Sin presupuesto también se puede validar: las tareas se adaptan a lo que tengas.',
     edit
-      ? 'Si algo cambia, ajústalo y reajusto tu ruta al momento.'
-      : 'Con esto preparo tu ruta paso a paso. Podrás cambiarlo cuando quieras desde Tu proyecto.',
+      ? 'Si algo cambia, ajústalo y reajusto tus tareas al momento.'
+      : 'Con esto preparo tus tareas. Podrás cambiarlo cuando quieras desde Tu proyecto.',
   ][step];
 
   const row = (label: string, value: string, target: number) => (
@@ -258,7 +258,7 @@ export function ProfileSheet({ open, onClose }: ProfileSheetProps) {
     step === SUMMARY && returnTo < 0
       ? edit
         ? 'Guardar cambios'
-        : 'Preparar mi ruta'
+        : 'Preparar mis tareas'
       : returnTo >= 0
         ? 'Listo'
         : 'Continuar';
@@ -266,7 +266,7 @@ export function ProfileSheet({ open, onClose }: ProfileSheetProps) {
   return (
     <Sheet
       open={open}
-      title={edit ? 'Tu perfil y tu ruta' : 'Contarle a Astro mi situación'}
+      title={edit ? 'Tu perfil y tus tareas' : 'Contarle a Astro mi situación'}
       onClose={onClose}
     >
       <form
@@ -403,7 +403,7 @@ export function ProfileSheet({ open, onClose }: ProfileSheetProps) {
                   onClick={() => void remove()}
                 >
                   {sureDelete
-                    ? 'Pulsa otra vez para borrar tu perfil y tu ruta'
+                    ? 'Pulsa otra vez para borrar tu perfil y tus tareas'
                     : 'Borrar mi perfil de este navegador'}
                 </button>
               )}

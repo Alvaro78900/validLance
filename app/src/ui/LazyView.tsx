@@ -3,16 +3,18 @@ import { useEffect, useState } from 'preact/hooks';
 import { reportError } from '../state/errors';
 import { Skeleton } from './Skeleton';
 
-interface LazyViewProps {
+interface LazyViewProps<P extends object> {
   /** Descarga la pantalla (guarda tú la promesa para no pedirla dos veces). */
-  readonly load: () => Promise<ComponentType>;
+  readonly load: () => Promise<ComponentType<P>>;
   /** Qué se carga, para el texto de espera y el registro de errores («Compite»). */
   readonly label: string;
+  /** Lo que recibe la pantalla, si necesita algo. */
+  readonly props?: P;
 }
 
 /** Muestra una pantalla que se descarga aparte: esqueleto mientras llega y «Reintentar» si falla. */
-export function LazyView({ load, label }: LazyViewProps) {
-  const [View, setView] = useState<ComponentType | null>(null);
+export function LazyView<P extends object>({ load, label, props }: LazyViewProps<P>) {
+  const [View, setView] = useState<ComponentType<P> | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -29,7 +31,7 @@ export function LazyView({ load, label }: LazyViewProps) {
       alive = false;
     };
   }, [attempt, load, label]);
-  if (View) return <View />;
+  if (View) return <View {...((props ?? {}) as P)} />;
   if (failed) {
     return (
       <div class="section-inner">
