@@ -13,8 +13,7 @@ uniform float uTime, uUnit;
 out vec3 vInfo;
 out float vLight;
 void main() {
-  vec3 p = position + 0.035 * vec3(sin(uTime * 0.6 + info.w * 40.0), cos(uTime * 0.5 + info.w * 70.0), 0.0);
-  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
   float pulse = info.y > 0.5 ? 1.15 + 0.25 * sin(uTime * 2.6) : 1.0;
   gl_PointSize = uUnit * (0.85 + 0.3 * info.w) * pulse * (0.75 + 0.45 * min(light, 1.6)) * (8.0 / -mv.z) * info.z;
