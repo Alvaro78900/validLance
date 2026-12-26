@@ -4,7 +4,7 @@
  * aparte). Se para fuera de pantalla y con la app en segundo plano; con «menos movimiento», quieto.
  */
 import type { SunColors } from './colors';
-import { BEAM, ORB, SUN, VERTEX } from './shaders';
+import { BEAM, ORB, STAR, VERTEX } from './shaders';
 
 export interface SceneTargets {
   readonly orb: () => HTMLElement | null;
@@ -56,7 +56,7 @@ export function startScene(canvas: HTMLCanvasElement, targets: SceneTargets): Sc
   const gl = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: false });
   if (!gl) return null;
   const orb = compile(gl, ORB);
-  const sun = compile(gl, SUN);
+  const sun = compile(gl, STAR);
   const beam = compile(gl, BEAM);
   if (!orb || !sun || !beam) return null;
 

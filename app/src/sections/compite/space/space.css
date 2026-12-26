@@ -789,3 +789,9 @@
   width: 100%;
   min-width: 0;
 }
+
+/* Sin WebGL, las estrellas también tienen cinco puntas. */
+.sp:not(.is-drawn) .sp-star .sp-disc {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 63% 34%, 98% 35%, 70% 57%, 81% 92%, 50% 72%, 19% 92%, 30% 57%, 2% 35%, 37% 34%);
+}
