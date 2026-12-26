@@ -1,6 +1,5 @@
 /**
- * Apartado Estrategia: arriba, lo que toca ahora y tu plan de 3 acciones con propuestas listas para
- * añadir. Después, de dónde salen: diagnóstico y comparativa. El mapa, a un toque.
+ * Apartado Estrategia: arriba, lo que toca ahora y tu plan de 3 acciones. Después, de dónde salen: diagnóstico y comparativa. El mapa, a un toque.
  */
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';

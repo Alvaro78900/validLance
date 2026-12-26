@@ -171,12 +171,12 @@ describe('Público', () => {
   it('propone siempre la siguiente cosa que falta', () => {
     expect(publicoAction({}).go).toBe('competidores');
     let panel = withRivals({}, {});
-    expect(publicoAction(panel)).toMatchObject({ tab: 'client', focus: 'pu-me' });
-    panel = withAudience(panel, 'A');
     expect(publicoAction(panel)).toMatchObject({ tab: 'who', focus: 'pu-new' });
     panel = withSegment(withSegment(panel, 'A', 'a'), 'B', 'b');
     expect(publicoAction(panel).label).toBe('Marca quién va a por cada grupo');
     for (const id of ['a', 'b']) panel = withServe(withServe(panel, id, 'r0'), id, 'r1');
+    expect(publicoAction(panel).label).toBe('Elige a quién le vendes primero');
+    panel = withAudience(panel, 'A');
     expect(publicoAction(panel).tab).toBe('bad');
     panel = withMyRivalChange(panel, 'r0', { bad: 'Caro' });
     expect(publicoAction(panel).label).toBe('Habla con 5 personas');

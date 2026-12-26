@@ -262,6 +262,10 @@ entregarán por partes. En el paso 1 se actualiza la regla de la barra y la de l
 el detalle plegado. El análisis completo son 4 preguntas con su respuesta y «Tú y ellos»; los otros 5 apartados están en
 «Avanzado». No se ha quitado ninguna herramienta ni cambiado ningún dato guardado.
 
+**Primero la interfaz, después el funcionamiento (indicación del propietario):** por ahora solo se trabaja cómo se ven y
+se recorren las pantallas. Cómo funciona cada apartado lo define él, uno a uno; mientras tanto no se añaden funciones,
+reglas ni propuestas nuevas.
+
 El apartado «alertas», el informe en PDF y los apartados de Compite sin terminar (Producto, Mercado, Marketing, Web
 y Opiniones) del encargo anterior quedan dentro del paso 4.
 

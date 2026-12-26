@@ -1,28 +1,14 @@
-/** Tu plan: una ruta de 3 pasos. Se llena con propuestas de tus datos o escribiendo. */
+/** Tu plan: una ruta de 3 pasos. Se llena desde el diagnóstico o escribiendo. */
 import { useState } from 'preact/hooks';
 import type { PanelObject } from '../../../../classic/panel';
-import {
-  dafo,
-  MAX_PLAYS,
-  quadrantOf,
-  strategyData,
-  type Quadrant,
-} from '../../../../domain/compite/estrategia';
+import { MAX_PLAYS, quadrantOf, strategyData } from '../../../../domain/compite/estrategia';
 import { addPlay, removePlay, togglePlay } from '../../../../state/compite';
-import { Icon } from '../../../../ui/Icon';
 import { Head } from './Head';
-
-const ORDER: readonly Quadrant[] = ['o', 'a', 'd', 'f'];
 
 export function Plan({ panel }: { readonly panel: PanelObject | null }) {
   const [own, setOwn] = useState('');
   const { plays } = strategyData(panel);
   const done = plays.filter((p) => p.done).length;
-  // Lo que puedes aprovechar va antes que lo que hay que arreglar.
-  const ideas = dafo(panel)
-    .filter((i) => !i.own && !plays.some((p) => p.key === i.key))
-    .sort((a, b) => ORDER.indexOf(a.q) - ORDER.indexOf(b.q))
-    .slice(0, MAX_PLAYS);
   return (
     <section class="es-block" id="es-plan" aria-labelledby="es-plan-t">
       <Head
@@ -32,7 +18,7 @@ export function Plan({ panel }: { readonly panel: PanelObject | null }) {
         help="CAME: corregir debilidades, afrontar amenazas, mantener fortalezas y explotar oportunidades. Elige solo 3: es mejor hacerlas que apuntar 20."
       />
       <p class="es-origin">
-        {plays.length ? `${String(done)} de 3 hechas` : 'Elige 3 acciones. Con esas basta para empezar.'}
+        {plays.length ? `${String(done)} de 3 hechas` : 'Aún no has elegido ninguna acción.'}
       </p>
       {plays.length > 0 && (
         <ol class="es-route">
@@ -63,29 +49,6 @@ export function Plan({ panel }: { readonly panel: PanelObject | null }) {
             </li>
           ))}
         </ol>
-      )}
-      {plays.length < MAX_PLAYS && ideas.length > 0 && (
-        <div class="es-ideas" id="es-ideas">
-          <h4>Propuestas con tus datos</h4>
-          <ul>
-            {ideas.map((idea) => (
-              <li key={idea.id}>
-                <p>
-                  {idea.move}
-                  <small>Porque: {idea.text}</small>
-                </p>
-                <button
-                  type="button"
-                  class="btn btn--small"
-                  aria-label={`Añadir a mi plan: ${idea.move}`}
-                  onClick={() => void addPlay({ text: idea.move, key: idea.key, q: idea.q })}
-                >
-                  <Icon name="plus" size={16} /> Añadir
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
       )}
       {plays.length < MAX_PLAYS && (
         <form

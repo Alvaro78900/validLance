@@ -8,7 +8,6 @@ import {
   nextStep,
   starHints,
 } from '../../src/domain/compite/answers';
-import { dafo } from '../../src/domain/compite/estrategia';
 
 const rival = (id: string, name: string, more: Record<string, unknown> = {}) => ({ id, name, ...more });
 const withSheet = (
@@ -97,16 +96,5 @@ describe('el análisis en claro', () => {
   it('las quejas marcadas con un toque también cuentan', () => {
     const row = faceToFace(withSheet([rival('a', 'Uno', { themes: ['slow', 'price'] })])).find((r) => !r.me);
     expect(row?.bad).toBe('Tarda, Caro o cobros sorpresa');
-  });
-
-  it('si ninguna queja se repite, propone igualmente con lo que hay', () => {
-    const panel = withSheet([
-      rival('a', 'Uno', { bad: 'Tarda' }),
-      rival('b', 'Dos', { bad: 'Es caro' }),
-      rival('c', 'Tres', { bad: 'Nada especial' }),
-    ]);
-    const found = dafo(panel).filter((i) => i.q === 'o');
-    expect(found.map((i) => i.short)).toEqual(['Quejas: tarda', 'Quejas: caro o cobros sorpresa']);
-    expect(found[0]?.text).toBe('1 de 3 rivales con quejas apuntadas: «Tarda».');
   });
 });
