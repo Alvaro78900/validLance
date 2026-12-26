@@ -468,6 +468,23 @@ button.text-link {
   overscroll-behavior: contain;
 }
 
+/* Panel de cristal: el universo sigue vivo detrás. */
+.sheet--glass,
+.sheet--glass .sheet-panel {
+  max-height: 58dvh;
+}
+
+.sheet--glass::backdrop {
+  background: rgb(0 0 0 / 12%);
+}
+
+.sheet--glass .sheet-panel {
+  background: linear-gradient(rgb(34 14 19 / 93%), rgb(16 9 11 / 95%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 190 198 / 22%),
+    0 -18px 60px rgb(0 0 0 / 45%);
+}
+
 @keyframes sheet-in {
   from {
     transform: translateY(40px);
@@ -483,6 +500,16 @@ button.text-link {
   .sheet-panel {
     border-radius: 22px;
     border-bottom: 1px solid var(--line-strong);
+  }
+
+  .sheet--glass {
+    width: 440px;
+    margin: auto 32px auto auto;
+  }
+
+  .sheet--glass,
+  .sheet--glass .sheet-panel {
+    max-height: 78dvh;
   }
 }
 

@@ -23,7 +23,9 @@ function singleFile(): Plugin {
         },
       );
       html = html.replace('</body>', () => `<script type="module">${scripts.join('\n')}</script></body>`);
-      writeFileSync(`${OUT}validlance-inicio.html`, html);
+      const icon = readFileSync(new URL('./public/icon-192.png', import.meta.url), 'base64');
+      html = html.replaceAll('icon-192.png', () => `data:image/png;base64,${icon}`);
+      writeFileSync(`${OUT}validlance-muestra.html`, html);
     },
   };
 }
@@ -38,6 +40,7 @@ export default defineConfig({
     emptyOutDir: true,
     assetsInlineLimit: 1_000_000,
     modulePreload: false,
+    target: 'es2022',
     rolldownOptions: { output: { codeSplitting: false } },
   },
 });

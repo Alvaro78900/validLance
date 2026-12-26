@@ -200,7 +200,7 @@ Medido aquí, empaquetado y comprimido (gzip), solo con las piezas que harían f
 | WebGL directo                |            0 KB de librería | Control total; la espiral actual ya es así (5 KB)                 | Más código delicado que mantener                                                      |
 
 Con OGL, el objetivo era **45 KB como máximo para todo el motor** (librería, formas y luces). Medido en el paso 2:
-**24,5 KB**. Va dentro del proyecto, sin CDN, y se descarga después de la interfaz.
+24,5 KB; con el agujero negro vivo y la red de Tu proyecto, **30,9 KB**. Va dentro del proyecto, sin CDN, y se descarga después de la interfaz.
 
 ### 4.2 Cómo encaja en el código
 

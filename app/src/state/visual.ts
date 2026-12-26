@@ -38,8 +38,8 @@ export interface Stage {
   readonly stop: () => void;
 }
 
-/** El motor en marcha, para las herramientas de prueba. */
-export const lastStage: { current: Stage | null } = { current: null };
+/** El motor en marcha (para enviarle tus datos), o `null` si no hay. */
+export const liveStage = signal<Stage | null>(null);
 
 export async function startStage(
   canvas: HTMLCanvasElement,
@@ -133,12 +133,12 @@ export async function startStage(
         document.removeEventListener('visibilitychange', onVisible);
         canvas.removeEventListener('webglcontextlost', onLost);
         engine.destroy();
-        lastStage.current = null;
+        liveStage.value = null;
         look.value = 'off';
         stats.value = null;
       },
     };
-    lastStage.current = stage;
+    liveStage.value = stage;
     return stage;
   } catch {
     // El motor es un adorno: si falla, la app sigue igual con la imagen quieta.

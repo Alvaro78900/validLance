@@ -102,9 +102,13 @@ app/
 
 - Un solo lienzo para toda la app (`ui/Backdrop.tsx`), que no se reinicia al cambiar de pantalla. Cada pantalla pide
   una escena y las partículas viajan a ella desde donde estén.
-- Se descarga aparte, después de pintar la interfaz: 24,5 KB comprimidos con la librería OGL 1.0.11 (dominio público,
+- Se descarga aparte, después de pintar la interfaz: 30,9 KB comprimidos con la librería OGL 1.0.11 (dominio público,
   licencia Unlicense) incluida.
 - Niveles: alto (40.000 partículas), medio (18.000) y ligero (6.000). Empieza según el aparato, mide y baja solo.
   Sin WebGL 2, sin tarjeta gráfica o con «menos movimiento», queda una imagen quieta con todas las funciones.
-- `npm run muestra` construye `dist-muestra/validlance-inicio.html`: la pantalla de Inicio en un solo archivo, con el
-  medidor de fluidez, para probarla en un móvil sin publicar nada.
+- **Tu proyecto:** el agujero negro se calcula de verdad (`engine/hole.ts` sigue la luz que se curva al pasar cerca) y
+  alrededor va la red (`engine/web.ts`). Los puntos y las líneas salen de `domain/project/graph.ts`, que solo lee lo
+  que hay guardado: ni un punto de relleno. Los cometas del borde son adorno y no se pueden tocar.
+- Lo mismo está siempre en una lista normal: el botón «Buscar en tu proyecto» (`sections/proyecto/SearchSheet.tsx`).
+- `npm run muestra` construye `dist-muestra/validlance-muestra.html`: la app en un solo archivo, con un proyecto de
+  ejemplo que solo vive en la memoria y el medidor de fluidez, para probarla en un móvil sin publicar nada.

@@ -50,6 +50,8 @@ export function Backdrop({ scene }: { readonly scene: SceneName | null }) {
     window.addEventListener(
       'pointerdown',
       (event) => {
+        // En Tu proyecto solo se gira arrastrando el universo, no la barra ni los textos.
+        if (scene === 'proyecto' && !(event.target as Element).closest('.universe-stage')) return;
         held = { id: event.pointerId, x: event.clientX, y: event.clientY };
         engine.touch();
       },

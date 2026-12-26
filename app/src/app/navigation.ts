@@ -90,6 +90,12 @@ export function isOverlayStep(state: unknown): boolean {
   return typeof state === 'object' && state !== null && (state as { vlOverlay?: unknown }).vlOverlay === true;
 }
 
+/** Hace algo cuando la hoja que se está cerrando ya ha dejado el historial en su sitio (para abrir otra). */
+export function afterOverlay(run: () => void, win: Window = window): void {
+  if (isOverlayStep(win.history.state)) win.addEventListener('popstate', run, { once: true });
+  else setTimeout(run, 0);
+}
+
 /** Botón «volver» de la cabecera: atrás si venimos de la app; si no, a la última pestaña. */
 export function goBack(win: Window = window): void {
   if (historyDepth(win.history.state) > 0) {

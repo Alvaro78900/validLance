@@ -1,34 +1,26 @@
 .muestra-bar {
-  position: absolute;
-  top: calc(34px + env(safe-area-inset-top, 0px));
+  position: fixed;
+  top: calc(56px + env(safe-area-inset-top, 0px));
   left: 0;
   right: 0;
-  z-index: 3;
+  z-index: 6;
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 2px;
+  pointer-events: none;
 }
 
 .muestra-bar button {
-  min-height: 44px;
+  min-height: 32px;
   padding: 0 9px;
   border: 0;
-  background: none;
+  background: rgb(10 6 7 / 70%);
   color: var(--faint);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
+  pointer-events: auto;
 }
 
 .muestra-bar button[aria-pressed='true'] {
   color: var(--white);
   font-weight: 700;
-}
-
-.muestra-in {
-  grid-area: stage;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 18px;
-  padding: 24px;
-  text-align: center;
 }

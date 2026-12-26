@@ -256,6 +256,66 @@ test('Tu proyecto: las 4 zonas, y cada una se puede empezar desde ahí', async (
   await expect(page).toHaveURL(/#\/proyecto$|nueva\/$|nueva\/#$/);
 });
 
+test('Tu proyecto: buscar en todo, abrir un punto y saltar a otro unido a él', async ({ page }) => {
+  await openWithClassicData(page);
+  await page.getByRole('button', { name: 'Buscar en tu proyecto' }).click();
+  const list = page.getByRole('dialog', { name: 'Todo tu proyecto' });
+  await expect(list.getByRole('heading', { name: /^Competencia/ })).toBeVisible();
+  await list.getByRole('searchbox').fill('precio');
+  await list.getByRole('button', { name: /^Precio/ }).click();
+  const card = page.getByRole('dialog', { name: 'Precio' });
+  await expect(card.getByRole('link', { name: 'Abrir Precio' })).toBeVisible();
+  await card.getByRole('button', { name: 'Estrategia' }).click();
+  await expect(page.getByRole('dialog', { name: 'Estrategia' })).toBeVisible();
+  // «Atrás» cierra el panel y se queda en Tu proyecto; el enlace lleva a la herramienta.
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Tu siguiente paso' })).toBeVisible();
+  // Y la «X» también cierra.
+  await page.getByRole('button', { name: /^Competencia/ }).click();
+  await page.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('Tu proyecto con movimiento: el universo se dibuja, se gira, se vuelve a centrar y se visita', async ({
+  page,
+}) => {
+  await openWithClassicData(page, '#/ajustes');
+  await page
+    .getByRole('group', { name: 'Movimiento y calidad' })
+    .getByRole('button', { name: 'Ligero' })
+    .click();
+  await page.goto('./#/proyecto');
+  await expect(page.locator('canvas.backdrop')).toHaveClass(/is-vivo/);
+  await expect(page.locator('.universe')).toHaveClass(/is-live/);
+  const box = await page.locator('.universe-stage').boundingBox();
+  if (!box) throw new Error('sin universo');
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 90, y, { steps: 4 });
+  await page.mouse.up();
+  // Arrastrar y volver al punto de partida no es un toque: no abre nada.
+  await page.mouse.move(x, y + 60);
+  await page.mouse.down();
+  await page.mouse.move(x - 120, y + 60, { steps: 4 });
+  await page.mouse.move(x, y + 60, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  const center = page.getByRole('button', { name: 'Volver a la vista de siempre' });
+  await center.click();
+  await expect(center).toBeHidden();
+  // Visitar una zona: su panel y, sobre el universo, los nombres de sus puntos.
+  await page.getByRole('button', { name: /^Competencia/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Competencia' })).toBeVisible();
+  await expect(page.locator('.names span', { hasText: 'Precio' })).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.names span')).toHaveCount(0);
+  // Fuera de Tu proyecto, el universo se retira.
+  await page.goto('./#/ruta');
+  await expect(page.locator('canvas.backdrop')).toHaveCSS('opacity', '0');
+});
+
 test('Astro: una sola conversación en Tu proyecto y en su pestaña, que se guarda', async ({ page }) => {
   await openWithClassicData(page);
   await page.getByRole('textbox', { name: 'Pregunta a Astro por tu proyecto' }).fill('¿Qué hago ahora?');

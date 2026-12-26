@@ -22,10 +22,12 @@ interface SheetProps {
   readonly open: boolean;
   readonly title: string;
   readonly onClose: () => void;
+  /** Panel de cristal: más bajo, para que el universo se siga viendo detrás. */
+  readonly glass?: boolean;
   readonly children: ComponentChildren;
 }
 
-export function Sheet({ open, title, onClose, children }: SheetProps) {
+export function Sheet({ open, title, onClose, glass = false, children }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -57,7 +59,8 @@ export function Sheet({ open, title, onClose, children }: SheetProps) {
   // Deslizar hacia abajo para cerrar (desde la parte de arriba de la hoja).
   const drag = useRef<{ startY: number; startAt: number; pointer: number } | null>(null);
   const onPointerDown = (event: PointerEvent): void => {
-    if (event.button !== 0) return;
+    // El botón «Cerrar» está dentro de la zona que se arrastra: su toque es suyo.
+    if (event.button !== 0 || (event.target as Element).closest('button')) return;
     drag.current = { startY: event.clientY, startAt: event.timeStamp, pointer: event.pointerId };
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     panel.current?.classList.add('sheet--dragging');
@@ -84,7 +87,7 @@ export function Sheet({ open, title, onClose, children }: SheetProps) {
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog
       ref={ref}
-      class="sheet"
+      class={`sheet${glass ? ' sheet--glass' : ''}`}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();

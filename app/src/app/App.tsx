@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { AjustesScreen } from '../sections/AjustesScreen';
 import { ComunidadSection } from '../sections/ComunidadSection';
 import { InicioScreen } from '../sections/InicioScreen';
-import { ProyectoSection } from '../sections/ProyectoSection';
+import { ProyectoSection, showsUniverse } from '../sections/ProyectoSection';
 import { RutaSection } from '../sections/RutaSection';
 import { TuSection } from '../sections/TuSection';
 import { Backdrop } from '../ui/Backdrop';
@@ -139,10 +139,11 @@ export function App() {
     );
   }
 
+  const universe = current.kind === 'tab' && current.tab === 'proyecto' && showsUniverse();
   return (
     <>
-      <Backdrop key="fondo" scene={null} />
-      <div key="app" class="shell">
+      <Backdrop key="fondo" scene={universe ? 'proyecto' : null} />
+      <div key="app" class={`shell${universe ? ' shell--universe' : ''}`}>
         <Header />
         <OfflineBanner />
         <main class="stage">

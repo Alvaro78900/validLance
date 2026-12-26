@@ -245,6 +245,208 @@
   }
 }
 
+/* Con el motor en marcha, el universo se dibuja detrás: sobran la imagen, las estrellas y los hilos fijos. */
+.shell--universe {
+  position: relative;
+  background: none;
+}
+
+.universe-hole {
+  transition: opacity 0.35s;
+}
+
+.universe.is-live {
+  background: none;
+}
+
+.is-live .universe-hole {
+  opacity: 0;
+}
+
+.is-live .zone::before,
+.is-live .zone::after {
+  display: none;
+}
+
+.is-live .universe-stage {
+  /* Arrastrar de lado gira el universo; de arriba abajo, mueve la página. */
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.universe-tools {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  display: flex;
+  gap: 6px;
+  transform: translateX(-50%);
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: rgb(10 6 7 / 72%);
+  color: var(--white);
+  cursor: pointer;
+}
+
+/* En el móvil se acerca con dos dedos: los botones son para ratón y teclado. */
+.tool--zoom {
+  display: none;
+}
+
+@media (hover: hover) and (min-width: 700px) {
+  .tool--zoom {
+    display: grid;
+  }
+}
+
+/* Si no caben entre los nombres de las zonas, suben. */
+@media (max-width: 379px) {
+  .universe-tools {
+    bottom: 84px;
+  }
+}
+
+/* Al viajar a un grupo o a un punto, sus nombres mandan. */
+.is-live .zone,
+.is-live .universe-tools,
+.is-live .universe-foot {
+  transition: opacity 0.25s;
+}
+
+.is-live.is-visiting .zone,
+.is-live.is-visiting .universe-tools,
+.is-live.is-visiting .universe-foot {
+  opacity: 0;
+}
+
+.tool:hover {
+  border-color: var(--red-ink);
+}
+
+.names {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.names span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  max-width: 170px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgb(10 6 7 / 66%);
+  color: var(--white);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.node-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.node-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--faint);
+  border-radius: 50%;
+}
+
+.node-dot.is-lit {
+  border-color: var(--red-ink);
+  background: var(--white);
+  box-shadow: 0 0 10px var(--red);
+}
+
+.near {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+}
+
+.near .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  text-align: left;
+}
+
+.found {
+  display: grid;
+  gap: 6px;
+}
+
+.found ul {
+  list-style: none;
+}
+
+.found-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.found-head > span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.found-bar {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--surface-3);
+}
+
+.found-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--red);
+}
+
+.found-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.found-row:hover .row-title {
+  color: var(--red-ink);
+}
+
 /* Ruta: las 5 herramientas unidas por un camino. */
 .trail {
   list-style: none;

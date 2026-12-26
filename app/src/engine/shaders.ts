@@ -24,7 +24,7 @@ in float seed;
 uniform mat4 modelViewMatrix, projectionMatrix;
 uniform mat3 uSpin;
 uniform vec2 uRes;
-uniform float uMix, uTime, uScale, uBoost, uSolid, uFlash, uBurst, uSeen;
+uniform float uMix, uTime, uScale, uBoost, uSolid, uFlash, uBurst, uSeen, uSwirl;
 uniform vec2 uBefore;
 out vec3 vColor;
 out vec4 vStroke;
@@ -36,7 +36,14 @@ vec4 look(float k) {
   if (is(k, 2.0)) return vec4(1.8, 1.05 - 0.95 * uSolid, 0.8, 0.0);
   if (is(k, 3.0)) return vec4(1.6, 0.3, 0.12, 0.0);
   if (is(k, 5.0)) return vec4(1.7, mix(0.5, 0.36, uBurst), 0.7, 0.0);
+  if (is(k, 6.0)) return vec4(1.7, uSwirl, 0.75, 0.0);
   return vec4(1.6, 0.6, 0.4, 0.0);
+}
+vec3 turned(vec4 p) {
+  if (is(p.w, 3.0)) return uSpin * p.xyz;
+  if (!is(p.w, 6.0)) return p.xyz;
+  float a = uTime * 0.42 * pow(max(0.5, length(p.xz)), -1.5), c = cos(a), s = sin(a);
+  return vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s);
 }
 float progress(float mixed) {
   float wait = is(to.w, 2.0) || is(to.w, 5.0) ? seed * 0.55 : is(to.w, 1.0) ? 0.6 + seed * 0.4 : seed;
@@ -49,8 +56,7 @@ vec3 jump(vec3 p) {
   return vec3(d, (fract(seed * 29.1) - 0.5) * 0.9);
 }
 vec3 place(float e, float burst) {
-  vec3 a = is(from.w, 3.0) ? uSpin * from.xyz : from.xyz;
-  vec3 b = is(to.w, 3.0) ? uSpin * to.xyz : to.xyz;
+  vec3 a = turned(from), b = turned(to);
   vec3 d = b - a;
   float arc = sin(3.14159265 * e) * ${f(SWIRL)} * (seed * 2.0 - 0.4);
   vec3 p = a + d * e + vec3(-d.y, d.x, 0.0) * arc;
@@ -84,6 +90,8 @@ void main() {
   if (is(from.w, 0.0)) {
     float seen = step(fract(seed * 977.0), uSeen) * 0.5;
     light *= mix(seen, 1.0, smoothstep(0.985, 1.0, e));
+  } else if (is(to.w, 6.0) || is(from.w, 6.0)) {
+    light *= mix(1.0, step(fract(seed * 977.0), uSeen) * 0.6, min(1.0, moving * 1.6));
   }
   vec3 red = mix(vec3(0.46, 0.045, 0.075), vec3(0.95, 0.17, 0.21), fract(seed * 13.3));
   vColor = mix(red, vec3(1.0, 0.88, 0.87), clamp(l.z * fract(seed * 7.9) + uFlash * 0.3, 0.0, 1.0)) * light;
@@ -257,7 +265,7 @@ precision mediump float;
 in vec2 vUv;
 uniform sampler2D tNear, tFar;
 uniform vec2 uCenter;
-uniform float uAspect, uTime, uFlash, uRays, uFade, uSolid, uHalo;
+uniform float uAspect, uTime, uFlash, uRays, uFade, uSolid, uHalo, uHole;
 uniform vec4 uBeam0, uBeam1, uBeam2;
 out vec4 color;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -289,6 +297,12 @@ void main() {
   float fog = n2(q * 3.0 + vec2(uTime * 0.03, 0.0)) * 0.6 + n2(q * 7.0 - vec2(0.0, uTime * 0.04)) * 0.4;
   float lit = uSolid * (0.32 + uFlash * 0.6);
   c += vec3(0.30, 0.02, 0.04) * fog * exp(-dot(q, q) * 4.0) * (0.35 + lit * 1.3);
+  // En Tu proyecto, el polvo deja nubes oscuras por todo el cielo.
+  if (uHole > 0.0) {
+    vec2 w = q * 1.7 + vec2(uTime * 0.008, 3.0);
+    float cloud = n2(w + n2(w * 1.9) * 0.9) * 0.55 + n2(w * 3.1 + 5.0) * 0.3 + n2(w * 7.3) * 0.15;
+    c += vec3(0.115, 0.021, 0.034) * smoothstep(0.42, 0.85, cloud) * uHole;
+  }
   float beams = beam(uBeam0, vUv, fog) + beam(uBeam1, vUv, fog) + beam(uBeam2, vUv, fog) * 0.6;
   c += mix(vec3(0.62, 0.06, 0.09), vec3(1.0, 0.62, 0.6), uFlash) * beams * lit;
   // Al saturarse, el rojo tira a rosa: se frena el azul para no salir de la paleta.

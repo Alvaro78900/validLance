@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { delay, localProgress, snapshot, spin } from '../../src/engine/morph';
 import { Governor, LEVELS, guessLevel } from '../../src/engine/quality';
-import { KIND, buildShape, orbitAxes, random, rockTriangles, vTriangles } from '../../src/engine/shapes';
+import {
+  KIND,
+  buildShape,
+  orbitAxes,
+  random,
+  rockTriangles,
+  swirlAngle,
+  vTriangles,
+} from '../../src/engine/shapes';
 import { buildSky } from '../../src/engine/sky';
 
 const count = (shape: Float32Array, kind: number): number =>
@@ -25,6 +33,24 @@ describe('formas de partículas', () => {
     expect(Math.abs(count(part, KIND.orbit) / 6000 - count(shape, KIND.orbit) / 40_000)).toBeLessThan(0.01);
   });
 
+  it('en Tu proyecto, el polvo gira alrededor del agujero negro sin alejarse, más deprisa cuanto más cerca', () => {
+    const to = buildShape('agujero', 600);
+    expect(count(to, KIND.swirl)).toBe(600);
+    const state = {
+      from: to,
+      to,
+      seeds: new Float32Array(600),
+      mix: 1,
+      angle: 0,
+      axis: orbitAxes().n,
+      burst: 0,
+    };
+    const [now, later] = [snapshot({ ...state, time: 0 }), snapshot({ ...state, time: 3 })];
+    const far = (shape: Float32Array, i: number) => Math.hypot(shape[i * 4] ?? 0, shape[i * 4 + 2] ?? 0);
+    for (let i = 0; i < 600; i++) expect(far(later, i)).toBeCloseTo(far(now, i), 4);
+    expect(swirlAngle(0.8, 0, 1)).toBeGreaterThan(swirlAngle(2, 0, 1));
+  });
+
   it('la V y las piedras son triángulos completos', () => {
     expect(vTriangles()).toHaveLength((8 + 24) * 3);
     expect(rockTriangles()).toHaveLength(20 * 3);
@@ -37,7 +63,7 @@ describe('viaje entre formas', () => {
   const to = buildShape('inicio', total);
   const seeds = Float32Array.from({ length: total }, random(1));
   const at = (mix: number, burst = 0) =>
-    snapshot({ from, to, seeds, mix, angle: 0, axis: orbitAxes().n, burst });
+    snapshot({ from, to, seeds, mix, angle: 0, axis: orbitAxes().n, burst, time: 0 });
   const gap = (a: Float32Array, b: Float32Array): number =>
     Math.max(...a.map((v, i) => (i % 4 === 3 ? 0 : Math.abs(v - (b[i] ?? 0)))));
 
@@ -50,7 +76,16 @@ describe('viaje entre formas', () => {
 
   it('cambiar a mitad de camino no da saltos', () => {
     const half = at(0.5);
-    const next = snapshot({ from: half, to: from, seeds, mix: 0, angle: 0, axis: orbitAxes().n, burst: 0 });
+    const next = snapshot({
+      from: half,
+      to: from,
+      seeds,
+      mix: 0,
+      angle: 0,
+      axis: orbitAxes().n,
+      burst: 0,
+      time: 0,
+    });
     expect(gap(next, half)).toBeLessThan(1e-5);
   });
 

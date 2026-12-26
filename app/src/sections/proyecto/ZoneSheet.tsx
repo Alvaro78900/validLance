@@ -1,5 +1,6 @@
 /** Lo que hay dentro de cada zona de Tu proyecto. Se abre en una hoja, sin perder la pantalla. */
 import { useState } from 'preact/hooks';
+import { afterOverlay } from '../../app/navigation';
 import type { Route, SubId } from '../../app/router';
 import { phraseOf } from '../../domain/compite/express';
 import { SECTIONS, sectionStatus } from '../../domain/compite/sections';
@@ -202,7 +203,7 @@ function Organization({ onGo }: BodyProps) {
   );
 }
 
-const TITLES: Readonly<Record<ZoneId, string>> = {
+export const ZONE_NAMES: Readonly<Record<ZoneId, string>> = {
   validacion: 'Validación',
   competencia: 'Competencia',
   informacion: 'Información',
@@ -213,7 +214,7 @@ export function ZoneSheet({ id, onClose }: { readonly id: ZoneId | null; readonl
   const [editing, setEditing] = useState(false);
   return (
     <>
-      <Sheet open={id !== null} title={id ? TITLES[id] : ''} onClose={onClose}>
+      <Sheet open={id !== null} title={id ? ZONE_NAMES[id] : ''} onClose={onClose} glass>
         {id === 'validacion' && <Validation onGo={onClose} />}
         {id === 'competencia' && <Competition onGo={onClose} />}
         {id === 'organizacion' && <Organization onGo={onClose} />}
@@ -221,13 +222,9 @@ export function ZoneSheet({ id, onClose }: { readonly id: ZoneId | null; readonl
           <Information
             onEdit={() => {
               // Primero se cierra esta hoja (vuelve un paso atrás) y entonces se abre la otra.
-              window.addEventListener(
-                'popstate',
-                () => {
-                  setEditing(true);
-                },
-                { once: true },
-              );
+              afterOverlay(() => {
+                setEditing(true);
+              });
               onClose();
             }}
           />

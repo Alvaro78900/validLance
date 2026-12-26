@@ -4,6 +4,8 @@
  * Se descarga aparte (con la librería OGL dentro) después de pintar la interfaz.
  */
 import { Camera, Geometry, Mesh, Program, Renderer, RenderTarget, Transform, Triangle, Vec3 } from 'ogl';
+import { Hole } from './hole';
+import { layoutNodes, type UniverseData } from './layout';
 import { snapshot } from './morph';
 import { Governor, LEVELS, type Level } from './quality';
 import {
@@ -32,8 +34,9 @@ import {
   type ShapeName,
 } from './shapes';
 import { buildSky } from './sky';
+import { Web, type Focus } from './web';
 
-export type SceneName = 'inicio' | 'polvo';
+export type SceneName = 'inicio' | 'polvo' | 'proyecto';
 
 interface SceneSpec {
   readonly shape: ShapeName;
@@ -43,11 +46,34 @@ interface SceneSpec {
   readonly solid: readonly [from: number, to: number, value: 0 | 1];
   /** Momento del destello, o -1. */
   readonly flash: number;
+  /** El universo de Tu proyecto: agujero negro y red de puntos. */
+  readonly universe: boolean;
+}
+
+/** Un trozo de la pantalla, en píxeles. */
+export interface Area {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Desde dónde se mira: qué punto, a qué distancia, en qué sitio de la pantalla y con qué inclinación. */
+interface View {
+  x: number;
+  y: number;
+  z: number;
+  distance: number;
+  left: number;
+  up: number;
+  pitch: number;
+  roll: number;
 }
 
 const SCENES: Readonly<Record<SceneName, SceneSpec>> = {
-  inicio: { shape: 'inicio', travel: 1.3, solid: [1.1, 1.4, 1], flash: 1.3 },
-  polvo: { shape: 'polvo', travel: 0.55, solid: [0, 0.4, 0], flash: -1 },
+  inicio: { shape: 'inicio', travel: 1.3, solid: [1.1, 1.4, 1], flash: 1.3, universe: false },
+  polvo: { shape: 'polvo', travel: 0.55, solid: [0, 0.4, 0], flash: -1, universe: false },
+  proyecto: { shape: 'agujero', travel: 0.9, solid: [0, 0.35, 0], flash: -1, universe: true },
 };
 
 /** Lo que dura el arranque como máximo, en segundos. */
@@ -114,6 +140,11 @@ export class Engine {
     uFlash: { value: 0 },
     uFade: { value: 0 },
     uShift: { value: [0, 0] },
+    uHole: { value: 0 },
+    uWeb: { value: 0 },
+    uUnit: { value: 20 },
+    uThin: { value: 2 },
+    uRes: { value: [1, 1] },
   };
   private readonly pointUniforms = {
     uMix: { value: 0 },
@@ -123,6 +154,7 @@ export class Engine {
     uBurst: { value: 0 },
     uBefore: { value: [0, 0] },
     uSeen: { value: 1 },
+    uSwirl: { value: 0.2 },
   };
 
   private readonly count: number;
@@ -139,8 +171,18 @@ export class Engine {
   private pitch = 0;
   private yawGoal = 0;
   private pitchGoal = 0;
-  private distance = 8;
-  private center: readonly [number, number] = [0, 0.3];
+  private readonly view: View = { x: 0, y: 0, z: 0, distance: 0, left: 0, up: 0, pitch: 0, roll: 0 };
+  private readonly solid: Mesh;
+  private readonly hole: Hole;
+  private readonly web: Web;
+  private graph: UniverseData = { nodes: [], links: [] };
+  /** El hueco de la pantalla donde va el universo y, con un panel abierto, el que queda libre. */
+  private area: Area | null = null;
+  private free: Area | null = null;
+  private looking: Focus = { kind: 'todo' };
+  private zoom = 1;
+  /** Se llama después de cada dibujo (para colocar los nombres encima de sus puntos). */
+  onFrame: (() => void) | null = null;
 
   private frame = 0;
   private last = 0;
@@ -176,7 +218,7 @@ export class Engine {
       program: this.additive(POINTS_VERT, POINTS_FRAG, { ...this.shared, ...this.pointUniforms }),
     });
 
-    const solid = new Mesh(gl, {
+    this.solid = new Mesh(gl, {
       frustumCulled: false,
       geometry: new Geometry(gl, {
         position: { size: 3, data: new Float32Array(vTriangles().flat()) },
@@ -199,7 +241,10 @@ export class Engine {
         cullFace: false,
       }),
     });
-    for (const mesh of [solid, this.rocks, this.points]) mesh.setParent(this.world);
+    this.points.renderOrder = 2;
+    for (const mesh of [this.solid, this.rocks, this.points]) mesh.setParent(this.world);
+    this.hole = new Hole(gl, this.world, this.shared);
+    this.web = new Web(gl, this.world, this.shared);
 
     const triangle = new Triangle(gl);
     this.blur = new Mesh(gl, {
@@ -256,6 +301,11 @@ export class Engine {
   setScene(name: SceneName, { instant = false } = {}): void {
     const next = SCENES[name];
     if (next === this.scene && this.to !== this.from) return;
+    // Entrar directamente en Tu proyecto: la cámara se acerca desde un poco más lejos.
+    if (this.view.distance === 0 || (next.universe && this.to === this.from)) {
+      Object.assign(this.view, this.goal(next));
+      if (next.universe) this.view.distance *= 1.5;
+    }
     this.from = snapshot({
       from: this.from,
       to: this.to,
@@ -264,6 +314,7 @@ export class Engine {
       angle: this.angle,
       axis: orbitAxes().n,
       burst: this.pointUniforms.uBurst.value,
+      time: this.time,
     });
     this.to = buildShape(next.shape, this.count);
     this.upload('from', this.from);
@@ -288,14 +339,142 @@ export class Engine {
 
   /** Arrastrar para girar un poco la escena; al soltar, vuelve sola. */
   drag(dx: number, dy: number): void {
-    this.yawGoal = Math.max(-0.6, Math.min(0.6, this.yawGoal + dx * 0.004));
-    this.pitchGoal = Math.max(-0.35, Math.min(0.35, this.pitchGoal + dy * 0.003));
+    const [side, down, up] = this.scene.universe ? [1.2, -0.12, 0.95] : [0.6, -0.35, 0.35];
+    this.yawGoal = Math.max(-side, Math.min(side, this.yawGoal - dx * 0.005));
+    this.pitchGoal = Math.max(down, Math.min(up, this.pitchGoal + dy * 0.004));
     this.touch();
   }
 
   release(): void {
+    // En Tu proyecto la vista se queda como la dejas.
+    if (this.scene.universe) return;
+    this.recenter();
+  }
+
+  /** Vuelve a la vista de siempre. */
+  recenter(): void {
+    this.zoom = 1;
     this.yawGoal = 0;
     this.pitchGoal = 0;
+  }
+
+  /** ¿Has girado o acercado la vista? */
+  get moved(): boolean {
+    return Math.abs(this.yawGoal) + Math.abs(this.pitchGoal) > 0.08 || Math.abs(this.zoom - 1) > 0.05;
+  }
+
+  /** Acercar (más de 1) o alejar (menos de 1). */
+  zoomBy(factor: number): void {
+    this.zoom = Math.max(0.7, Math.min(2.6, this.zoom * factor));
+    this.touch();
+  }
+
+  /** El hueco de la pantalla donde va el universo de Tu proyecto. */
+  setArea(area: Area): void {
+    const resized = area.width !== this.area?.width || area.height !== this.area.height;
+    this.area = area;
+    if (resized) this.place();
+    this.touch();
+  }
+
+  /** Tus datos: qué puntos hay y cómo se unen. */
+  setGraph(graph: UniverseData): void {
+    this.graph = graph;
+    this.place();
+  }
+
+  /** Vuela hacia un grupo o un punto. `free`: la parte de la pantalla que no tapa el panel. */
+  focus(focus: Focus, free: Area | null = null): void {
+    this.looking = focus;
+    this.free = free;
+    this.web.focus(focus);
+    this.touch();
+  }
+
+  /** Dónde se ve un punto, en píxeles, o `null` si no está. */
+  whereIs(id: string): { readonly x: number; readonly y: number } | null {
+    const at = this.web.positions[this.graph.nodes.findIndex((n) => n.id === id)];
+    if (!at) return null;
+    const p = new Vec3(...at).applyMatrix4(this.camera.projectionViewMatrix);
+    const { clientWidth, clientHeight } = this.options.canvas;
+    return { x: (0.5 + p.x / 2) * clientWidth, y: (0.5 - p.y / 2) * clientHeight };
+  }
+
+  /** El punto que hay donde has tocado (o muy cerca). */
+  pick(x: number, y: number): string | null {
+    let best: string | null = null;
+    let nearest = 26;
+    for (const { id } of this.graph.nodes) {
+      const at = this.whereIs(id);
+      const gap = at ? Math.hypot(at.x - x, at.y - y) : Infinity;
+      if (gap < nearest) [best, nearest] = [id, gap];
+    }
+    return best;
+  }
+
+  /** Píxeles que mide una unidad del universo sin acercar. */
+  private unit(): number {
+    const { clientWidth, clientHeight } = this.options.canvas;
+    const { width, height } = this.area ?? { width: clientWidth, height: clientHeight * 0.6 };
+    return Math.max(30, Math.min(width / 4.7, height / 4.3));
+  }
+
+  private place(): void {
+    const { clientWidth, clientHeight } = this.options.canvas;
+    const { width, height } = this.area ?? { width: clientWidth, height: clientHeight * 0.6 };
+    const unit = this.unit();
+    const [halfW, halfH] = [Math.min(4.4, width / 2 / unit), Math.min(2.6, height / 2 / unit)];
+    // El hueco del nombre de cada zona, en su esquina.
+    const wide = clientWidth >= 700;
+    const label = [
+      (width / 2 - (wide ? 290 : 195)) / unit,
+      (height / 2 - (wide ? 120 : 100)) / unit,
+    ] as const;
+    this.web.set(this.graph, layoutNodes(this.graph, halfW, halfH, label), halfW, halfH);
+    this.web.focus(this.looking);
+  }
+
+  /** Lo que mira la cámara: el centro del grupo o el punto elegido, tirando un poco hacia el agujero negro. */
+  private target(): readonly [number, number, number] {
+    const { looking, web, graph } = this;
+    const chosen = web.positions.filter((_, i) => {
+      const n = graph.nodes[i];
+      return looking.kind === 'grupo'
+        ? n?.group === looking.group
+        : looking.kind === 'punto' && n?.id === looking.id;
+    });
+    const pull = looking.kind === 'punto' ? 0.8 : 0.85;
+    const mean = (k: 0 | 1 | 2): number =>
+      chosen.length ? (chosen.reduce((sum, p) => sum + p[k], 0) / chosen.length) * pull : 0;
+    return [mean(0), mean(1), mean(2)];
+  }
+
+  /** Hacia dónde va la cámara en cada escena. */
+  private goal(scene: SceneSpec): View {
+    const { clientWidth, clientHeight } = this.options.canvas;
+    const width = Math.max(1, clientWidth);
+    const height = Math.max(1, clientHeight);
+    const tan = Math.tan((FOV * Math.PI) / 360);
+    if (scene.universe) {
+      const near = { todo: 1, grupo: 1.7, punto: 2.2 }[this.looking.kind];
+      const box = this.free ?? this.area ?? { x: 0, y: 0, width, height: height * 0.7 };
+      const [x, y, z] = this.target();
+      return {
+        x,
+        y,
+        z,
+        distance: height / (2 * tan * this.unit() * near * this.zoom),
+        left: ((box.x + box.width / 2) / width) * 2 - 1,
+        up: 1 - ((box.y + box.height / 2) / height) * 2,
+        pitch: 0.17,
+        roll: -0.12,
+      };
+    }
+    // «Polvo»: las partículas se van sin mover la cámara.
+    if (scene === SCENES.polvo && this.view.distance > 0) return this.view;
+    const [left, up] = centerFor(width, height);
+    const distance = Math.max(1.78 / (tan * (width / height)), 2.25 / tan);
+    return { x: 0, y: 0, z: 0, distance, left, up, pitch: 0, roll: 0 };
   }
 
   /** Alguien ha tocado: vuelve al ritmo normal. */
@@ -322,13 +501,8 @@ export class Engine {
     canvas.style.removeProperty('height');
 
     const aspect = width / height;
-    const tan = Math.tan((FOV * Math.PI) / 360);
-    this.distance = Math.max(1.78 / (tan * aspect), 2.25 / tan);
     this.camera.perspective({ aspect });
-    this.center = centerFor(width, height);
-    this.glow.program.uniforms['uCenter'] = {
-      value: [0.5 + this.center[0] / 2, 0.5 + this.center[1] / 2],
-    };
+    if (!this.scene.universe) Object.assign(this.view, this.goal(this.scene));
 
     this.points.geometry.setDrawRange(0, Math.min(this.count, spec.particles));
     this.rocks.geometry.setInstancedCount(Math.min(LEVELS[this.options.level].rocks, spec.rocks));
@@ -336,7 +510,11 @@ export class Engine {
 
     this.pointUniforms.uBoost.value = spec.boost;
     this.pointUniforms.uSeen.value = spec.seen;
+    this.pointUniforms.uSwirl.value = spec.swirl;
     this.pointUniforms.uRes.value = [width * this.renderer.dpr, height * this.renderer.dpr];
+    this.shared.uRes.value = this.pointUniforms.uRes.value;
+    this.shared.uUnit.value = 24 * this.renderer.dpr;
+    this.shared.uThin.value = 1.1 * this.renderer.dpr;
 
     const sky = buildSky(spec.stars, aspect);
     for (const mesh of [this.stars, this.lines]) {
@@ -411,6 +589,18 @@ export class Engine {
     // La nube casi no lleva halo: así se ven los trazos. La luz crece al dibujarse la forma.
     const halo = scene.flash < 0 ? 1 : 0.1 + 0.9 * smooth(scene.flash - 0.45, scene.flash - 0.05, t);
     this.glow.program.uniforms['uHalo'] = { value: halo };
+    const near = 1 - Math.exp(-dt * 5.5);
+    const goal = this.goal(scene);
+    for (const key of Object.keys(goal) as (keyof View)[])
+      this.view[key] += (goal[key] - this.view[key]) * near;
+    const lit = scene.universe ? 1 : 0;
+    // Al visitar un grupo o un punto, el agujero negro se queda de fondo.
+    const dim = this.looking.kind === 'todo' ? 1 : 0.5;
+    this.pointUniforms.uSwirl.value = LEVELS[this.level].swirl * (dim === 1 ? 1 : 0.3);
+    shared.uHole.value += (lit * dim - shared.uHole.value) * (1 - Math.exp(-dt * (lit ? 3.2 : 9)));
+    shared.uWeb.value = lit * smooth(0.45, 1.3, t);
+    this.web.visible = shared.uWeb.value > 0;
+    this.web.step(1 - Math.exp(-dt * 7));
     this.setSpin();
     this.draw();
   }
@@ -437,17 +627,30 @@ export class Engine {
   private draw(): void {
     const { renderer, camera, world, backdrop, targets } = this;
     const { gl } = renderer;
+    const { view, shared } = this;
+    // En Tu proyecto la vista se mece un poco, como si flotaras.
+    const yaw = this.yaw + shared.uHole.value * 0.07 * Math.sin(this.time * 0.17);
+    const pitch = this.pitch + view.pitch + shared.uHole.value * 0.025 * Math.sin(this.time * 0.13);
     camera.position.set(
-      Math.sin(this.yaw) * Math.cos(this.pitch) * this.distance,
-      Math.sin(this.pitch) * this.distance,
-      Math.cos(this.yaw) * Math.cos(this.pitch) * this.distance,
+      view.x + Math.sin(yaw) * Math.cos(pitch) * view.distance,
+      view.y + Math.sin(pitch) * view.distance,
+      view.z + Math.cos(yaw) * Math.cos(pitch) * view.distance,
     );
-    camera.lookAt(new Vec3(0, 0, 0));
+    camera.up.set(Math.sin(view.roll), Math.cos(view.roll), 0);
+    camera.lookAt(new Vec3(view.x, view.y, view.z));
+    this.solid.visible = shared.uSolid.value > 0.001;
+    this.rocks.visible = this.solid.visible;
     // La cámara mira al centro de la V y luego se desplaza la imagen a su sitio en la pantalla.
     camera.updateMatrixWorld();
-    camera.projectionMatrix[8] = -this.center[0];
-    camera.projectionMatrix[9] = -this.center[1];
+    camera.projectionMatrix[8] = -view.left;
+    camera.projectionMatrix[9] = -view.up;
     camera.projectionViewMatrix.multiply(camera.projectionMatrix, camera.viewMatrix);
+
+    this.hole.update(renderer, camera, LEVELS[this.level].hole, shared.uHole.value);
+    const middle = new Vec3(0, 0, 0).applyMatrix4(camera.projectionViewMatrix);
+    this.glow.program.uniforms['uCenter'] = { value: [0.5 + middle.x / 2, 0.5 + middle.y / 2] };
+    // Las constelaciones son de Inicio: aquí las líneas son relaciones de verdad entre tus datos.
+    if (this.lines) this.lines.visible = !this.scene.universe;
 
     if (targets) {
       this.aimBeams();
@@ -465,6 +668,7 @@ export class Engine {
     renderer.render({ scene: world, camera });
     renderer.render({ scene: backdrop, camera, clear: false });
     if (targets) renderer.render({ scene: this.glow, clear: false });
+    this.onFrame?.();
   }
 
   /** Lleva las puntas de la V a la pantalla: los haces de luz salen de ahí aunque se gire. */

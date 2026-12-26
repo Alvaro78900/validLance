@@ -4,7 +4,7 @@
  */
 
 /** Qué es cada partícula: decide su tamaño, su luz y si gira con la órbita. */
-export const KIND = { dust: 0, face: 1, edge: 2, orbit: 3, moving: 4, spark: 5 } as const;
+export const KIND = { dust: 0, face: 1, edge: 2, orbit: 3, moving: 4, spark: 5, swirl: 6 } as const;
 
 export type Vec3 = readonly [number, number, number];
 
@@ -156,7 +156,7 @@ export function rockTriangles(): Vec3[] {
 
 /* ── Formas completas ──────────────────────────────────────────── */
 
-export type ShapeName = 'dispersas' | 'inicio' | 'polvo';
+export type ShapeName = 'dispersas' | 'inicio' | 'polvo' | 'agujero';
 
 /** Reparte los tipos por igual en cualquier trozo de la lista: así, con menos partículas, la forma es la misma. */
 const share = (i: number): number => (i * 0.6180339887498949) % 1;
@@ -222,6 +222,23 @@ function onSpark(rnd: () => number): Vec3 {
 
 const gauss = (rnd: () => number): number => (rnd() + rnd() + rnd() - 1.5) / 1.5;
 
+/** Polvo que gira alrededor del agujero negro: casi todo en el plano del disco y algo en una nube a su alrededor. */
+function aroundHole(rnd: () => number, part: number): Vec3 {
+  const a = rnd() * Math.PI * 2;
+  if (part < 0.62) {
+    const r = 0.75 + 1.5 * Math.pow(rnd(), 1.3);
+    return [Math.cos(a) * r, gauss(rnd) * 0.05 * r, Math.sin(a) * r];
+  }
+  const r = 0.95 + 1.35 * Math.pow(rnd(), 1.6);
+  const y = rnd() * 2 - 1;
+  const flat = Math.sqrt(1 - y * y);
+  return [Math.cos(a) * flat * r, y * r * 0.8, Math.sin(a) * flat * r];
+}
+
+/** Cuánto ha girado el polvo a esa distancia: cuanto más cerca, más deprisa. */
+export const swirlAngle = (x: number, z: number, time: number): number =>
+  time * 0.42 * Math.pow(Math.max(0.5, Math.hypot(x, z)), -1.5);
+
 export function buildShape(name: ShapeName, count: number, seed = 7): Float32Array {
   const out = new Float32Array(count * 4);
   const rnd = random(seed + name.length);
@@ -231,6 +248,10 @@ export function buildShape(name: ShapeName, count: number, seed = 7): Float32Arr
   }
   if (name === 'polvo') {
     for (let i = 0; i < count; i++) put(out, i, cloud(rnd, 6), KIND.dust);
+    return out;
+  }
+  if (name === 'agujero') {
+    for (let i = 0; i < count; i++) put(out, i, aroundHole(rnd, share(i)), KIND.swirl);
     return out;
   }
   const front = vTriangles().slice(0, 12);

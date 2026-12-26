@@ -18,6 +18,10 @@ export interface LevelSpec {
   readonly boost: number;
   /** Parte de las partículas que se ve mientras viajan (0 a 1): demasiadas a la vez serían una mancha. */
   readonly seen: number;
+  /** Agujero negro: lado de su textura (píxeles) y pasos que sigue cada rayo de luz. */
+  readonly hole: { readonly pixels: number; readonly steps: number };
+  /** Luz del polvo que gira a su alrededor. */
+  readonly swirl: number;
   /** Por debajo de estos fps durante un segundo, se baja de nivel. */
   readonly minFps: number;
 }
@@ -32,6 +36,8 @@ export const LEVELS: Readonly<Record<Level, LevelSpec>> = {
     rays: true,
     boost: 1,
     seen: 0.09,
+    hole: { pixels: 620, steps: 72 },
+    swirl: 0.3,
     minFps: 50,
   },
   medio: {
@@ -43,6 +49,8 @@ export const LEVELS: Readonly<Record<Level, LevelSpec>> = {
     rays: false,
     boost: 1.2,
     seen: 0.18,
+    hole: { pixels: 460, steps: 52 },
+    swirl: 0.26,
     minFps: 42,
   },
   ligero: {
@@ -54,6 +62,8 @@ export const LEVELS: Readonly<Record<Level, LevelSpec>> = {
     rays: false,
     boost: 2,
     seen: 0.8,
+    hole: { pixels: 300, steps: 34 },
+    swirl: 0.42,
     minFps: 20,
   },
 };

@@ -1,15 +1,16 @@
 /**
- * Página suelta para probar el motor visual en un móvil sin publicar nada: solo la pantalla de Inicio, con el
- * medidor de fluidez. `npm run muestra` la deja en un único archivo HTML. No forma parte de la app.
+ * Página suelta para probar la app en un móvil sin publicar nada, con un proyecto de ejemplo que solo vive en
+ * la memoria. `npm run muestra` la deja en un único archivo HTML. No forma parte de la app.
  */
 import { signal } from '@preact/signals';
-import { route } from '../src/app/navigation';
 import { render } from 'preact';
+import { App } from '../src/app/App';
+import { navigate, startNavigation } from '../src/app/navigation';
 import type { Quality } from '../src/engine/quality';
-import { InicioScreen } from '../src/sections/InicioScreen';
-import { settings } from '../src/state/store';
-import { lastStage, look } from '../src/state/visual';
-import { Backdrop } from '../src/ui/Backdrop';
+import { initStore, settings } from '../src/state/store';
+import { showToast } from '../src/state/toasts';
+import { liveStage, look } from '../src/state/visual';
+import { EXAMPLE } from './ejemplo';
 import '../src/styles/tokens.css';
 import '../src/styles/base.css';
 import '../src/styles/shell.css';
@@ -26,69 +27,108 @@ const LEVELS: readonly { readonly id: Quality; readonly label: string }[] = [
   { id: 'fijo', label: 'Quieta' },
 ];
 
-/** Cambia para volver a empezar la animación. */
+/** Cambia para volver a empezar. */
 const round = signal(0);
-
-function again(): void {
-  route.value = { kind: 'inicio' };
-  round.value++;
-}
+const panelOpen = signal(false);
 
 // Un archivo suelto no siempre deja cambiar la dirección: aquí no hace falta.
-const push = window.history.pushState.bind(window.history);
-window.history.pushState = (...args: Parameters<typeof push>) => {
-  try {
-    push(...args);
-  } catch {
-    // Sin historial, la muestra funciona igual.
-  }
-};
+for (const name of ['pushState', 'replaceState'] as const) {
+  const real = window.history[name].bind(window.history);
+  window.history[name] = (data: unknown, unused: string, url?: string | URL | null) => {
+    try {
+      real(data, unused, url);
+    } catch {
+      // Sin historial, la muestra funciona igual.
+    }
+  };
+}
 
-function Muestra() {
+function Bar() {
   const { quality } = settings.value;
-  const inside = route.value.kind === 'tab';
   return (
-    <div class="shell shell--inicio" key={round.value}>
-      <Backdrop scene={inside ? null : 'inicio'} />
-      {inside ? (
-        <div class="muestra-in">
-          <p>Hasta aquí llega la prueba. En la app, ahora empieza tu proyecto.</p>
-          <button type="button" class="btn" onClick={again}>
-            Verlo otra vez
-          </button>
-        </div>
-      ) : (
-        <InicioScreen />
-      )}
-      <div class="muestra-bar" role="group" aria-label="Probar">
-        {LEVELS.map((level) => (
+    <div class="muestra-bar" role="group" aria-label="Muestra">
+      <button
+        type="button"
+        aria-expanded={panelOpen.value}
+        onClick={() => {
+          panelOpen.value = !panelOpen.value;
+        }}
+      >
+        Muestra{look.value === 'fijo' ? ' · imagen quieta' : ''}
+      </button>
+      {panelOpen.value && (
+        <>
+          {LEVELS.map((level) => (
+            <button
+              key={level.id}
+              type="button"
+              aria-pressed={quality === level.id}
+              onClick={() => {
+                settings.value = { ...settings.value, quality: level.id };
+              }}
+            >
+              {level.label}
+            </button>
+          ))}
           <button
-            key={level.id}
             type="button"
-            aria-pressed={quality === level.id}
             onClick={() => {
-              settings.value = { ...settings.value, quality: level.id };
-              again();
+              navigate({ kind: 'inicio' });
+              round.value++;
+              panelOpen.value = false;
             }}
           >
-            {level.label}
+            Volver a Inicio
           </button>
-        ))}
-        <button type="button" onClick={again}>
-          Repetir
-        </button>
-      </div>
-      {look.value === 'fijo' && quality !== 'fijo' && (
-        <p class="fps">Este dispositivo usa la imagen quieta</p>
+        </>
       )}
     </div>
   );
 }
 
-route.value = { kind: 'inicio' };
-settings.value = { ...settings.value, showFps: true };
+function Muestra() {
+  return (
+    <>
+      <App key={round.value} />
+      <Bar />
+    </>
+  );
+}
+
+const memory = new Map(Object.entries(EXAMPLE));
+await initStore({
+  dbName: 'validlance-muestra',
+  storage: {
+    get length() {
+      return memory.size;
+    },
+    key: (i) => [...memory.keys()][i] ?? null,
+    getItem: (k) => memory.get(k) ?? null,
+    setItem: (k, v) => {
+      memory.set(k, v);
+    },
+    removeItem: (k) => {
+      memory.delete(k);
+    },
+  },
+});
+settings.value = { ...settings.value, quality: 'auto', showFps: true };
+startNavigation(window, { kind: 'inicio' });
+
+// Lo que aún vive en la versión clásica no está dentro de este archivo.
+document.addEventListener(
+  'click',
+  (event) => {
+    const link = (event.target as Element).closest('a');
+    if (!link || link.getAttribute('href')?.startsWith('#')) return;
+    event.preventDefault();
+    showToast('En la app, esto se abre en la versión clásica. En la muestra no está.');
+  },
+  true,
+);
+
 const root = document.getElementById('app');
 if (root) render(<Muestra />, root);
 
 // Para grabar el vídeo fotograma a fotograma.
-Object.assign(window, { muestra: { stage: lastStage, settings, round } });
+Object.assign(window, { muestra: { liveStage, settings, round, navigate } });
