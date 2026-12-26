@@ -6,6 +6,8 @@
 import type { PanelObject } from '../../classic/panel';
 import { competitorsAction, MIN_RIVALS } from '../compite/competitors';
 import { MAX_SHEET, myRivals, RIVAL_TYPES } from '../compite/myRivals';
+import { precioAction, salesAnswer } from '../compite/precio';
+import { INTERVIEW_QUESTIONS, publicoAction } from '../compite/publico';
 import type { SectionId } from '../compite/sectionIds';
 import { sectionDef, sectionStatus } from '../compite/sections';
 
@@ -27,10 +29,19 @@ export interface AstroBrain {
 }
 
 /** Preguntas que se ofrecen con un toque en cada apartado. */
+const SUGGESTED: Partial<Record<SectionId, readonly string[]>> = {
+  competidores: [
+    '¿Qué hago ahora?',
+    '¿Qué es un competidor indirecto?',
+    '¿Cuántos apunto?',
+    '¿Dónde miro el tamaño?',
+  ],
+  publico: ['¿Qué hago ahora?', '¿Cómo elijo mi público?', '¿Qué les pregunto?', '¿Qué me falta?'],
+  precio: ['¿Qué hago ahora?', '¿Cómo pongo el precio?', '¿Cuántas ventas necesito?', '¿Qué me falta?'],
+};
+
 export function suggestedQuestions(section: SectionId): readonly string[] {
-  return section === 'competidores'
-    ? ['¿Qué hago ahora?', '¿Qué es un competidor indirecto?', '¿Cuántos apunto?', '¿Dónde miro el tamaño?']
-    : ['¿Qué hago ahora?', '¿Qué es esto?', '¿Qué me falta?'];
+  return SUGGESTED[section] ?? ['¿Qué hago ahora?', '¿Qué es esto?', '¿Qué me falta?'];
 }
 
 export const UNKNOWN =
@@ -100,12 +111,40 @@ const RULES: readonly Rule[] = [
     }),
   },
   {
+    words: /(elijo|elegir|escojo|escoger).*(publico|cliente)|a quien (le )?vendo/,
+    sections: ['publico'],
+    answer: () => ({
+      text: 'Elige el grupo que más sufre el problema, puede pagar y sabes dónde encontrarlo. Si además pocos rivales van a por él, mejor. Compruébalo hablando con 5 personas.',
+    }),
+  },
+  {
+    words: /pregunt/,
+    sections: ['publico'],
+    answer: () => ({
+      text: `Pregunta por lo que ya han hecho, no por tu idea: ${INTERVIEW_QUESTIONS.slice(0, 2).join(' ')} Las demás están en «Tu cliente», listas para copiar.`,
+    }),
+  },
+  {
+    words: /(pongo|poner|decido|calculo|elijo|elegir).*precio|cuanto cobr/,
+    sections: ['precio'],
+    answer: () => ({
+      text: 'Primero que cubra lo que cuesta cada venta y tus gastos; luego míralo al lado de tus rivales. No hace falta ser el más barato: puedes dar más y cobrarlo.',
+    }),
+  },
+  {
+    words: /ventas|cubr|equilibrio|rentab|gano|ganar/,
+    sections: ['precio'],
+    answer: ({ panel }) => ({ text: salesAnswer(panel) }),
+  },
+  {
     words: /que (hago|hacer)|siguiente|ahora|empiez|ayud/,
     answer: ({ section, panel }) => {
       if (section === 'competidores') {
         const action = competitorsAction(myRivals(panel));
         return { text: `${action.label}.`, go: true };
       }
+      if (section === 'publico') return { text: `${publicoAction(panel).label}.`, go: true };
+      if (section === 'precio') return { text: `${precioAction(panel).label}.`, go: true };
       return {
         text: `${sectionStatus(section, panel).note} Pulsa el botón de «Qué hacer con esto».`,
         go: true,

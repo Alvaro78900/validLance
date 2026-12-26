@@ -22,7 +22,7 @@ import {
 } from '../../src/domain/compite/express';
 import { boardGap, boardOf, withAxis, withPoint } from '../../src/domain/compite/board';
 import { priceFromCost, whyOf, withWhy } from '../../src/domain/compite/decide';
-import { myRivals } from '../../src/domain/compite/myRivals';
+import { myRivals, withMyRival } from '../../src/domain/compite/myRivals';
 import { audienceSheet, missingData, priceSheet, withSummary } from '../../src/domain/compite/space';
 
 const IDEA =
@@ -38,6 +38,17 @@ describe('pantalla del espacio', () => {
     expect(missingData({}, '', readBrief({}))).toEqual(['idea', 'audience', 'price']);
     const panel = withBriefText({}, IDEA);
     expect(missingData(panel, IDEA, readBrief(panel))).toEqual([]);
+  });
+
+  it('un rival que marcas como gratis sale como «Gratis», no como sin publicar', () => {
+    const panel = withMyRival(analyzed(), 'Vídeos gratis', 'r1', { price: null, billing: 'free' });
+    const ran = ranBrief(panel);
+    const flow = ranFlow(panel);
+    if (!ran || !flow) throw new Error('sin análisis');
+    const mine = priceSheet(panel, ran, flow, nicheForRan(ran), {}).competitors.find(
+      (c) => c.origin === 'tuyo',
+    );
+    expect(mine?.price).toBe('Gratis');
   });
 
   it('la línea de Tu proyecto solo vale para el análisis guardado', () => {

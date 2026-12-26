@@ -1,9 +1,8 @@
 /** Lo que se ve en cada apartado y su única acción («Qué hacer con esto»). */
 import type { ComponentChildren } from 'preact';
 import type { PanelObject } from '../../../classic/panel';
-import { briefText, ranFlow, type RanBrief } from '../../../domain/compite/brief';
+import { briefText, type RanBrief } from '../../../domain/compite/brief';
 import { lookupLinks } from '../../../domain/compite/competitors';
-import { audienceOf, priceDecision } from '../../../domain/compite/decisions';
 import { EXPRESS_RIVALS, lightsOf, phraseOf, promiseOf } from '../../../domain/compite/express';
 import { edgeOf, myRivals } from '../../../domain/compite/myRivals';
 import { nicheForRan, searchLinks } from '../../../domain/compite/niches';
@@ -13,10 +12,12 @@ import type { CardId } from '../detailState';
 import { Field } from '../Field';
 import { BoardStep } from '../space/BoardStep';
 import { Complaints, Sentence, Traffic } from '../space/Express';
-import { AudienceCard, PriceCard } from '../space/Sheets';
 import { Competitors } from './Competitors';
 import { goTo } from './nav';
 import { Todo } from './parts';
+import { PrecioArea } from './precio/PrecioArea';
+import { PublicoArea } from './publico/PublicoArea';
+import { NeedsAnalysis, reveal } from './shared';
 import { ToolHost } from './ToolHost';
 
 interface Props {
@@ -27,32 +28,6 @@ interface Props {
   readonly setTool: (id: CardId | null) => void;
   readonly onOpen: (id: CardId) => void;
   readonly onFix: () => void;
-}
-
-const calm = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** Lleva a un bloque de la misma pantalla y deja el foco en su primer control. */
-function reveal(elementId: string): void {
-  const block = document.getElementById(elementId);
-  block?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
-  block?.querySelector<HTMLElement>('button, input, textarea, select')?.focus({ preventScroll: true });
-}
-
-/** Sin análisis todavía: las herramientas que salen de él piden tocar la espiral primero. */
-function NeedsAnalysis() {
-  return (
-    <div class="note">
-      Para más herramientas, primero analiza tu idea: toca la espiral en Compite.{' '}
-      <button
-        type="button"
-        class="btn btn--small"
-        onClick={() => {
-          goTo('compite');
-        }}
-      >
-        Ir a la espiral
-      </button>
-    </div>
-  );
 }
 
 function Tools({
@@ -82,7 +57,6 @@ function Tools({
 export function AreaBody(props: Props): ComponentChildren {
   const { id, panel, ran } = props;
   const rivals = myRivals(panel);
-  const flow = ranFlow(panel);
   const niche = ran ? nicheForRan(ran) : null;
   const noRivals = (label: string) => (
     <Todo
@@ -110,75 +84,27 @@ export function AreaBody(props: Props): ComponentChildren {
         </>
       );
 
-    case 'publico': {
-      const priced = rivals.some((r) => r.bad.trim());
+    case 'publico':
       return (
-        <>
-          {ran && flow ? (
-            <div id="cs-audience">
-              <AudienceCard panel={panel} ran={ran} flow={flow} onOpen={props.onOpen} />
-            </div>
-          ) : (
-            <NeedsAnalysis />
-          )}
-          {rivals.length > 0 && (
-            <section class="cs-block ex" aria-labelledby="cs-bad-t">
-              <h3 id="cs-bad-t">Quejas sobre tus rivales</h3>
-              <Complaints rivals={rivals} promise={promiseOf(panel)} />
-            </section>
-          )}
-          {ran && <Tools ids={['aud']} props={props} />}
-          {!audienceOf(panel) && ran && flow ? (
-            <Todo
-              label="Elige a quién le vendes primero"
-              onClick={() => {
-                reveal('cs-audience');
-              }}
-            />
-          ) : !rivals.length ? (
-            noRivals('Apunta a tus competidores')
-          ) : !priced ? (
-            <Todo
-              label="Apunta de qué se quejan sus clientes"
-              onClick={() => {
-                reveal('cs-bad-t');
-              }}
-            />
-          ) : (
-            next('Sigue con el apartado Precio', 'precio')
-          )}
-        </>
+        <PublicoArea
+          panel={panel}
+          ran={ran}
+          onOpen={props.onOpen}
+          tools={ran && <Tools ids={['aud']} props={props} />}
+          openTool={props.tool === 'aud'}
+        />
       );
-    }
 
-    case 'precio': {
-      const price = priceDecision(panel ?? {});
-      const priced = rivals.filter((r) => r.price !== null).length;
+    case 'precio':
       return (
-        <>
-          {ran && flow ? (
-            <div id="cs-price">
-              <PriceCard panel={panel} ran={ran} flow={flow} niche={niche} onOpen={props.onOpen} />
-            </div>
-          ) : (
-            <NeedsAnalysis />
-          )}
-          {ran && <Tools ids={['est']} props={props} />}
-          {priced < 2 ? (
-            noRivals('Apunta el precio de 2 competidores')
-          ) : price.v === null && ran ? (
-            <Todo
-              label="Decide tu precio"
-              onClick={() => {
-                reveal('cs-price');
-              }}
-            />
-          ) : (
-            next('Sigue con el apartado Estrategia', 'estrategia')
-          )}
-        </>
+        <PrecioArea
+          panel={panel}
+          ran={ran}
+          onOpen={props.onOpen}
+          tools={ran && <Tools ids={['est']} props={props} />}
+          openTool={props.tool === 'est'}
+        />
       );
-    }
 
     case 'mercado':
       return (

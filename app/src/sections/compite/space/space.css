@@ -862,6 +862,13 @@
   cursor: default;
 }
 
+/* Sale de tu nota: se marca sola y no se quita tocando */
+.ex-chip--note[aria-pressed='true'] {
+  border-style: dashed;
+  background: var(--maroon-soft);
+  cursor: default;
+}
+
 .ex-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(3, 44px);

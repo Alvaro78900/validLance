@@ -15,22 +15,14 @@ import type {
 import type { Analysis } from './analyze';
 import type { RoadPhase, Milestone } from './roadmap';
 import type { Recommendation } from './recommendations';
+import { formatNumber } from '../../lib/format';
 import { DIMENSIONS, clamp, eur } from './shared';
+
+export { formatNumber };
 
 const SUP = MKT.SUP;
 
 // ---------- Formatos (LV.flowFmt) ----------
-
-/** Número a la española: «1.234,5»; los negativos con «−». */
-export function formatNumber(value: number | string, decimals?: number): string {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return String(value);
-  const parts = Math.abs(n)
-    .toFixed(decimals ?? 0)
-    .split('.');
-  parts[0] = (parts[0] ?? '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return (n < 0 ? '−' : '') + parts.join(',');
-}
 
 /** Millones de euros: «120 M€», «4,5 M€», «350 mil €». */
 export function formatMoney(millions: number): string {

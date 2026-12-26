@@ -28,6 +28,11 @@ async function section(page: Page, id: string): Promise<void> {
 }
 const tool = (page: Page, name: string) =>
   page.locator('.sp-planets').getByRole('button', { name, exact: true });
+/** En Público y Precio las herramientas de detalle están en la última pestaña. */
+async function detailTab(page: Page, id: string): Promise<void> {
+  const name = id === 'publico' ? 'Del sector' : id === 'precio' ? 'Del mercado' : null;
+  if (name) await page.getByRole('tab', { name }).click();
+}
 
 const violations = async (page: Page) =>
   (await new AxeBuilder({ page }).include('main').analyze()).violations.map(
@@ -127,6 +132,7 @@ test('Compite: cada herramienta se abre en su apartado; mercado, viabilidad y fu
   };
   for (const [id, names] of Object.entries(where)) {
     await section(page, id);
+    await detailTab(page, id);
     for (const name of names) {
       await tool(page, name).click();
       await expect(tool(page, name)).toHaveAttribute('aria-pressed', 'true');
@@ -251,6 +257,7 @@ test('Compite: tu precio y tu público, aconsejados por la competencia pero deci
 
   // Precio: sin decidir, nada se aplica solo.
   await section(page, 'precio');
+  await detailTab(page, 'precio');
   await tool(page, 'Mi precio').click();
   const panel = page.getByRole('region', { name: 'Mi precio' });
   await expect(panel.getByText(/el precio final lo decides tú/)).toBeVisible();
@@ -277,6 +284,7 @@ test('Compite: tu precio y tu público, aconsejados por la competencia pero deci
 
   // Escribes tu precio y ves dónde queda frente a tu competencia.
   await section(page, 'precio');
+  await detailTab(page, 'precio');
   await tool(page, 'Mi precio').click();
   await expect(panel.getByText('Tu banda:')).toBeVisible();
   await panel.getByRole('textbox', { name: 'Precio', exact: true }).fill('21');
@@ -286,6 +294,7 @@ test('Compite: tu precio y tu público, aconsejados por la competencia pero deci
 
   // Público: eliges uno de los perfiles (o lo escribes), se guarda en idea.audience como en la clásica.
   await section(page, 'publico');
+  await detailTab(page, 'publico');
   await tool(page, 'Mi público').click();
   const aud = page.getByRole('region', { name: 'Mi público' });
   await aud.getByText('Ver ideas de público y su competencia').click();
@@ -303,8 +312,11 @@ test('Compite: tu precio y tu público, aconsejados por la competencia pero deci
   await expect.poll(idea).toBe('Padres de alumnos de ESO en Madrid');
   expect(await violations(page)).toEqual([]);
 
-  // La viabilidad enseña tu precio.
+  // La viabilidad enseña tu precio, y desde ahí se abre la herramienta en su pestaña.
   await section(page, 'estrategia');
   await tool(page, 'Viabilidad').click();
-  await expect(page.getByRole('button', { name: 'Revisar mi precio' })).toBeVisible();
+  await page.getByRole('button', { name: 'Revisar mi precio' }).click();
+  await expect(page).toHaveURL(/#\/valida\/precio$/);
+  await expect(page.getByRole('tab', { name: 'Del mercado' })).toHaveAttribute('aria-selected', 'true');
+  await expect(panel).toBeVisible();
 });

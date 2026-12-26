@@ -9,12 +9,14 @@ export function Field({
   onSave,
   multiline = false,
   decimal = false,
+  placeholder,
 }: {
   readonly label: string;
   readonly value: string;
   readonly onSave: (value: string) => void;
   readonly multiline?: boolean;
   readonly decimal?: boolean;
+  readonly placeholder?: string;
 }) {
   const [draft, setDraft] = useState(value);
   const timer = useRef(0);
@@ -22,10 +24,12 @@ export function Field({
   const saved = useRef(value);
   const save = useRef(onSave);
   save.current = onSave;
+  // Mientras escribes no te cambia lo escrito (al guardar «4,» no desaparece la coma).
+  const typing = useRef(false);
   useEffect(() => {
     if (value !== saved.current) {
       saved.current = value;
-      setDraft(value);
+      if (!typing.current) setDraft(value);
     }
   }, [value]);
   const flush = () => {
@@ -36,6 +40,16 @@ export function Field({
     pending.current = null;
   };
   useEffect(() => flush, []);
+  const blur = () => {
+    typing.current = false;
+    const unsaved = pending.current !== null;
+    flush();
+    // Sin nada pendiente, se ve lo que de verdad ha quedado guardado.
+    if (!unsaved) setDraft(saved.current);
+  };
+  const focus = () => {
+    typing.current = true;
+  };
   const input = (next: string) => {
     setDraft(next);
     pending.current = next;
@@ -50,11 +64,13 @@ export function Field({
           class="text-input"
           rows={2}
           maxLength={200}
+          placeholder={placeholder}
           value={draft}
           onInput={(e) => {
             input(e.currentTarget.value);
           }}
-          onBlur={flush}
+          onFocus={focus}
+          onBlur={blur}
         />
       ) : (
         <input
@@ -63,11 +79,13 @@ export function Field({
           inputMode={decimal ? 'decimal' : 'text'}
           autoComplete="off"
           maxLength={200}
+          placeholder={placeholder}
           value={draft}
           onInput={(e) => {
             input(e.currentTarget.value);
           }}
-          onBlur={flush}
+          onFocus={focus}
+          onBlur={blur}
         />
       )}
     </label>

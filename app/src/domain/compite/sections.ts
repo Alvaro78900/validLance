@@ -6,9 +6,10 @@ import type { PanelObject } from '../../classic/panel';
 import { recordAt } from '../../classic/state';
 import { boardOf } from './board';
 import { competitorsStatus, type SectionStatus } from './competitors';
-import { audienceOf, priceDecision } from './decisions';
 import { lightsOf, phraseOf } from './express';
 import { edgeOf, myRivals } from './myRivals';
+import { precioStatus } from './precio';
+import { publicoStatus } from './publico';
 import { SECTION_IDS, type SectionId } from './sectionIds';
 
 export interface SectionDef {
@@ -41,14 +42,14 @@ const BY_ID: Readonly<Record<SectionId, Omit<SectionDef, 'id'>>> = {
     name: 'Público',
     question: '¿A quién venden y qué queda sin atender?',
     essential: true,
-    building: true,
+    building: false,
     what: 'Junta a los clientes por lo que necesitan y elige a cuál vas a servir primero. Las quejas sobre los demás te dicen qué está sin resolver.',
   },
   precio: {
     name: 'Precio',
     question: '¿Cuánto cobran y dónde te colocas?',
     essential: true,
-    building: true,
+    building: false,
     what: 'Compara lo que cobran los demás y lo que incluyen con lo que tú puedes ofrecer. Tu precio tiene que cubrir tus costes y tener sentido al lado de los suyos.',
   },
   producto: {
@@ -95,23 +96,14 @@ export const sectionNumber = (id: SectionId): number => SECTION_IDS.indexOf(id) 
 const doing = (note: string): SectionStatus => ({ state: 'doing', conclusion: '', note });
 const pending = (note: string): SectionStatus => ({ state: 'pending', conclusion: '', note });
 
+type BuildingId = Exclude<SectionId, 'competidores' | 'publico' | 'precio'>;
+
 /** Lo que ya has puesto de un apartado en construcción (nunca «Listo» todavía). */
-function partial(id: Exclude<SectionId, 'competidores'>, panel: PanelObject): SectionStatus {
+function partial(id: BuildingId, panel: PanelObject): SectionStatus {
   const compite = recordAt(panel, 'compite');
   const rivals = myRivals(panel);
   const count = (n: number) => `${String(n)} ${n === 1 ? 'rival' : 'rivales'}`;
   switch (id) {
-    case 'publico': {
-      if (audienceOf(panel)) return doing('Llevas: tu público elegido.');
-      return pending('Falta: elegir tu público.');
-    }
-    case 'precio': {
-      const price = priceDecision(panel);
-      if (price.v !== null) return doing('Llevas: tu precio.');
-      const priced = rivals.filter((r) => r.price !== null).length + price.refs.length;
-      if (priced) return doing(`Llevas: ${String(priced)} precios apuntados.`);
-      return pending('Falta: tu precio y los de tus rivales.');
-    }
     case 'producto': {
       const marks = lightsOf(panel).criteria.length;
       const adopted = Object.values(recordAt(compite, 'adopt')).filter(Boolean).length;
@@ -145,7 +137,16 @@ function partial(id: Exclude<SectionId, 'competidores'>, panel: PanelObject): Se
 
 export function sectionStatus(id: SectionId, panel: PanelObject | null): SectionStatus {
   const data = panel ?? {};
-  return id === 'competidores' ? competitorsStatus(myRivals(data)) : partial(id, data);
+  switch (id) {
+    case 'competidores':
+      return competitorsStatus(myRivals(data));
+    case 'publico':
+      return publicoStatus(data);
+    case 'precio':
+      return precioStatus(data);
+    default:
+      return partial(id, data);
+  }
 }
 
 export const readyCount = (panel: PanelObject | null): number =>

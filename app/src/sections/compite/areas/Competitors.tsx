@@ -15,12 +15,13 @@ import {
   typeCounts,
   type RivalAction,
 } from '../../../domain/compite/competitors';
-import { cleanPrice, priceDecision } from '../../../domain/compite/decisions';
+import { priceDecision } from '../../../domain/compite/decisions';
 import { formatNumber } from '../../../domain/compite/market';
 import {
   BILLING,
   MAX_SHEET,
   myRivals,
+  priceFromText,
   RIVAL_TYPES,
   SIZES,
   webLink,
@@ -50,7 +51,6 @@ const PLURAL: Readonly<Record<RivalType, string>> = {
 
 const money = (v: number): string => `${formatNumber(v, v % 1 ? 2 : 0)} €`;
 /** Escribir «0» significa que es gratis. */
-const ZERO = /^\s*0([.,]0*)?\s*€?\s*$/;
 const priceWord = (r: MyRival): string =>
   r.price !== null ? money(r.price) : isFree(r) ? 'Gratis' : 'Sin precio';
 const calm = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -238,7 +238,7 @@ function Sheet({
           decimal
           value={r.price === null ? '' : String(r.price).replace('.', ',')}
           onSave={(v) => {
-            change({ price: cleanPrice(v), ...(ZERO.test(v) ? { billing: 'free' } : {}) });
+            change(priceFromText(v));
           }}
         />
         <Origin

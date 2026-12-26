@@ -1,0 +1,210 @@
+/* Público: el único morado de la app (pedido para este apartado). Barras, grupos y cliente ideal. */
+.cs ul.pu-list,
+.cs .pu-themes ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pu-seg {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.pu-seg--gap {
+  background: linear-gradient(160deg, rgb(169 107 224 / 24%), var(--surface) 70%);
+}
+
+.pu-seg.is-mine {
+  border-color: var(--purple);
+}
+
+.pu-seg-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pu-seg-h h4 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.0625rem;
+}
+
+.pu-mine {
+  flex: none;
+  border-color: var(--purple);
+  color: var(--purple-ink);
+}
+
+.pu-meter {
+  display: block;
+  overflow: hidden;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--surface-3);
+}
+
+.pu-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--purple);
+}
+
+.pu-seg--unknown .pu-meter {
+  background: repeating-linear-gradient(90deg, var(--surface-3) 0 8px, transparent 8px 12px);
+}
+
+.pu-level {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.pu-seg--gap .pu-level {
+  color: var(--purple-ink);
+  font-weight: 700;
+}
+
+.pu-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pu-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.pu-chip--y {
+  border-color: var(--purple);
+  background: #3a1160;
+  color: var(--white);
+}
+
+.pu-chip--n {
+  color: var(--muted);
+}
+
+.pu-chip--u {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.pu-seg-a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pu-seg-a .btn[aria-pressed='true'] {
+  border-color: var(--purple);
+  background: #3a1160;
+}
+
+.pu-ideas {
+  display: grid;
+  gap: 8px;
+}
+
+.pu-card {
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.pu-job {
+  margin: 0;
+  padding: 12px;
+  border-left: 3px solid var(--purple);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: rgb(169 107 224 / 10%);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.pu-job b {
+  color: var(--purple-ink);
+}
+
+.pu-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pu-dots i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px dashed var(--line-strong);
+  border-radius: 50%;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.pu-dots i.is-y {
+  border: 2px solid var(--purple);
+  background: #3a1160;
+}
+
+.pu-dots i.is-n {
+  border-style: solid;
+}
+
+.pu-count {
+  margin: 0;
+  font-weight: 700;
+}
+
+.pu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pu-actions .btn {
+  min-height: 48px;
+}
+
+.pu-themes {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.pu-themes li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+}
+
+.pu-themes .pu-meter {
+  grid-column: 1 / -1;
+}
+
+.pu-ask ol {
+  margin: 0 0 8px;
+  padding-left: 22px;
+}

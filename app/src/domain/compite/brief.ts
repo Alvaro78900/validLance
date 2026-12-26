@@ -146,6 +146,20 @@ export function ranFlow(rawPanel: PanelObject | null): Flow | null {
   return ran ? buildFlow(ranAnalysis(ran), marketAdjust(rawPanel), userRivals(rawPanel)) : null;
 }
 
+export interface IdeaPrice {
+  readonly v: number;
+  /** «hora», «mes»…, si lo dijiste. */
+  readonly per?: string;
+}
+
+/** El precio que escribiste en tu idea, si había. */
+export function ideaPriceOf(ran: RanBrief): IdeaPrice | null {
+  const price = ((ran.det ?? {}) as { price?: { v?: unknown; per?: string } | null }).price;
+  return price && typeof price.v === 'number'
+    ? { v: price.v, ...(price.per ? { per: price.per } : {}) }
+    : null;
+}
+
 /** Primera frase, recortada a `max` letras por una palabra entera (`j()` de la clásica). */
 export function pitchOf(text: string, max = 140): string {
   const first = (/^[^.!?\n]+[.!?]?/.exec(text)?.[0] ?? text).trim();

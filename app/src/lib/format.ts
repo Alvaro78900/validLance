@@ -23,3 +23,14 @@ const EUROS = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
 export function formatEuros(value: number): string {
   return `${EUROS.format(Math.round(value))} €`;
 }
+
+/** Número a la española: «1.234,5»; los negativos con «−» (como en la clásica). */
+export function formatNumber(value: number | string, decimals?: number): string {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return String(value);
+  const parts = Math.abs(n)
+    .toFixed(decimals ?? 0)
+    .split('.');
+  parts[0] = (parts[0] ?? '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (n < 0 ? '−' : '') + parts.join(',');
+}

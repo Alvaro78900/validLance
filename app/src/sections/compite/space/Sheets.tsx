@@ -1,4 +1,4 @@
-/** Las fichas de las dos estrellas. Cada dato dice de dónde sale; lo que no hay, se dice. */
+/** Lo típico de tu sector y del mercado sobre Público y Precio. Cada dato dice de dónde sale. */
 import type { PanelObject } from '../../../classic/panel';
 import { recordAt } from '../../../classic/state';
 import type { NicheEntry } from '../../../data/market.types';
@@ -7,7 +7,6 @@ import { formatNumber, type Flow } from '../../../domain/compite/market';
 import { audienceSheet, priceSheet, type CompetitorPrice } from '../../../domain/compite/space';
 import { ExternalLink } from '../common';
 import type { CardId } from '../detailState';
-import { AudienceDecide, PriceDecide } from './Decide';
 
 const money = (v: number, unit: string): string => `${formatNumber(v, v % 1 ? 2 : 0)} ${unit}`;
 
@@ -23,8 +22,6 @@ export function AudienceCard({ panel, ran, flow }: SheetProps) {
   return (
     <section class="sp-sheet sp-sheet--audience" aria-labelledby="sp-aud-t">
       <h3 id="sp-aud-t">Público</h3>
-      <AudienceDecide panel={panel} sheet={s} />
-
       <h4>
         A quién le venden <span class="sp-tag">Estimado</span>
       </h4>
@@ -103,34 +100,16 @@ export function PriceCard({
     <section class="sp-sheet sp-sheet--price" aria-labelledby="sp-pri-t">
       <h3 id="sp-pri-t">Precio</h3>
 
-      <PriceDecide panel={panel} sheet={s} />
-
-      <h4>Qué cobra la competencia y qué incluye</h4>
-      {s.competitors.length === 0 && <p>No tengo un dato fiable de sus precios.</p>}
-      <ul>
-        {s.competitors.map((c, i) => (
-          <li key={`${c.name}-${String(i)}`}>
-            <b>{c.url ? <ExternalLink href={c.url}>{c.name}</ExternalLink> : c.name}</b>{' '}
-            <span class="sp-tag">{ORIGIN[c.origin]}</span>
-            <br />
-            {c.price || 'Precio no publicado'}
-            <br />
-            <span class="fine">
-              {c.includes
-                ? `${c.origin === 'tuyo' ? 'Hace bien: ' : 'Incluye: '}${c.includes}`
-                : 'No tengo el detalle de lo que incluye.'}
-            </span>
-          </li>
-        ))}
-      </ul>
-
       <h4>Dónde colocar el tuyo</h4>
       {pos && (
         <p>
           <b>{pos.title}</b>
           {pos.from !== null && pos.to !== null
             ? `: entre ${money(pos.from, s.unit)} y ${money(pos.to, s.unit)}.`
-            : '. Sin precios fiables no doy una cifra: apunta los de 2 competidores.'}
+            : '. Sin precios fiables no doy una cifra: apunta los de 2 competidores.'}{' '}
+          {pos.from !== null && pos.to !== null && (
+            <span class="sp-tag">{s.band?.t === 'p' ? 'Publicado' : 'Estimación'}</span>
+          )}
         </p>
       )}
       <p>{s.why}</p>
@@ -143,6 +122,30 @@ export function PriceCard({
             </ExternalLink>
           ))}
         </p>
+      )}
+      {s.competitors.length === 0 ? (
+        <p>No tengo un dato fiable de sus precios.</p>
+      ) : (
+        <details>
+          <summary>Qué cobra cada uno y qué incluye ({s.competitors.length})</summary>
+          <ul>
+            {s.competitors.map((c, i) => (
+              <li key={`${c.name}-${String(i)}`}>
+                <b>{c.url ? <ExternalLink href={c.url}>{c.name}</ExternalLink> : c.name}</b>{' '}
+                <span class="sp-tag">{ORIGIN[c.origin]}</span>
+                <br />
+                {c.price ||
+                  (c.origin === 'tuyo' ? 'Sin dato: apúntalo en «Qué incluyen»' : 'Precio no publicado')}
+                <br />
+                <span class="fine">
+                  {c.includes
+                    ? `${c.origin === 'tuyo' ? 'Hace bien: ' : 'Incluye: '}${c.includes}`
+                    : 'No tengo el detalle de lo que incluye.'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       <div class="sp-actions">
         <button

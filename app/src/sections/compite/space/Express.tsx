@@ -20,6 +20,9 @@ import {
   type Light,
 } from '../../../domain/compite/express';
 import type { MyRival } from '../../../domain/compite/myRivals';
+import { initialsMap } from '../../../domain/compite/precio';
+import { COMPLAINT_THEMES, hasComplaint, themesInNote, themesOf } from '../../../domain/compite/themes';
+import { Icon } from '../../../ui/Icon';
 import { changeMyRival, savePhrase, savePromise, setLight, toggleCriterion } from '../../../state/compite';
 import { Choices } from '../areas/Choices';
 import { Field } from '../Field';
@@ -30,6 +33,48 @@ const LIGHTS: readonly { readonly id: Light; readonly label: string; readonly ma
   { id: 'r', label: 'mal', mark: '✕' },
 ];
 
+/** Lo que ya sabes de sus quejas, en una línea. */
+function complaintSummary(rival: MyRival): string {
+  const found = themesOf(rival);
+  if (found.length) {
+    return COMPLAINT_THEMES.filter((t) => found.includes(t.id))
+      .map((t) => t.label)
+      .join(' · ');
+  }
+  return rival.bad.trim() ? 'Con quejas apuntadas' : 'Sin quejas apuntadas';
+}
+
+/** De qué se quejan, con un toque. Lo que ya sale de tu nota se marca solo (borde discontinuo). */
+function Themes({ rival }: { readonly rival: MyRival }) {
+  const picked = rival.themes ?? [];
+  const noted = themesInNote(rival.bad);
+  return (
+    <div class="ex-chips" role="group" aria-label={`Quejas de ${rival.name}`}>
+      {COMPLAINT_THEMES.map((theme) => {
+        const mine = picked.includes(theme.id);
+        const auto = !mine && noted.includes(theme.id);
+        return (
+          <button
+            key={theme.id}
+            type="button"
+            class={auto ? 'ex-chip ex-chip--note' : 'ex-chip'}
+            aria-pressed={mine || auto}
+            aria-disabled={auto ? 'true' : undefined}
+            title={auto ? 'Sale de tu nota' : undefined}
+            onClick={() => {
+              if (auto) return;
+              const themes = mine ? picked.filter((t) => t !== theme.id) : [...picked, theme.id];
+              void changeMyRival(rival.id, { themes });
+            }}
+          >
+            {theme.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function Complaints({
   rivals,
   promise,
@@ -37,27 +82,42 @@ export function Complaints({
   readonly rivals: readonly MyRival[];
   readonly promise: string;
 }) {
+  // Empieza abierta la primera ficha sin quejas; después abres y cierras tú.
+  const [openId] = useState(() => rivals.find((r) => !hasComplaint(r))?.id ?? null);
   const ideas = hookIdeas(rivals);
+  const signs = initialsMap(rivals);
   if (!rivals.length) return <p class="ex-help">Primero apunta un rival en el apartado Competidores.</p>;
   return (
     <>
       <p class="ex-help">Abre sus reseñas de 1 a 3 estrellas y copia lo que más se repite.</p>
       {rivals.map((r) => (
-        <article key={r.id} class="ex-card" aria-label={`Reseñas de ${r.name}`}>
-          <h4>{r.name}</h4>
-          <Field
-            label="¿De qué se quejan una y otra vez?"
-            value={r.bad}
-            multiline
-            onSave={(bad) => void changeMyRival(r.id, { bad })}
-          />
-          <Field
-            label="¿Qué es lo mínimo que hacen bien?"
-            value={r.good}
-            multiline
-            onSave={(good) => void changeMyRival(r.id, { good })}
-          />
-        </article>
+        <details key={r.id} class="cs-card" open={r.id === openId}>
+          <summary>
+            <span class="cp-mr-av" aria-hidden="true">
+              {signs.get(r.id)}
+            </span>
+            <span class="cs-card-h">
+              <b>{r.name}</b>
+              <small>{complaintSummary(r)}</small>
+            </span>
+            <Icon name="chevron" size={18} />
+          </summary>
+          <div class="cs-card-b">
+            <Themes rival={r} />
+            <Field
+              label="¿De qué se quejan una y otra vez?"
+              value={r.bad}
+              multiline
+              onSave={(bad) => void changeMyRival(r.id, { bad })}
+            />
+            <Field
+              label="¿Qué es lo mínimo que hacen bien?"
+              value={r.good}
+              multiline
+              onSave={(good) => void changeMyRival(r.id, { good })}
+            />
+          </div>
+        </details>
       ))}
       {ideas.length > 0 && (
         <div class="ex-ideas">

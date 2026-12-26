@@ -35,12 +35,31 @@ import {
   type MyRivalChange,
 } from '../domain/compite/myRivals';
 import { withWhy, type Decision } from '../domain/compite/decide';
+import {
+  withSegment,
+  withServe,
+  withIdeal,
+  withTalk,
+  withoutSegment,
+  type Ideal,
+  type Serve,
+} from '../domain/compite/publico';
+import {
+  withFeature,
+  withHas,
+  withMyPromo,
+  withMyRating,
+  withNumbers,
+  withoutFeature,
+  type NumbersChange,
+} from '../domain/compite/precio';
 import { withAxis, withMove, withPoint, type Point } from '../domain/compite/board';
 import { withCriterion, withLight, withPhrase, withPromise, type Light } from '../domain/compite/express';
 import type { MarketAdjust } from '../domain/compite/market';
 import { analyzeCompetition } from '../domain/compite/competition';
 import { nicheForRan } from '../domain/compite/niches';
 import { withSummary } from '../domain/compite/space';
+import type { PanelObject } from '../classic/panel';
 import { fromPanel, writeClassic } from './classic';
 
 /** Guarda lo que escribes en la ficha (cambio pequeño: sin aviso y sin una copia nueva cada vez). */
@@ -258,3 +277,46 @@ export function saveWhy(decision: Decision, text: string): Promise<boolean> {
     { done: '', where: 'guardar por qué lo decides', small: true },
   );
 }
+
+/** Un cambio pequeño de Público o de Precio: se guarda sin aviso. */
+const quiet = (change: (panel: PanelObject) => PanelObject, where: string): Promise<boolean> =>
+  writeClassic(fromPanel(change), { done: '', where, small: true });
+
+export const addSegment = (name: string, id = rivalId()): Promise<boolean> =>
+  quiet((panel) => withSegment(panel, name, id), 'añadir un grupo de clientes');
+
+export const removeSegment = (id: string, name: string): Promise<boolean> =>
+  writeClassic(
+    fromPanel((panel) => withoutSegment(panel, id)),
+    { done: `«${name}» quitado`, where: 'quitar un grupo de clientes' },
+  );
+
+export const cycleServe = (segmentId: string, rival: string): Promise<boolean> =>
+  quiet((panel) => withServe(panel, segmentId, rival), 'marcar quién va a por un grupo');
+
+export const saveIdeal = (change: Partial<Ideal>): Promise<boolean> =>
+  quiet((panel) => withIdeal(panel, change), 'guardar tu cliente ideal');
+
+export const addTalk = (answer: Serve | 'undo'): Promise<boolean> =>
+  quiet((panel) => withTalk(panel, answer), 'apuntar una conversación');
+
+export const saveNumbers = (change: NumbersChange): Promise<boolean> =>
+  quiet((panel) => withNumbers(panel, change), 'guardar tus números');
+
+export const addFeature = (name: string, id = rivalId()): Promise<boolean> =>
+  quiet((panel) => withFeature(panel, name, id), 'añadir algo que se incluye');
+
+export const removeFeature = (id: string, name: string): Promise<boolean> =>
+  writeClassic(
+    fromPanel((panel) => withoutFeature(panel, id)),
+    { done: `«${name}» quitado`, where: 'quitar algo que se incluye' },
+  );
+
+export const cycleHas = (featureId: string, who: string): Promise<boolean> =>
+  quiet((panel) => withHas(panel, featureId, who), 'marcar qué incluye cada uno');
+
+export const saveMyRating = (value: string): Promise<boolean> =>
+  quiet((panel) => withMyRating(panel, value), 'guardar la nota que quieres');
+
+export const saveMyPromo = (value: string): Promise<boolean> =>
+  quiet((panel) => withMyPromo(panel, value), 'guardar tu promoción');

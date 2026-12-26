@@ -6,7 +6,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { NicheEntry } from '../../data/market.types';
 import type { Adoption } from '../../domain/compite/analyze';
-import { pitchOf, type RanBrief } from '../../domain/compite/brief';
+import { ideaPriceOf, pitchOf, type RanBrief } from '../../domain/compite/brief';
 import { analyzeCompetition } from '../../domain/compite/competition';
 import { personasFor } from '../../domain/compite/audience';
 import type { PriceDecision } from '../../domain/compite/decisions';
@@ -97,17 +97,15 @@ interface IdeaReading {
 function ideaReading(ran: RanBrief): IdeaReading {
   const det = (ran.det ?? {}) as {
     model?: { id?: string; label?: string; preset?: string | null };
-    price?: { v?: number; per?: string } | null;
     audience?: string;
   };
-  const price = det.price && typeof det.price.v === 'number' ? det.price : null;
   const preset = det.model?.preset ?? null;
   return {
     model: det.model?.id ?? 'serv',
     modelLabel: det.model?.label ?? 'tu tipo de negocio',
     // Solo si el oficio encaja de verdad con tu idea (si no, su banda de precios confundiría).
     preset: presetFits(preset, ran.text) ? preset : null,
-    price: price ? { v: price.v ?? 0, ...(price.per ? { per: price.per } : {}) } : null,
+    price: ideaPriceOf(ran),
     audience: det.audience ?? '',
   };
 }

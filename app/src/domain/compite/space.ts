@@ -9,6 +9,7 @@ import { audienceCompetition, leastDisputed, type AudienceCompetition } from './
 import { userRivals, type RanBrief } from './brief';
 import type { BriefReading } from './intake';
 import { analyzeCompetition, type CompetitionLevel } from './competition';
+import { isFree } from './competitors';
 import { audienceOf, priceDecision } from './decisions';
 import type { Flow } from './market';
 import { myRivals } from './myRivals';
@@ -121,7 +122,7 @@ function competitorPrices(
 ): CompetitorPrice[] {
   const mine = myRivals(panel).map((r): CompetitorPrice => ({
     name: r.name,
-    price: r.price === null ? '' : `${String(r.price).replace('.', ',')} €`,
+    price: r.price !== null ? `${String(r.price).replace('.', ',')} €` : isFree(r) ? 'Gratis' : '',
     includes: r.good,
     origin: 'tuyo',
     url: '',

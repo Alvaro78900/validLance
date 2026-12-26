@@ -6,6 +6,7 @@
 import { isRecord, type PanelObject } from '../../classic/panel';
 import { recordAt, textAt } from '../../classic/state';
 import type { MyRival } from './myRivals';
+import { COMPLAINT_THEMES, hasComplaint, themeCounts } from './themes';
 
 export const MAX_CRITERIA = 5;
 export const MIN_CRITERIA = 3;
@@ -87,51 +88,14 @@ export function advantages(lights: Lights, rivals: readonly MyRival[]): readonly
   });
 }
 
-const HOOKS: readonly { readonly words: RegExp; readonly ideas: readonly string[] }[] = [
-  {
-    words: /tard|lent|esper|demor|retras|plazo/,
-    ideas: ['Plazo claro por escrito y, si no se cumple, no lo cobras', 'Respuesta o entrega el mismo día'],
-  },
-  {
-    words: /caro|precio|cobr|oculto|comisi|sorpresa/,
-    ideas: ['Precio cerrado desde el principio, sin extras', 'Primera prueba pequeña antes de pagar más'],
-  },
-  {
-    words: /atenci|contest|respond|soporte|nadie|trato/,
-    ideas: [
-      'Una persona concreta que contesta en menos de 24 horas',
-      'Seguimiento cada semana sin que lo pidan',
-    ],
-  },
-  {
-    words: /complic|difícil|dificil|confus|lío|lio|entiende/,
-    ideas: ['Empezar en 3 pasos, sin instrucciones', 'Te lo dejan montado el primer día'],
-  },
-  {
-    words: /calidad|fall|error|mal hech|romp|defect/,
-    ideas: ['Revisión incluida hasta que quede bien', 'Ejemplos reales antes de contratar'],
-  },
-  {
-    words: /cancel|permanencia|baja|atad|contrato/,
-    ideas: ['Sin permanencia: te vas cuando quieras', 'Darse de baja en un clic'],
-  },
-  {
-    words: /genéric|generic|igual para todos|personaliz|no se adapta/,
-    ideas: ['Adaptado a tu caso desde la primera sesión', 'Solo para un tipo de cliente, y muy bien'],
-  },
-];
-
 /** De 2 a 3 ideas de gancho según las quejas que has apuntado. Son sugerencias, no datos. */
 export function hookIdeas(rivals: readonly MyRival[]): readonly string[] {
-  const complaints = rivals.map((r) => r.bad.toLowerCase()).filter((t) => t.trim());
-  if (!complaints.length) return [];
+  if (!rivals.some(hasComplaint)) return [];
   // Primero lo que más se repite.
-  const ranked = HOOKS.map((h) => ({ h, n: complaints.filter((c) => h.words.test(c)).length }))
-    .filter((x) => x.n > 0)
-    .sort((a, b) => b.n - a.n);
-  const ideas = [...ranked.map((x) => x.h.ideas[0]), ...ranked.map((x) => x.h.ideas[1])].filter(
-    (i): i is string => Boolean(i),
-  );
+  const ranked = themeCounts(rivals)
+    .map((t) => COMPLAINT_THEMES.find((x) => x.id === t.id)?.ideas)
+    .filter((i) => i !== undefined);
+  const ideas = [...ranked.map((i) => i[0]), ...ranked.map((i) => i[1])];
   return ideas.length
     ? ideas.slice(0, 3)
     : ['Promete justo lo contrario de esa queja, en una frase', 'Garantiza por escrito que eso no pasará'];

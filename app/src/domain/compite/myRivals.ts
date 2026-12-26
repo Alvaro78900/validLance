@@ -6,6 +6,7 @@
 import { isRecord, type PanelObject } from '../../classic/panel';
 import { listAt, recordAt, textAt } from '../../classic/state';
 import { cleanPrice } from './decisions';
+import { cleanThemes, type ThemeId } from './themes';
 
 export const MAX_SHEET = 10;
 
@@ -58,12 +59,21 @@ export interface MyRival {
   readonly offer?: string;
   readonly size?: Size;
   readonly priceNote?: string;
+  /** La promoción que ofrece («primer mes gratis»…). */
+  readonly promo?: string;
+  /** La nota media que le dan sus clientes, de 1 a 5 (la apuntas tú al leer sus reseñas). */
+  readonly rating?: number;
+  /** Quejas que marcas con un toque, además de las que salen de tu nota. */
+  readonly themes?: readonly ThemeId[];
   readonly origin?: RivalOrigin;
   readonly src?: Readonly<Partial<Record<SourcedField, FieldSource>>>;
 }
 
-/** `size: ''` quita el tamaño elegido. */
-export type MyRivalChange = Partial<Omit<MyRival, 'id' | 'size'>> & { readonly size?: Size | '' };
+/** `size: ''` y `rating: null` quitan lo elegido. */
+export type MyRivalChange = Partial<Omit<MyRival, 'id' | 'size' | 'rating'>> & {
+  readonly size?: Size | '';
+  readonly rating?: number | null;
+};
 
 const NAME_MAX = 40;
 const NOTE_MAX = 200;
@@ -73,6 +83,14 @@ const text = (value: unknown, max: number): string => (typeof value === 'string'
 
 const oneOf = <T extends string>(options: readonly { readonly id: T }[], value: unknown): T | '' =>
   options.find((o) => o.id === value)?.id ?? '';
+
+/** Una nota de reseñas: de 1 a 5, con un decimal como mucho, o nada. */
+export function cleanRating(value: unknown): number | null {
+  const n =
+    typeof value === 'number' ? value : typeof value === 'string' ? Number(value.replace(',', '.')) : NaN;
+  if (!Number.isFinite(n) || n < 1 || n > 5) return null;
+  return Math.round(n * 10) / 10;
+}
 
 const SOURCED: readonly SourcedField[] = ['web', 'offer', 'priceNote'];
 
@@ -92,6 +110,9 @@ function sourcesOf(raw: unknown): Partial<Record<SourcedField, FieldSource>> {
 function clean(raw: Readonly<Record<string, unknown>>): MyRival {
   const offer = text(raw['offer'], NOTE_MAX);
   const priceNote = text(raw['priceNote'], NOTE_MAX);
+  const promo = text(raw['promo'], NOTE_MAX);
+  const rating = cleanRating(raw['rating']);
+  const themes = cleanThemes(raw['themes']);
   const size = oneOf(SIZES, raw['size']);
   const origin = raw['origin'] === 'niche' || raw['origin'] === 'sector' ? raw['origin'] : '';
   const src = sourcesOf(raw['src']);
@@ -107,6 +128,9 @@ function clean(raw: Readonly<Record<string, unknown>>): MyRival {
     ...(offer ? { offer } : {}),
     ...(size ? { size } : {}),
     ...(priceNote ? { priceNote } : {}),
+    ...(promo ? { promo } : {}),
+    ...(rating !== null ? { rating } : {}),
+    ...(themes.length ? { themes } : {}),
     ...(origin ? { origin } : {}),
     ...(Object.keys(src).length ? { src } : {}),
   };
@@ -168,6 +192,15 @@ export function webLink(value: string): string {
   const url = /^https?:\/\//i.test(v) ? v : /^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(v) ? `https://${v}` : '';
   return url;
 }
+
+/** «0», «0,00 €»…: gratis. */
+const ZERO = /^\s*0([.,]0*)?\s*€?\s*$/;
+
+/** Lo que escribes en «Lo que cobra»: el precio y, si es 0, que es gratis. */
+export const priceFromText = (value: string): MyRivalChange => ({
+  price: cleanPrice(value),
+  ...(ZERO.test(value) ? { billing: 'free' as const } : {}),
+});
 
 /** Los precios con los que se compara el tuyo: los de tus fichas y los que ya apuntaste sueltos. */
 export const comparePrices = (refs: readonly number[], rivals: readonly MyRival[]): readonly number[] => [
