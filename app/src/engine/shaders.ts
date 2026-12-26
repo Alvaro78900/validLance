@@ -12,7 +12,10 @@ float noise(vec3 x) {
              mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }`;
 
-/** Partículas: van de la forma A a la B (la misma cuenta que `morph.ts`). */
+/**
+ * Partículas: van de la forma A a la B (la misma cuenta que `morph.ts`). Cada una se dibuja como un trazo
+ * entre donde estaba hace un instante y donde está ahora: rápida es una raya; quieta, un punto.
+ */
 export const POINTS_VERT = /* glsl */ `#version 300 es
 precision highp float;
 in vec4 from;
@@ -20,34 +23,68 @@ in vec4 to;
 in float seed;
 uniform mat4 modelViewMatrix, projectionMatrix;
 uniform mat3 uSpin;
-uniform float uMix, uTime, uScale, uBoost, uSolid, uFlash;
+uniform vec2 uRes;
+uniform float uMix, uTime, uScale, uBoost, uSolid, uFlash, uBurst, uSeen;
+uniform vec2 uBefore;
 out vec3 vColor;
+out vec4 vStroke;
+bool is(float w, float k) { return abs(w - k) < 0.5; }
 vec4 look(float k) {
   // tamaño, luz, blancura
-  if (k < 0.5) return vec4(1.5, 0.34, 0.5, 0.0);
-  if (k < 1.5) return vec4(1.5, 0.62 * (1.0 - 0.97 * uSolid), 0.35, 0.0);
-  if (k < 2.5) return vec4(1.8, 1.0 - 0.9 * uSolid, 0.75, 0.0);
-  if (k < 3.5) return vec4(1.6, 0.3, 0.12, 0.0);
+  if (is(k, 0.0)) return vec4(1.5, 0.34, 0.5, 0.0);
+  if (is(k, 1.0)) return vec4(1.5, 0.15 * (1.0 - 0.9 * uSolid), 0.2, 0.0);
+  if (is(k, 2.0)) return vec4(1.8, 1.05 - 0.95 * uSolid, 0.8, 0.0);
+  if (is(k, 3.0)) return vec4(1.6, 0.3, 0.12, 0.0);
+  if (is(k, 5.0)) return vec4(1.7, mix(0.5, 0.36, uBurst), 0.7, 0.0);
   return vec4(1.6, 0.6, 0.4, 0.0);
 }
-void main() {
-  vec3 a = from.w > 2.5 && from.w < 3.5 ? uSpin * from.xyz : from.xyz;
-  vec3 b = to.w > 2.5 && to.w < 3.5 ? uSpin * to.xyz : to.xyz;
-  float t = clamp(uMix * (1.0 + ${f(STAGGER)}) - seed * ${f(STAGGER)}, 0.0, 1.0);
-  float e = t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0;
-  float arc = sin(3.14159265 * e) * ${f(SWIRL)} * (seed * 2.0 - 0.4);
+float progress(float mixed) {
+  float wait = is(to.w, 2.0) || is(to.w, 5.0) ? seed * 0.55 : is(to.w, 1.0) ? 0.6 + seed * 0.4 : seed;
+  float t = clamp(mixed * (1.0 + ${f(STAGGER)}) - wait * ${f(STAGGER)}, 0.0, 1.0);
+  return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0;
+}
+vec3 jump(vec3 p) {
+  vec2 d = p.xy + vec2(0.0, 0.3) + (fract(seed * vec2(17.3, 43.7)) - 0.5) * 1.1;
+  d *= (0.12 + 1.25 * pow(fract(seed * 71.9), 1.6)) / max(0.2, length(d));
+  return vec3(d, (fract(seed * 29.1) - 0.5) * 0.9);
+}
+vec3 place(float e, float burst) {
+  vec3 a = is(from.w, 3.0) ? uSpin * from.xyz : from.xyz;
+  vec3 b = is(to.w, 3.0) ? uSpin * to.xyz : to.xyz;
   vec3 d = b - a;
+  float arc = sin(3.14159265 * e) * ${f(SWIRL)} * (seed * 2.0 - 0.4);
   vec3 p = a + d * e + vec3(-d.y, d.x, 0.0) * arc;
+  if (is(to.w, 5.0)) p += jump(b) * burst;
+  return p;
+}
+void main() {
+  float e = progress(uMix);
+  float loose = is(to.w, 5.0) ? uBurst : is(to.w, 0.0) ? 1.0 : 0.0;
+  float drift = mix(is(from.w, 0.0) ? 1.0 : 0.0, loose, e);
+  vec3 sway = drift * 0.06 * vec3(sin(uTime * 0.5 + seed * 40.0), cos(uTime * 0.4 + seed * 70.0), 0.0);
+  vec4 mv = modelViewMatrix * vec4(place(e, uBurst) + sway, 1.0);
+  vec4 now = projectionMatrix * mv;
+  vec4 old = projectionMatrix * modelViewMatrix * vec4(place(progress(uBefore.x), uBefore.y) + sway, 1.0);
+  vec2 path = (now.xy / now.w - old.xy / old.w) * uRes * 0.5;
+  float len = length(path);
+  vec2 dir = len > 0.01 ? path / len : vec2(1.0, 0.0);
+  len = min(len, uScale * 2.4);
   vec4 l = mix(look(from.w), look(to.w), e);
-  float drift = mix(from.w < 0.5 ? 1.0 : 0.0, to.w < 0.5 ? 1.0 : 0.0, e);
-  p += drift * 0.06 * vec3(sin(uTime * 0.5 + seed * 40.0), cos(uTime * 0.4 + seed * 70.0), 0.0);
-  vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  gl_Position = projectionMatrix * mv;
   float vary = 0.55 + 0.9 * fract(seed * 91.7);
-  gl_PointSize = max(1.0, l.x * vary * uScale * uBoost / -mv.z);
+  float wide = max(1.0, l.x * vary * uScale * uBoost / -mv.z);
+  gl_PointSize = wide + len;
+  now.xy -= dir * len / uRes * now.w;
+  gl_Position = now;
+  vStroke = vec4(dir.x, -dir.y, len / (wide + len), wide / (wide + len));
   float twinkle = 0.78 + 0.22 * sin(uTime * (1.0 + seed * 2.0) + seed * 60.0);
   float moving = sin(3.14159265 * e);
-  float light = uBoost * (l.y * vary + moving * 0.35) * twinkle * (1.0 + uFlash * 0.7);
+  float light = uBoost * (l.y * vary + moving * 0.35) * twinkle * (1.0 + uFlash * 0.2) * pow(vStroke.w, 0.75);
+  // Mientras viajan solo se ven unas cuantas, para que la nube sea de trazos y no una mancha; todas se
+  // encienden al llegar a su sitio.
+  if (is(from.w, 0.0)) {
+    float seen = step(fract(seed * 977.0), uSeen) * 0.5;
+    light *= mix(seen, 1.0, smoothstep(0.985, 1.0, e));
+  }
   vec3 red = mix(vec3(0.46, 0.045, 0.075), vec3(0.95, 0.17, 0.21), fract(seed * 13.3));
   vColor = mix(red, vec3(1.0, 0.88, 0.87), clamp(l.z * fract(seed * 7.9) + uFlash * 0.3, 0.0, 1.0)) * light;
 }`;
@@ -55,11 +92,14 @@ void main() {
 export const POINTS_FRAG = /* glsl */ `#version 300 es
 precision mediump float;
 in vec3 vColor;
+in vec4 vStroke;
 uniform float uFade;
 out vec4 color;
 void main() {
-  float r = length(gl_PointCoord - 0.5) * 2.0;
-  float a = smoothstep(1.0, 0.1, r);
+  vec2 q = (gl_PointCoord - 0.5) * 2.0;
+  float along = max(abs(dot(q, vStroke.xy)) - vStroke.z, 0.0);
+  float across = q.x * vStroke.y - q.y * vStroke.x;
+  float a = smoothstep(1.0, 0.1, length(vec2(along, across)) / vStroke.w);
   color = vec4(vColor * a * uFade, 0.0);
 }`;
 
@@ -109,7 +149,10 @@ void main() {
   c *= shade * (0.92 + 0.16 * noise(vPos * 34.0));
   // Mientras se forma, el borde de cada grano está al rojo.
   c += vec3(1.0, 0.25, 0.32) * smoothstep(0.14, 0.0, cover) * (1.0 - smoothstep(0.85, 1.0, uSolid));
-  c *= 1.0 + uFlash * 0.7;
+  // Se enciende al blanco y se enfría a manchas, como el metal: blanco, rojo y, al final, piedra oscura.
+  float heat = clamp(uFlash * 1.35 - (1.0 - uFlash) * noise(vPos * 4.0) * 0.5, 0.0, 1.0);
+  vec3 hot = mix(vec3(0.85, 0.05, 0.08), vec3(1.0, 0.88, 0.86), smoothstep(0.35, 0.85, heat));
+  c = mix(c, hot, smoothstep(0.0, 0.5, heat));
   color = vec4(c, 1.0);
 }`;
 
@@ -214,7 +257,8 @@ precision mediump float;
 in vec2 vUv;
 uniform sampler2D tNear, tFar;
 uniform vec2 uCenter;
-uniform float uAspect, uTime, uFlash, uRays, uFade;
+uniform float uAspect, uTime, uFlash, uRays, uFade, uSolid, uHalo;
+uniform vec4 uBeam0, uBeam1, uBeam2;
 out vec4 color;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p) {
@@ -222,19 +266,31 @@ float n2(vec2 p) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
 }
+/** Haz de luz que sale de una punta de la V y se abre en la niebla. */
+float beam(vec4 b, vec2 at, float fog) {
+  vec2 r = (at - b.xy) * vec2(uAspect, 1.0);
+  float a = dot(r, b.zw);
+  float side = abs(r.x * b.w - r.y * b.z);
+  float wide = 0.012 + max(a, 0.0) * 0.2;
+  return exp(-pow(side / wide, 2.0)) * smoothstep(-0.03, 0.05, a) * exp(-max(a, 0.0) * 3.4) * (0.45 + 0.75 * fog);
+}
 void main() {
-  vec3 c = texture(tNear, vUv).rgb * 0.5 + texture(tFar, vUv).rgb * (0.9 + uFlash * 0.8);
+  vec3 c = texture(tNear, vUv).rgb * (0.5 - uFlash * 0.15) + texture(tFar, vUv).rgb * (0.9 - uFlash * 0.3);
+  c *= uHalo;
   if (uRays > 0.0) {
     vec2 d = (vUv - uCenter) * 0.055;
     vec2 at = vUv;
     vec3 r = vec3(0.0);
     float w = 1.0;
     for (int i = 0; i < 12; i++) { at -= d; r += texture(tFar, at).rgb * w; w *= 0.86; }
-    c += r * uRays * (0.07 + uFlash * 0.14);
+    c += r * vec3(1.0, 0.6, 0.6) * uHalo * uRays * (0.07 + uFlash * 0.02);
   }
   vec2 q = (vUv - uCenter) * vec2(uAspect, 1.0);
   float fog = n2(q * 3.0 + vec2(uTime * 0.03, 0.0)) * 0.6 + n2(q * 7.0 - vec2(0.0, uTime * 0.04)) * 0.4;
-  c += vec3(0.30, 0.02, 0.05) * fog * exp(-dot(q, q) * 5.0) * 0.5;
+  float lit = uSolid * (0.32 + uFlash * 0.6);
+  c += vec3(0.30, 0.02, 0.04) * fog * exp(-dot(q, q) * 4.0) * (0.35 + lit * 1.3);
+  float beams = beam(uBeam0, vUv, fog) + beam(uBeam1, vUv, fog) + beam(uBeam2, vUv, fog) * 0.6;
+  c += mix(vec3(0.62, 0.06, 0.09), vec3(1.0, 0.62, 0.6), uFlash) * beams * lit;
   // Al saturarse, el rojo tira a rosa: se frena el azul para no salir de la paleta.
   c.b = min(c.b, c.g * 1.12);
   // Un grano mínimo evita que se vean escalones en los degradados oscuros.

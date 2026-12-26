@@ -10,8 +10,14 @@ export const STAGGER = 0.55;
 /** Cuánto se curva el camino. */
 export const SWIRL = 0.22;
 
-export function localProgress(mix: number, seed: number): number {
-  const t = Math.min(1, Math.max(0, mix * (1 + STAGGER) - seed * STAGGER));
+/** El contorno se dibuja primero y la cara se rellena después. */
+export function delay(seed: number, kind: number): number {
+  if (kind === KIND.edge || kind === KIND.spark) return seed * 0.55;
+  return kind === KIND.face ? 0.6 + seed * 0.4 : seed;
+}
+
+export function localProgress(mix: number, wait: number): number {
+  const t = Math.min(1, Math.max(0, mix * (1 + STAGGER) - wait * STAGGER));
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
@@ -27,6 +33,16 @@ export function spin(p: Vec3, n: Vec3, angle: number): Vec3 {
   ];
 }
 
+const fract = (x: number): number => x - Math.floor(x);
+
+/** Hacia dónde salta una chispa cuando la V se enciende. */
+export function sparkJump(p: Vec3, seed: number): Vec3 {
+  const x = p[0] + (fract(seed * 17.3) - 0.5) * 1.1;
+  const y = p[1] + 0.3 + (fract(seed * 43.7) - 0.5) * 1.1;
+  const far = (0.12 + 1.25 * fract(seed * 71.9) ** 1.6) / Math.max(0.2, Math.hypot(x, y));
+  return [x * far, y * far, (fract(seed * 29.1) - 0.5) * 0.9];
+}
+
 export interface MorphState {
   readonly from: Float32Array;
   readonly to: Float32Array;
@@ -34,10 +50,12 @@ export interface MorphState {
   readonly mix: number;
   readonly angle: number;
   readonly axis: Vec3;
+  /** Cuánto han saltado las chispas (0 a 1). */
+  readonly burst: number;
 }
 
 /** Dónde está cada partícula ahora mismo. */
-export function snapshot({ from, to, seeds, mix, angle, axis }: MorphState): Float32Array {
+export function snapshot({ from, to, seeds, mix, angle, axis, burst }: MorphState): Float32Array {
   const out = new Float32Array(from.length);
   const read = (list: Float32Array, i: number): Vec3 => {
     const p: Vec3 = [list[i] ?? 0, list[i + 1] ?? 0, list[i + 2] ?? 0];
@@ -47,14 +65,16 @@ export function snapshot({ from, to, seeds, mix, angle, axis }: MorphState): Flo
     const a = read(from, i);
     const b = read(to, i);
     const seed = seeds[i / 4] ?? 0;
-    const e = localProgress(mix, seed);
+    const kind = to[i + 3] ?? 0;
+    const e = localProgress(mix, delay(seed, kind));
+    const jump = kind === KIND.spark ? sparkJump(b, seed) : ([0, 0, 0] as const);
     const arc = Math.sin(Math.PI * e) * SWIRL * (seed * 2 - 0.4);
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
-    out[i] = a[0] + dx * e - dy * arc;
-    out[i + 1] = a[1] + dy * e + dx * arc;
-    out[i + 2] = a[2] + (b[2] - a[2]) * e;
-    out[i + 3] = e >= 1 && to[i + 3] !== KIND.orbit ? (to[i + 3] ?? 0) : KIND.moving;
+    out[i] = a[0] + dx * e - dy * arc + jump[0] * burst;
+    out[i + 1] = a[1] + dy * e + dx * arc + jump[1] * burst;
+    out[i + 2] = a[2] + (b[2] - a[2]) * e + jump[2] * burst;
+    out[i + 3] = e >= 1 && kind !== KIND.orbit && kind !== KIND.spark ? kind : KIND.moving;
   }
   return out;
 }

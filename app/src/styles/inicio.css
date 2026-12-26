@@ -89,7 +89,7 @@
 
 .inicio-letter {
   display: inline-block;
-  animation: letter-in 0.5s calc(0.55s + var(--n) * 0.026s) var(--ease) both;
+  animation: letter-in 0.45s calc(0.85s + var(--n) * 0.6s) ease-out both;
 }
 
 .is-skipped .inicio-letter {
@@ -122,14 +122,13 @@
 
 @keyframes letter-in {
   from {
-    color: var(--red);
+    color: var(--maroon);
     opacity: 0;
-    filter: blur(8px);
-    transform: translateY(0.18em);
   }
 
-  60% {
-    color: var(--red-ink);
+  45% {
+    color: var(--red);
+    opacity: 0.7;
   }
 }
 

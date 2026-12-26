@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localProgress, snapshot, spin } from '../../src/engine/morph';
+import { delay, localProgress, snapshot, spin } from '../../src/engine/morph';
 import { Governor, LEVELS, guessLevel } from '../../src/engine/quality';
 import { KIND, buildShape, orbitAxes, random, rockTriangles, vTriangles } from '../../src/engine/shapes';
 import { buildSky } from '../../src/engine/sky';
@@ -14,8 +14,8 @@ describe('formas de partículas', () => {
 
   it('Inicio reparte partículas entre la V, su borde, la órbita y el polvo', () => {
     const shape = buildShape('inicio', 6000);
-    for (const kind of [KIND.dust, KIND.face, KIND.edge, KIND.orbit])
-      expect(count(shape, kind) / 6000).toBeGreaterThan(0.08);
+    for (const kind of [KIND.dust, KIND.spark, KIND.face, KIND.edge, KIND.orbit])
+      expect(count(shape, kind) / 6000).toBeGreaterThan(0.04);
     expect(shape.every(Number.isFinite)).toBe(true);
   });
 
@@ -36,7 +36,8 @@ describe('viaje entre formas', () => {
   const from = buildShape('dispersas', total);
   const to = buildShape('inicio', total);
   const seeds = Float32Array.from({ length: total }, random(1));
-  const at = (mix: number) => snapshot({ from, to, seeds, mix, angle: 0, axis: orbitAxes().n });
+  const at = (mix: number, burst = 0) =>
+    snapshot({ from, to, seeds, mix, angle: 0, axis: orbitAxes().n, burst });
   const gap = (a: Float32Array, b: Float32Array): number =>
     Math.max(...a.map((v, i) => (i % 4 === 3 ? 0 : Math.abs(v - (b[i] ?? 0)))));
 
@@ -49,8 +50,22 @@ describe('viaje entre formas', () => {
 
   it('cambiar a mitad de camino no da saltos', () => {
     const half = at(0.5);
-    const next = snapshot({ from: half, to: from, seeds, mix: 0, angle: 0, axis: orbitAxes().n });
+    const next = snapshot({ from: half, to: from, seeds, mix: 0, angle: 0, axis: orbitAxes().n, burst: 0 });
     expect(gap(next, half)).toBeLessThan(1e-5);
+  });
+
+  it('el contorno llega antes que la cara', () => {
+    expect(delay(1, KIND.edge)).toBeLessThan(delay(0, KIND.face));
+  });
+
+  it('al encenderse solo saltan las chispas, y nunca demasiado lejos', () => {
+    const [still, open] = [at(1), at(1, 1)];
+    for (let i = 0; i < total * 4; i += 4) {
+      const far = Math.hypot(...[0, 1, 2].map((k) => (open[i + k] ?? 0) - (still[i + k] ?? 0)));
+      if (to[i + 3] === KIND.spark) expect(far).toBeGreaterThan(0);
+      else expect(far).toBe(0);
+      expect(far).toBeLessThan(1.6);
+    }
   });
 
   it('girar conserva la distancia al centro', () => {
@@ -84,6 +99,14 @@ describe('niveles de calidad', () => {
     expect(run(new Governor('medio'), 33, 3)).toBe('ligero');
     expect(run(new Governor('ligero'), 33, 5)).toBeNull();
     expect(run(new Governor('ligero'), 80, 5)).toBe('fijo');
+  });
+
+  it('un aparato lentísimo también baja, y un tirón suelto no', () => {
+    expect(run(new Governor('alto'), 400, 5)).toBe('medio');
+    const g = new Governor('alto');
+    expect(run(g, 16.7, 1)).toBeNull();
+    expect(g.frame(700)).toBeNull();
+    expect(run(g, 16.7, 2)).toBeNull();
   });
 
   it('una pausa suelta (cambiar de aplicación) no cuenta como lentitud', () => {

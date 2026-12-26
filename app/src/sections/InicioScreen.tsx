@@ -15,6 +15,9 @@ import { Sheet } from '../ui/Sheet';
 
 const PHRASE = 'Valida tu idea antes de gastar un euro';
 
+/** El turno de cada letra: salen salteadas, no de izquierda a derecha, y siempre en el mismo orden. */
+const TURNS = Array.from(PHRASE.replaceAll(' ', ''), (_, i) => (i * 0.6180339887) % 1);
+
 /** La frase sale letra a letra. Un lector de pantalla la lee entera, de una vez. */
 function Phrase() {
   let n = 0;
@@ -27,7 +30,7 @@ function Phrase() {
             {w > 0 && ' '}
             <span class="inicio-word">
               {Array.from(word, (letter) => (
-                <span class="inicio-letter" style={{ '--n': String(n++) }}>
+                <span class="inicio-letter" style={{ '--n': String(TURNS[n++] ?? 0) }}>
                   {letter}
                 </span>
               ))}

@@ -16,12 +16,24 @@ export interface LevelSpec {
   readonly rays: boolean;
   /** Con menos partículas, cada una es más grande y brilla más: la forma se ve igual de bien. */
   readonly boost: number;
+  /** Parte de las partículas que se ve mientras viajan (0 a 1): demasiadas a la vez serían una mancha. */
+  readonly seen: number;
   /** Por debajo de estos fps durante un segundo, se baja de nivel. */
   readonly minFps: number;
 }
 
 export const LEVELS: Readonly<Record<Level, LevelSpec>> = {
-  alto: { particles: 40_000, rocks: 1400, stars: 900, dpr: 2, glow: 0.5, rays: true, boost: 1, minFps: 50 },
+  alto: {
+    particles: 40_000,
+    rocks: 1400,
+    stars: 900,
+    dpr: 2,
+    glow: 0.5,
+    rays: true,
+    boost: 1,
+    seen: 0.09,
+    minFps: 50,
+  },
   medio: {
     particles: 18_000,
     rocks: 800,
@@ -30,9 +42,20 @@ export const LEVELS: Readonly<Record<Level, LevelSpec>> = {
     glow: 0.33,
     rays: false,
     boost: 1.2,
+    seen: 0.18,
     minFps: 42,
   },
-  ligero: { particles: 6_000, rocks: 350, stars: 280, dpr: 1, glow: 0, rays: false, boost: 2, minFps: 20 },
+  ligero: {
+    particles: 6_000,
+    rocks: 350,
+    stars: 280,
+    dpr: 1,
+    glow: 0,
+    rays: false,
+    boost: 2,
+    seen: 0.8,
+    minFps: 20,
+  },
 };
 
 const DOWN: Readonly<Record<Level, Level | 'fijo'>> = { alto: 'medio', medio: 'ligero', ligero: 'fijo' };
@@ -51,8 +74,11 @@ export function guessLevel({ cores, memory, saveData }: Device): Level {
   return 'medio';
 }
 
-/** Los fotogramas más lentos que esto son pausas (cambiar de app, compilar), no lentitud. */
-const PAUSE_MS = 250;
+/**
+ * Los fotogramas más lentos que esto son pausas (cambiar de aplicación), no lentitud. Un tirón suelto más corto
+ * tampoco baja el nivel: hacen falta dos medidas lentas seguidas.
+ */
+const PAUSE_MS = 1000;
 
 /** Mide los fps y avisa cuando toca bajar de nivel. */
 export class Governor {

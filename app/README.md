@@ -102,7 +102,7 @@ app/
 
 - Un solo lienzo para toda la app (`ui/Backdrop.tsx`), que no se reinicia al cambiar de pantalla. Cada pantalla pide
   una escena y las partículas viajan a ella desde donde estén.
-- Se descarga aparte, después de pintar la interfaz: 22,9 KB comprimidos con la librería OGL 1.0.11 (dominio público,
+- Se descarga aparte, después de pintar la interfaz: 24,5 KB comprimidos con la librería OGL 1.0.11 (dominio público,
   licencia Unlicense) incluida.
 - Niveles: alto (40.000 partículas), medio (18.000) y ligero (6.000). Empieza según el aparato, mide y baja solo.
   Sin WebGL 2, sin tarjeta gráfica o con «menos movimiento», queda una imagen quieta con todas las funciones.

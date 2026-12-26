@@ -4,7 +4,7 @@
  */
 
 /** Qué es cada partícula: decide su tamaño, su luz y si gira con la órbita. */
-export const KIND = { dust: 0, face: 1, edge: 2, orbit: 3, moving: 4 } as const;
+export const KIND = { dust: 0, face: 1, edge: 2, orbit: 3, moving: 4, spark: 5 } as const;
 
 export type Vec3 = readonly [number, number, number];
 
@@ -98,6 +98,13 @@ export function vTriangles(): Vec3[] {
   return out.map(turn);
 }
 
+/** Las tres puntas de la V con la dirección de su brazo: de ahí salen los haces de luz. */
+export const BEAMS: readonly (readonly [base: Vec3, tip: Vec3])[] = [
+  [turn([-0.35, 0.2, DEPTH]), turn([-0.74, 0.92, DEPTH])],
+  [turn([0.35, 0.2, DEPTH]), turn([0.74, 0.92, DEPTH])],
+  [turn([0, -0.2, DEPTH]), turn([0, -0.98, DEPTH])],
+];
+
 /* ── La órbita ─────────────────────────────────────────────────── */
 
 const TILT = (17 * Math.PI) / 180;
@@ -161,10 +168,10 @@ function put(out: Float32Array, i: number, p: Vec3, kind: number): void {
   out[i * 4 + 3] = kind;
 }
 
-/** Nube ancha y desordenada, más densa hacia el centro. */
-function cloud(rnd: () => number, spread: number): Vec3 {
+/** Nube desordenada, más densa hacia el centro cuanto mayor es `pull`. */
+function cloud(rnd: () => number, spread: number, pull = 0.62): Vec3 {
   const angle = rnd() * Math.PI * 2;
-  const r = spread * Math.pow(rnd(), 0.62);
+  const r = spread * Math.pow(rnd(), pull);
   return [Math.cos(angle) * r, Math.sin(angle) * r * 1.15, (rnd() - 0.5) * spread * 0.9];
 }
 
@@ -205,13 +212,21 @@ function onEdge(rnd: () => number): Vec3 {
   ]);
 }
 
+/** Las chispas esperan en el contorno, sobre todo en las puntas, hasta que la V se enciende. */
+function onSpark(rnd: () => number): Vec3 {
+  if (rnd() < 0.6) return onEdge(rnd);
+  const [, tip] = BEAMS[Math.floor(rnd() * BEAMS.length)] ?? [];
+  const blur = (): number => (rnd() + rnd() - 1) * 0.018;
+  return tip ? [tip[0] + blur(), tip[1] + blur(), tip[2]] : onEdge(rnd);
+}
+
 const gauss = (rnd: () => number): number => (rnd() + rnd() + rnd() - 1.5) / 1.5;
 
 export function buildShape(name: ShapeName, count: number, seed = 7): Float32Array {
   const out = new Float32Array(count * 4);
   const rnd = random(seed + name.length);
   if (name === 'dispersas') {
-    for (let i = 0; i < count; i++) put(out, i, cloud(rnd, 3.1), KIND.dust);
+    for (let i = 0; i < count; i++) put(out, i, cloud(rnd, 2.7, 0.72), KIND.dust);
     return out;
   }
   if (name === 'polvo') {
@@ -221,7 +236,8 @@ export function buildShape(name: ShapeName, count: number, seed = 7): Float32Arr
   const front = vTriangles().slice(0, 12);
   for (let i = 0; i < count; i++) {
     const part = share(i);
-    if (part < 0.1) put(out, i, cloud(rnd, 3.4), KIND.dust);
+    if (part < 0.05) put(out, i, cloud(rnd, 3.4), KIND.dust);
+    else if (part < 0.17) put(out, i, onSpark(rnd), KIND.spark);
     else if (part < 0.42) {
       const k = Math.floor(rnd() * 4) * 3;
       const [a, b, c] = [front[k], front[k + 1], front[k + 2]];

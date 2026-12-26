@@ -22,6 +22,7 @@ import {
   STARS_VERT,
 } from './shaders';
 import {
+  BEAMS,
   buildShape,
   orbitAxes,
   orbitPoint,
@@ -45,12 +46,21 @@ interface SceneSpec {
 }
 
 const SCENES: Readonly<Record<SceneName, SceneSpec>> = {
-  inicio: { shape: 'inicio', travel: 1.55, solid: [0.95, 1.8, 1], flash: 1.4 },
+  inicio: { shape: 'inicio', travel: 1.3, solid: [1.1, 1.4, 1], flash: 1.3 },
   polvo: { shape: 'polvo', travel: 0.55, solid: [0, 0.4, 0], flash: -1 },
 };
 
 /** Lo que dura el arranque como máximo, en segundos. */
 export const INTRO_SECONDS = 1.9;
+/** El trazo de cada partícula une dónde está con dónde estaba hace este tiempo. */
+const TRAIL_SECONDS = 0.045;
+
+/** Se enciende de golpe y se enfría despacio. */
+const flashAt = (age: number): number =>
+  age < 0 ? Math.exp(-Math.pow(age / 0.07, 2)) : Math.exp(-Math.pow(age / 0.42, 1.5));
+/** Las chispas salen rápido y se van frenando hasta quedar flotando. */
+const burstAt = (age: number): number => (age <= 0 ? 0 : 1 - Math.exp(-age * 1.5));
+
 const IDLE_AFTER_MS = 10_000;
 const IDLE_FRAME_MS = 50;
 const FOV = 35;
@@ -105,7 +115,15 @@ export class Engine {
     uFade: { value: 0 },
     uShift: { value: [0, 0] },
   };
-  private readonly pointUniforms = { uMix: { value: 0 }, uScale: { value: 1 }, uBoost: { value: 1 } };
+  private readonly pointUniforms = {
+    uMix: { value: 0 },
+    uScale: { value: 1 },
+    uBoost: { value: 1 },
+    uRes: { value: [1, 1] },
+    uBurst: { value: 0 },
+    uBefore: { value: [0, 0] },
+    uSeen: { value: 1 },
+  };
 
   private readonly count: number;
   private readonly seeds: Float32Array;
@@ -203,6 +221,7 @@ export class Engine {
         uCenter: { value: [0.5, 0.5] },
         uAspect: { value: 1 },
         uRays: { value: 0 },
+        uHalo: { value: 1 },
       }),
     });
     this.glow.program.depthTest = false;
@@ -244,6 +263,7 @@ export class Engine {
       mix: this.pointUniforms.uMix.value,
       angle: this.angle,
       axis: orbitAxes().n,
+      burst: this.pointUniforms.uBurst.value,
     });
     this.to = buildShape(next.shape, this.count);
     this.upload('from', this.from);
@@ -315,6 +335,8 @@ export class Engine {
     this.pointUniforms.uScale.value = (height * this.renderer.dpr) / 95;
 
     this.pointUniforms.uBoost.value = spec.boost;
+    this.pointUniforms.uSeen.value = spec.seen;
+    this.pointUniforms.uRes.value = [width * this.renderer.dpr, height * this.renderer.dpr];
 
     const sky = buildSky(spec.stars, aspect);
     for (const mesh of [this.stars, this.lines]) {
@@ -374,11 +396,21 @@ export class Engine {
 
     shared.uTime.value = this.time;
     shared.uFade.value = Math.min(1, this.time / 0.3);
-    this.pointUniforms.uMix.value = Math.min(1, t / scene.travel);
+    const { pointUniforms: points } = this;
+    points.uMix.value = Math.min(1, t / scene.travel);
+    const age = scene.flash < 0 ? -1 : t - scene.flash;
+    points.uBurst.value = burstAt(age);
+    points.uBefore.value = [
+      Math.min(1, Math.max(0, t - TRAIL_SECONDS) / scene.travel),
+      burstAt(age - TRAIL_SECONDS),
+    ];
     const [from, to, value] = scene.solid;
     shared.uSolid.value = this.solidStart + (value - this.solidStart) * smooth(from, to, t);
-    shared.uFlash.value = scene.flash < 0 ? 0 : Math.exp(-Math.pow((t - scene.flash) / 0.24, 2));
+    shared.uFlash.value = scene.flash < 0 ? 0 : flashAt(age);
     shared.uShift.value = [-this.yaw * 0.12, -this.pitch * 0.12];
+    // La nube casi no lleva halo: así se ven los trazos. La luz crece al dibujarse la forma.
+    const halo = scene.flash < 0 ? 1 : 0.1 + 0.9 * smooth(scene.flash - 0.45, scene.flash - 0.05, t);
+    this.glow.program.uniforms['uHalo'] = { value: halo };
     this.setSpin();
     this.draw();
   }
@@ -418,6 +450,7 @@ export class Engine {
     camera.projectionViewMatrix.multiply(camera.projectionMatrix, camera.viewMatrix);
 
     if (targets) {
+      this.aimBeams();
       const [scene, a, b] = targets;
       gl.clearColor(0, 0, 0, 1);
       renderer.render({ scene: world, camera, target: scene, update: true });
@@ -432,6 +465,21 @@ export class Engine {
     renderer.render({ scene: world, camera });
     renderer.render({ scene: backdrop, camera, clear: false });
     if (targets) renderer.render({ scene: this.glow, clear: false });
+  }
+
+  /** Lleva las puntas de la V a la pantalla: los haces de luz salen de ahí aunque se gire. */
+  private aimBeams(): void {
+    const { aspect } = this.camera as unknown as { aspect: number };
+    BEAMS.forEach((beam, i) => {
+      const [base, tip] = beam.map((p) => new Vec3(...p).applyMatrix4(this.camera.projectionViewMatrix));
+      if (!base || !tip) return;
+      const dx = (tip.x - base.x) * aspect;
+      const dy = tip.y - base.y;
+      const len = Math.hypot(dx, dy) || 1;
+      this.glow.program.uniforms[`uBeam${String(i)}`] = {
+        value: [0.5 + tip.x / 2, 0.5 + tip.y / 2, dx / len, dy / len],
+      };
+    });
   }
 
   private blurPass(source: RenderTarget, target: RenderTarget, x: number, y: number, cut = 0): void {
