@@ -21,7 +21,7 @@ export const HOLE_SIZE = 1.8;
 /** Radio del disco de luz, por fuera. */
 export const DISC_OUTER = 1.62;
 
-const marchFrag = (steps: number): string => /* glsl */ `#version 300 es
+const marchFrag = (steps: number, light: number): string => /* glsl */ `#version 300 es
 precision highp float;
 in vec2 vUv;
 uniform vec3 uEye, uRight, uUp;
@@ -98,7 +98,7 @@ void main() {
   light += (1.0 - cover) * mix(vec3(1.0, 0.3, 0.28), vec3(1.0, 0.92, 0.9), halo) * halo * 0.9;
   if (fell) cover = 1.0;
   cover = max(cover, halo * 0.8);
-  color = vec4(min(light, vec3(1.0)), cover);
+  color = vec4(min(light * ${light.toFixed(2)}, vec3(1.0)), cover);
 }`;
 
 const SHOW_VERT = /* glsl */ `#version 300 es
@@ -129,6 +129,8 @@ export interface HoleSpec {
   /** Lado de la textura, en píxeles. */
   readonly pixels: number;
   readonly steps: number;
+  /** Para las películas: baja la luz para que lo más brillante conserve su dibujo (1 si no se dice). */
+  readonly light?: number;
 }
 
 export class Hole {
@@ -164,8 +166,8 @@ export class Hole {
     this.show.setParent(parent);
   }
 
-  private prepare({ pixels, steps }: HoleSpec): void {
-    const key = `${String(pixels)}/${String(steps)}`;
+  private prepare({ pixels, steps, light = 1 }: HoleSpec): void {
+    const key = [pixels, steps, light].join('/');
     if (key === this.key) return;
     this.key = key;
     this.march?.program.remove();
@@ -178,7 +180,7 @@ export class Hole {
       geometry: new Triangle(this.gl),
       program: new Program(this.gl, {
         vertex: SCREEN_VERT,
-        fragment: marchFrag(steps),
+        fragment: marchFrag(steps, light),
         uniforms: { ...this.shared, ...this.basis },
         depthTest: false,
         depthWrite: false,

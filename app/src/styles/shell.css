@@ -53,11 +53,13 @@
   text-decoration: none;
   transition:
     background-color 0.15s,
-    transform 0.1s;
+    transform var(--press);
 }
 
-.icon-btn:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .icon-btn:hover {
+    background: var(--surface-2);
+  }
 }
 
 .icon-btn:active {
@@ -127,7 +129,27 @@
 }
 
 .tab:active {
+  color: var(--white);
   transform: scale(0.94);
+}
+
+.tab:active .tab-orb {
+  filter: brightness(1.25);
+}
+
+/* Sin pellizcar por accidente en las barras: ahí no hay nada que ampliar. */
+.topbar,
+.tabbar {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Mientras escribes, la barra se aparta y el campo gana sitio. */
+@media (max-width: 1023px) {
+  [data-kb] .tabbar {
+    display: none;
+  }
 }
 
 .tab[aria-current='page'] {
@@ -252,8 +274,10 @@
   color: var(--black);
 }
 
-.toast .icon-btn:hover {
-  background: rgb(0 0 0 / 6%);
+@media (hover: hover) {
+  .toast .icon-btn:hover {
+    background: rgb(0 0 0 / 6%);
+  }
 }
 
 @keyframes toast-in {
@@ -298,9 +322,11 @@
     font-size: 0.75rem;
   }
 
-  .tab:hover {
-    color: var(--white);
-    background: var(--surface);
+  @media (hover: hover) {
+    .tab:hover {
+      color: var(--white);
+      background: var(--surface);
+    }
   }
 
   .tab[aria-current='page'] {

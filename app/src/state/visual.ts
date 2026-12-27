@@ -1,10 +1,12 @@
 /**
- * Enciende y apaga el motor visual. El motor se descarga aparte, después de pintar la interfaz; si el
- * aparato no puede (sin WebGL 2, sin tarjeta gráfica) o pide menos movimiento, queda la imagen quieta.
+ * Decide cuánto espectáculo hay detrás de la interfaz (ligero, móvil o completo) y enciende y apaga el motor
+ * visual. El motor se descarga aparte, después de pintar la interfaz; si el aparato no puede (sin WebGL 2, sin
+ * tarjeta gráfica) o pide menos movimiento, queda lo ya dibujado.
  */
-import { signal } from '@preact/signals';
+import { computed, signal } from '@preact/signals';
 import type { Engine, EngineStats, SceneName } from '../engine/engine';
-import { guessLevel, type Quality } from '../engine/quality';
+import { guessLevel, guessTier, type Device, type Quality, type Tier } from '../engine/quality';
+import { settings } from './store';
 
 /** off: apagado · cargando: descargando el motor · vivo: en marcha · fijo: imagen quieta. */
 export type Look = 'off' | 'cargando' | 'vivo' | 'fijo';
@@ -12,13 +14,54 @@ export type Look = 'off' | 'cargando' | 'vivo' | 'fijo';
 export const look = signal<Look>('off');
 export const stats = signal<EngineStats | null>(null);
 
+function device(): Device {
+  const { hardwareConcurrency, deviceMemory, connection } = navigator as Navigator & {
+    readonly deviceMemory?: number;
+    readonly connection?: { readonly saveData?: boolean };
+  };
+  return {
+    cores: hardwareConcurrency || 4,
+    memory: deviceMemory,
+    saveData: connection?.saveData === true,
+  };
+}
+
+const matches = (query: string): boolean =>
+  typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+
+/** Se ha medido y ni el vídeo va fluido: se quedan las imágenes hasta que recargues o cambies el ajuste. */
+const tooSlowFor = signal<Quality | null>(null);
+
+/** El nivel que toca ahora. En automático, según lo que puede hacer el aparato y lo fluido que va. */
+export const tier = computed<Tier>(() => {
+  const { quality } = settings.value;
+  if (quality === 'ligera' || tooSlowFor.value === quality) return 'ligero';
+  if (quality === 'completa') return 'completo';
+  return guessTier({
+    ...device(),
+    touch: matches('(pointer: coarse)'),
+    calm: matches('(prefers-reduced-motion: reduce)'),
+  });
+});
+
+export function filmTooSlow(): void {
+  if (settings.value.quality === 'auto') tooSlowFor.value = 'auto';
+}
+
+/** Lo que en el móvil ya va dibujado en un vídeo. El resto de escenas siguen en directo. */
+const FILMED: ReadonlySet<SceneName> = new Set<SceneName>(['inicio', 'proyecto']);
+
+/** La escena que tiene que dibujar el motor, o `null` si la pantalla no lleva o ya está en vídeo. */
+export function liveScene(scene: SceneName | null): SceneName | null {
+  return scene && tier.value === 'movil' && FILMED.has(scene) ? null : scene;
+}
+
+/** ¿Esta pantalla enseña el vídeo (o su imagen) en vez del dibujo en directo? */
+export const usesFilm = (scene: SceneName): boolean =>
+  look.value === 'fijo' || tier.value === 'ligero' || liveScene(scene) === null;
+
 /** El aparato no puede con el motor: ya no se vuelve a intentar hasta recargar o cambiar el ajuste. */
 let gaveUpWith: Quality | null = null;
-
-function prefersStill(quality: Quality): boolean {
-  if (quality === 'fijo' || gaveUpWith === quality) return true;
-  return quality === 'auto' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 /** Espera a que la interfaz esté pintada. */
 const painted = (): Promise<void> =>
@@ -28,8 +71,8 @@ const painted = (): Promise<void> =>
     });
   });
 
-/** Lo que tarda en irse el fondo al salir de Inicio (menos de 0,6 s). */
-const LEAVE_MS = 580;
+/** Lo que tarda en irse el fondo al salir de una escena. En el móvil no se dispersa: se apaga. */
+const LEAVE_MS = { completo: 580, movil: 220, ligero: 0 } as const;
 
 /** La escena que pide la pantalla abierta en Ruta (Compite o el mapa de competidores), o `null`. */
 export const routeScene = signal<'compite' | 'rivales' | null>(null);
@@ -39,6 +82,11 @@ export interface Stage {
   /** Enciende una escena, o (con `null`) dispersa las partículas y se para. */
   readonly show: (scene: SceneName | null) => void;
   readonly stop: () => void;
+}
+
+/** Descarga el motor por adelantado: en el móvil hace falta en la pantalla siguiente, no en esta. */
+export function warmEngine(): void {
+  void import('../engine/engine').catch(() => undefined);
 }
 
 /** El motor en marcha (para enviarle tus datos), o `null` si no hay. */
@@ -55,7 +103,7 @@ export async function startStage(
     look.value = 'fijo';
     return null;
   };
-  if (prefersStill(quality)) {
+  if (tier.value === 'ligero' || gaveUpWith === quality) {
     look.value = 'fijo';
     return null;
   }
@@ -72,26 +120,18 @@ export async function startStage(
     await painted();
     const module = await import('../engine/engine');
     if (signalStop.aborted) return null;
-    const { hardwareConcurrency, deviceMemory, connection } = navigator as Navigator & {
-      readonly deviceMemory?: number;
-      readonly connection?: { readonly saveData?: boolean };
-    };
     const engine = new module.Engine({
       canvas,
       gl,
-      level:
-        quality === 'auto' || quality === 'fijo'
-          ? guessLevel({
-              cores: hardwareConcurrency || 4,
-              memory: deviceMemory,
-              saveData: connection?.saveData === true,
-            })
-          : quality,
-      adaptive: quality === 'auto',
+      // «Completa» arranca con todo si el aparato puede; en cualquier caso baja sola si va lento.
+      level: quality === 'completa' && guessLevel(device()) !== 'ligero' ? 'alto' : guessLevel(device()),
+      adaptive: true,
       onStats: (next) => {
         stats.value = next;
       },
       onGiveUp: () => {
+        // Si lo has pedido tú, se queda en directo con lo mínimo.
+        if (quality === 'completa') return;
         engine.run(false);
         giveUp();
       },
@@ -122,11 +162,11 @@ export async function startStage(
           on = true;
           engine.setScene(scene);
         } else {
-          engine.setScene('polvo');
+          if (tier.value === 'completo') engine.setScene('polvo');
           leaving = setTimeout(() => {
             on = false;
             onVisible();
-          }, LEAVE_MS);
+          }, LEAVE_MS[tier.value]);
         }
         onVisible();
       },

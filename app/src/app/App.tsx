@@ -15,6 +15,7 @@ import { BottomBar, tabLabel } from '../ui/BottomBar';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { Header } from '../ui/Header';
 import { LazyView, once } from '../ui/LazyView';
+import { startKeyboard } from '../state/keyboard';
 import { routeScene } from '../state/visual';
 import { OfflineBanner } from '../ui/OfflineBanner';
 import { Toasts } from '../ui/Toasts';
@@ -120,6 +121,7 @@ export function App() {
   const visited = visitedTabs.value;
   useKeepFieldsVisible();
   usePrefetchAgents();
+  useEffect(startKeyboard, []);
   useEffect(() => {
     if (current.kind === 'inicio') void loadPerfil().catch(() => undefined);
   }, [current.kind]);

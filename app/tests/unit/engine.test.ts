@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { delay, localProgress, snapshot, spin } from '../../src/engine/morph';
-import { Governor, LEVELS, guessLevel } from '../../src/engine/quality';
+import { Governor, LEVELS, guessLevel, guessTier, readQuality } from '../../src/engine/quality';
+import { keyboardState } from '../../src/state/keyboard';
 import {
   KIND,
   buildShape,
@@ -164,5 +165,60 @@ describe('cielo', () => {
       expect(sky.stars).toHaveLength(280 * 4);
       expect(Math.max(...sky.lines.map(Math.abs))).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe('nivel de espectáculo', () => {
+  const phone = { cores: 6, memory: undefined, saveData: false, touch: true, calm: false };
+
+  it('móvil y tableta, la versión para móvil; ordenador, la completa', () => {
+    expect(guessTier(phone)).toBe('movil');
+    expect(guessTier({ ...phone, cores: 4 })).toBe('movil');
+    expect(guessTier({ ...phone, touch: false })).toBe('completo');
+  });
+
+  it('con poca potencia, ahorro de datos o menos movimiento, la ligera', () => {
+    for (const change of [{ cores: 2 }, { memory: 2 }, { saveData: true }, { calm: true }])
+      expect(guessTier({ ...phone, ...change })).toBe('ligero');
+    expect(guessTier({ ...phone, touch: false, calm: true })).toBe('ligero');
+  });
+
+  it('entiende lo que guardaban las versiones anteriores', () => {
+    expect(['alto', 'medio', 'ligero', 'fijo', 'auto', 'ligera', 'completa', 7].map(readQuality)).toEqual([
+      'completa',
+      'completa',
+      'ligera',
+      'ligera',
+      'auto',
+      'ligera',
+      'completa',
+      'auto',
+    ]);
+  });
+});
+
+describe('teclado del móvil', () => {
+  it('en iPhone tapa la página: se encoge lo que tapa', () => {
+    expect(keyboardState({ typing: true, full: 780, layout: 780, visible: 444, offset: 0 })).toEqual({
+      open: true,
+      covered: 336,
+    });
+    expect(keyboardState({ typing: true, full: 780, layout: 780, visible: 444, offset: 100 }).covered).toBe(
+      236,
+    );
+  });
+
+  it('en Android la página ya se ha encogido: solo se aparta la barra', () => {
+    expect(keyboardState({ typing: true, full: 780, layout: 450, visible: 450, offset: 0 })).toEqual({
+      open: true,
+      covered: 0,
+    });
+  });
+
+  it('la barra del navegador, o no estar escribiendo, no cuentan', () => {
+    expect(keyboardState({ typing: true, full: 780, layout: 700, visible: 700, offset: 0 }).open).toBe(false);
+    expect(keyboardState({ typing: false, full: 780, layout: 780, visible: 444, offset: 0 }).open).toBe(
+      false,
+    );
   });
 });

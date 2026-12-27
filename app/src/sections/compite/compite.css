@@ -951,8 +951,10 @@
   cursor: pointer;
 }
 
-.cp-fc-h:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .cp-fc-h:hover {
+    background: var(--surface-2);
+  }
 }
 
 .cp-fc-n {
@@ -1474,8 +1476,10 @@
   color: var(--ok);
 }
 
-.cp-tool:hover {
-  border-color: var(--red-ink);
+@media (hover: hover) {
+  .cp-tool:hover {
+    border-color: var(--red-ink);
+  }
 }
 
 .cp-tool[aria-pressed='true'] {

@@ -17,6 +17,8 @@ export const CSP = [
   "style-src 'self'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
+  // Los vídeos del móvil se descargan de esta web y se reproducen desde la memoria.
+  "media-src 'self' blob:",
   "connect-src 'self'",
   "worker-src 'self'",
   "manifest-src 'self'",
@@ -76,7 +78,17 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,webp,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,png,webp,svg,woff2,webmanifest}'],
+        // Las pantallas de arranque solo las usa el iPhone al instalarla: no se descargan con el resto.
+        globIgnores: ['**/arranque/**'],
+        // Los vídeos, solo cuando hacen falta: cada aparato guarda el suyo.
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/[^/]+\.mp4$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'videos', expiration: { maxEntries: 8 } },
+          },
+        ],
         navigateFallback: `${BASE}index.html`,
         navigateFallbackAllowlist: [/^\/validLance\/nueva\//],
         cleanupOutdatedCaches: true,

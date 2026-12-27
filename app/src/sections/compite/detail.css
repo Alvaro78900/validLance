@@ -501,8 +501,10 @@
   cursor: pointer;
 }
 
-.cp-star:hover {
-  background: var(--surface-3);
+@media (hover: hover) {
+  .cp-star:hover {
+    background: var(--surface-3);
+  }
 }
 
 .cp-star[aria-pressed='true'] {
@@ -893,9 +895,11 @@
   cursor: pointer;
 }
 
-.cp-tp-x:hover {
-  background: var(--surface-2);
-  color: var(--text);
+@media (hover: hover) {
+  .cp-tp-x:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
 }
 
 .cp-tp-b {
@@ -978,8 +982,10 @@
   cursor: pointer;
 }
 
-.cp-pr-del:hover {
-  color: var(--text);
+@media (hover: hover) {
+  .cp-pr-del:hover {
+    color: var(--text);
+  }
 }
 
 .cp-pr-add {

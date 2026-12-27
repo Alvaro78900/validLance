@@ -581,9 +581,11 @@
   cursor: pointer;
 }
 
-.ca-row:hover,
-.ca-face:hover {
-  border-color: var(--red);
+@media (hover: hover) {
+  .ca-row:hover,
+  .ca-face:hover {
+    border-color: var(--red);
+  }
 }
 
 .ca-row > svg {

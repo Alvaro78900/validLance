@@ -4,6 +4,7 @@
  * - El archivo nunca lleva claves de API, sesiones ni contraseñas (ver `redactSecrets`).
  * - Importar nunca ejecuta nada: solo lee JSON, lo comprueba campo a campo y descarta lo desconocido.
  */
+import { readQuality } from '../engine/quality';
 import type { Project } from './legacy';
 import type { Settings } from './db';
 
@@ -67,14 +68,12 @@ function readProject(value: unknown): Project | null | undefined {
   };
 }
 
-const QUALITIES: readonly Settings['quality'][] = ['auto', 'alto', 'medio', 'ligero', 'fijo'];
-
 function readSettings(value: unknown): Settings | undefined {
   if (!isRecord(value)) return undefined;
   return {
     hapticsEnabled: value['hapticsEnabled'] !== false,
     installHintDismissed: value['installHintDismissed'] === true,
-    quality: QUALITIES.find((q) => q === value['quality']) ?? 'auto',
+    quality: readQuality(value['quality']),
     showFps: value['showFps'] === true,
   };
 }

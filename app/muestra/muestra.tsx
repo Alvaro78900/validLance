@@ -6,12 +6,12 @@ import { signal } from '@preact/signals';
 import { render } from 'preact';
 import { App } from '../src/app/App';
 import { navigate, startNavigation } from '../src/app/navigation';
-import type { Quality } from '../src/engine/quality';
 import { refreshClassic } from '../src/state/classic';
 import { forgetAnswers } from '../src/state/firstTime';
 import { initStore, settings } from '../src/state/store';
+import { installed } from '../src/state/pwa';
 import { showToast } from '../src/state/toasts';
-import { liveStage, look } from '../src/state/visual';
+import { liveStage, tier } from '../src/state/visual';
 import { EXAMPLE } from './ejemplo';
 import '../src/styles/tokens.css';
 import '../src/styles/base.css';
@@ -21,17 +21,10 @@ import '../src/styles/universe.css';
 import '../src/styles/inicio.css';
 import './muestra.css';
 
-const LEVELS: readonly { readonly id: Quality; readonly label: string }[] = [
-  { id: 'auto', label: 'Auto' },
-  { id: 'alto', label: 'Alto' },
-  { id: 'medio', label: 'Medio' },
-  { id: 'ligero', label: 'Ligero' },
-  { id: 'fijo', label: 'Quieta' },
-];
-
 /** Cambia para volver a empezar. */
 const round = signal(0);
-const panelOpen = signal(false);
+/** Se elige cómo entrar una sola vez: después no hay nada encima de la app. */
+const chosen = signal(false);
 
 // Un archivo suelto no siempre deja cambiar la dirección: aquí no hace falta.
 for (const name of ['pushState', 'replaceState'] as const) {
@@ -56,66 +49,47 @@ function start(data: Readonly<Record<string, string>>): void {
   refreshClassic();
   navigate({ kind: 'inicio' });
   round.value++;
-  panelOpen.value = false;
+  chosen.value = true;
 }
 
-function Bar() {
-  const { quality } = settings.value;
+function Door() {
   return (
-    <div class="muestra-bar" role="group" aria-label="Muestra">
+    <main class="muestra-door">
+      <h1>ValidLance</h1>
+      <p>Muestra privada. Nada de lo que escribas se guarda: al recargar vuelve a estar vacía.</p>
       <button
         type="button"
-        aria-expanded={panelOpen.value}
+        class="btn btn--primary btn--wide"
         onClick={() => {
-          panelOpen.value = !panelOpen.value;
+          start({});
         }}
       >
-        Muestra{look.value === 'fijo' ? ' · imagen quieta' : ''}
+        Como la primera vez
       </button>
-      {panelOpen.value && (
-        <>
-          {LEVELS.map((level) => (
-            <button
-              key={level.id}
-              type="button"
-              aria-pressed={quality === level.id}
-              onClick={() => {
-                settings.value = { ...settings.value, quality: level.id };
-              }}
-            >
-              {level.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => {
-              start({});
-            }}
-          >
-            Primera vez, sin datos
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              start(EXAMPLE);
-            }}
-          >
-            Con proyecto de ejemplo
-          </button>
-        </>
-      )}
-    </div>
+      <button
+        type="button"
+        class="btn btn--wide"
+        onClick={() => {
+          start(EXAMPLE);
+        }}
+      >
+        Con un proyecto de ejemplo
+      </button>
+      <label class="muestra-fps">
+        <input
+          type="checkbox"
+          checked={settings.value.showFps}
+          onChange={(event) => {
+            settings.value = { ...settings.value, showFps: event.currentTarget.checked };
+          }}
+        />
+        Ver los fps arriba a la derecha
+      </label>
+    </main>
   );
 }
 
-function Muestra() {
-  return (
-    <>
-      <App key={round.value} />
-      <Bar />
-    </>
-  );
-}
+const Muestra = () => (chosen.value ? <App key={round.value} /> : <Door />);
 
 await initStore({
   dbName: 'validlance-muestra',
@@ -133,7 +107,9 @@ await initStore({
     },
   },
 });
-settings.value = { ...settings.value, quality: 'auto', showFps: true };
+settings.value = { ...settings.value, quality: 'auto', showFps: false };
+// Aquí dentro no se puede instalar.
+installed.value = true;
 startNavigation(window, { kind: 'inicio' });
 
 // Lo que aún vive en la versión clásica se abre en la web publicada: aquí dentro no está.
@@ -156,4 +132,4 @@ const root = document.getElementById('app');
 if (root) render(<Muestra />, root);
 
 // Para grabar el vídeo fotograma a fotograma.
-Object.assign(window, { muestra: { liveStage, settings, round, navigate, start, example: EXAMPLE } });
+Object.assign(window, { muestra: { liveStage, tier, settings, round, navigate, start, example: EXAMPLE } });

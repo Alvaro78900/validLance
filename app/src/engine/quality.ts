@@ -2,8 +2,20 @@
  * Niveles de calidad del motor visual: cuánto se dibuja según el aparato, y cuándo bajar de nivel solo.
  */
 export type Level = 'alto' | 'medio' | 'ligero';
-/** Lo que se elige en Ajustes: automático, un nivel concreto o la imagen quieta. */
-export type Quality = 'auto' | Level | 'fijo';
+/** Lo que se elige en Ajustes («Calidad visual»). */
+export type Quality = 'auto' | 'ligera' | 'completa';
+/**
+ * Los tres niveles de espectáculo: `ligero` (imágenes quietas), `movil` (un vídeo corto ya dibujado por
+ * pantalla) y `completo` (todo en directo). Dentro de `completo`, el motor aún baja de `Level` si va lento.
+ */
+export type Tier = 'ligero' | 'movil' | 'completo';
+
+/** Entiende también los valores que guardaban las versiones anteriores. */
+export function readQuality(value: unknown): Quality {
+  if (value === 'ligera' || value === 'ligero' || value === 'fijo') return 'ligera';
+  if (value === 'completa' || value === 'alto' || value === 'medio') return 'completa';
+  return 'auto';
+}
 
 export interface LevelSpec {
   readonly particles: number;
@@ -76,6 +88,22 @@ export interface Device {
   readonly memory: number | undefined;
   readonly saveData: boolean;
 }
+
+export interface Screen extends Device {
+  /** Se maneja con el dedo: móvil o tableta. */
+  readonly touch: boolean;
+  /** La persona ha pedido menos movimiento en su sistema. */
+  readonly calm: boolean;
+}
+
+/** Qué nivel de espectáculo le toca a este aparato, por lo que puede hacer y no por su ancho. */
+export function guessTier(screen: Screen): Tier {
+  if (screen.calm || guessLevel(screen) === 'ligero') return 'ligero';
+  return screen.touch ? 'movil' : 'completo';
+}
+
+/** Por debajo de estos fps, un vídeo de fondo sobra: se queda la imagen. */
+export const FILM_MIN_FPS = 45;
 
 /** Con qué nivel se empieza. Es una estimación: luego se mide y, si va justo, se baja. */
 export function guessLevel({ cores, memory, saveData }: Device): Level {

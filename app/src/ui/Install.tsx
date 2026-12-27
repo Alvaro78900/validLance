@@ -35,14 +35,28 @@ function IosSteps() {
   );
 }
 
+/** En Inicio, en una línea discreta. El hueco está siempre, para que nada salte si el aviso tarda en llegar. */
+export function InstallLink() {
+  return (
+    <div class="install-link">
+      {canOfferInstall() && <InstallButton label="Instalar como app" class="text-link" />}
+    </div>
+  );
+}
+
+interface InstallButtonProps {
+  readonly label?: string;
+  readonly class?: string;
+}
+
 /** Botón de instalar. En iPhone abre una hoja con los pasos. */
-export function InstallButton({ label = 'Instalar la app' }: { readonly label?: string }) {
+export function InstallButton({ label = 'Instalar la app', ...rest }: InstallButtonProps) {
   const [showSteps, setShowSteps] = useState(false);
   return (
     <>
       <button
         type="button"
-        class="btn btn--primary"
+        class={rest.class ?? 'btn btn--primary'}
         onClick={() => {
           if (canPromptInstall.value) void promptInstall();
           else setShowSteps(true);

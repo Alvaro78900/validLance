@@ -13,7 +13,7 @@ export interface Settings {
   readonly hapticsEnabled: boolean;
   /** La persona ya cerró la tarjeta de «Instala la app». */
   readonly installHintDismissed: boolean;
-  /** Cuánto se dibuja en los fondos animados. */
+  /** «Calidad visual»: cuánto espectáculo hay detrás de la interfaz. */
   readonly quality: Quality;
   /** Enseñar los fotogramas por segundo encima del fondo. */
   readonly showFps: boolean;

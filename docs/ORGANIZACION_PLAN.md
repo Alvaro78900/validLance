@@ -270,6 +270,14 @@ repositorio hasta que el propietario diga que se puede quitar.
 el detalle plegado. El análisis completo son 4 preguntas con su respuesta y «Tú y ellos»; los otros 5 apartados están en
 «Avanzado». No se ha quitado ninguna herramienta ni cambiado ningún dato guardado.
 
+**Móvil, paso 1: Inicio y Tu proyecto (hecho, a la espera de probarlo en un teléfono real):** hay tres niveles visuales:
+Ligero (imagen quieta), Móvil (imagen y vídeo corto) y Completo (dibujo en directo). Se eligen solos según el aparato y
+en Ajustes, «Calidad visual», se pueden cambiar. En móvil, la V y el agujero negro son vídeos de 6 segundos en bucle
+hechos con `app/peliculas/`; máximo por pantalla, 600 KB entre imagen y vídeo (lo vigila `npm run size`). El fondo del
+vídeo es el negro de la app y los bordes se difuminan, así que no depende de vídeos transparentes. En móvil el agujero
+negro no se gira ni tiene puntos que tocar: los mismos datos se abren desde las cuatro zonas y desde «Buscar». El resto
+de pantallas del móvil sigue con el dibujo en directo hasta el paso 2.
+
 **Primera vez (hecho):** «Empezar» lleva a 6 preguntas de una en una (`#/perfil/…`), con las opciones y los campos de la
 clásica. Cada respuesta enciende su estrella en «tu perfil»; luego Astro recoge las estrellas mientras cuenta lo que ha
 guardado de verdad, y de ahí nace el agujero negro. Se puede volver, saltar una pregunta o saltar todo. Lo que la clásica

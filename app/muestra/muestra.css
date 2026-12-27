@@ -1,26 +1,37 @@
-.muestra-bar {
-  position: fixed;
-  top: calc(56px + env(safe-area-inset-top, 0px));
-  left: 0;
-  right: 0;
-  z-index: 6;
+.muestra-door {
+  display: grid;
+  gap: 14px;
+  align-content: center;
+  max-width: 420px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 24px 20px;
+  text-align: center;
+}
+
+.muestra-door h1 {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.muestra-door p {
+  margin-bottom: 10px;
+  color: var(--muted);
+}
+
+.muestra-fps {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  pointer-events: none;
+  gap: 10px;
+  min-height: 48px;
+  color: var(--muted);
+  font-size: 0.9375rem;
 }
 
-.muestra-bar button {
-  min-height: 32px;
-  padding: 0 9px;
-  border: 0;
-  background: rgb(10 6 7 / 70%);
-  color: var(--faint);
-  font-size: 0.75rem;
-  pointer-events: auto;
-}
-
-.muestra-bar button[aria-pressed='true'] {
-  color: var(--white);
-  font-weight: 700;
+.muestra-fps input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--red);
 }

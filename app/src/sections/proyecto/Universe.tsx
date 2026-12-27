@@ -1,6 +1,7 @@
 /**
- * El universo de Tu proyecto: el agujero negro, tus datos como puntos unidos y tus 4 zonas. Al tocar una zona
- * o un punto, la vista vuela hasta allí y se abre su panel. Todo está también en una lista normal («Buscar»).
+ * El universo de Tu proyecto: el agujero negro y tus 4 zonas. En el ordenador, además, tus datos como puntos
+ * unidos: al tocar una zona o un punto, la vista vuela hasta allí y se abre su panel. En el móvil el agujero negro
+ * es un vídeo corto y tus datos se abren desde sus zonas. Todo está también en una lista normal («Buscar»).
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { afterOverlay } from '../../app/navigation';
@@ -10,11 +11,13 @@ import { projectGraph, type GraphNode, type ProjectGraph } from '../../domain/pr
 import { nextStep, zones, type Zone, type ZoneId } from '../../domain/project/journey';
 import { classic } from '../../state/classic';
 import { tapFeedback } from '../../state/haptics';
-import { liveStage, look } from '../../state/visual';
+import { liveStage, look, usesFilm, type Stage } from '../../state/visual';
+import { Film } from '../../ui/Film';
 import { GoLink } from '../../ui/GoLink';
 import { Icon, type IconName } from '../../ui/Icon';
 import { LazyView, once } from '../../ui/LazyView';
 import { Sheet } from '../../ui/Sheet';
+import { Sky } from '../../ui/Sky';
 import { NodeSheet } from './NodeSheet';
 import { SearchSheet } from './SearchSheet';
 import { ZoneSheet } from './ZoneSheet';
@@ -94,6 +97,9 @@ const GROUPS: readonly ZoneId[] = ['validacion', 'competencia', 'informacion', '
 
 type Open = { readonly zone: ZoneId } | { readonly node: string } | { readonly search: true } | null;
 
+/** El motor, solo si es él quien dibuja esta pantalla. */
+const projectStage = (): Stage | null => (usesFilm('proyecto') ? null : liveStage.value);
+
 const areaOf = (el: Element): Area => {
   const { x, y, width, height } = el.getBoundingClientRect();
   return { x, y, width, height };
@@ -120,7 +126,7 @@ function Names({
   readonly stageBox: { readonly current: HTMLDivElement | null };
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const stage = liveStage.value;
+  const stage = projectStage();
   useEffect(() => {
     const universe = stageBox.current;
     if (!stage || !universe || nodes.length === 0) return;
@@ -166,7 +172,7 @@ function Names({
 /** Envía tus datos y el sitio de la pantalla al motor, y avisa cuando tocas un punto. */
 function useUniverse(graph: ProjectGraph, open: Open, onPick: (id: string) => void) {
   const ref = useRef<HTMLDivElement>(null);
-  const stage = liveStage.value;
+  const stage = projectStage();
   const [moved, setMoved] = useState(false);
   const pick = useRef(onPick);
   pick.current = onPick;
@@ -317,7 +323,8 @@ export function Universe() {
     setOpen({ node: id });
   });
   const names = useMemo(() => namesFor(graph, open), [graph, open]);
-  const live = look.value === 'vivo';
+  const film = usesFilm('proyecto');
+  const live = !film && look.value === 'vivo';
   const close = () => {
     setOpen(null);
   };
@@ -337,9 +344,19 @@ export function Universe() {
     </div>
   );
   return (
-    <div class={`universe${live ? ' is-live' : ''}${open ? ' is-visiting' : ''}`}>
+    <div
+      class={`universe${live ? ' is-live' : ''}${film ? ' is-film' : ''}${open ? ' is-visiting' : ''}`}
+      data-zone={open && 'zone' in open ? open.zone : undefined}
+    >
       <div class="universe-stage" ref={ref}>
-        <img class="universe-hole" src={holeUrl} width="1000" height="640" alt="" decoding="async" />
+        {film ? (
+          <>
+            <Sky between />
+            <Film name="agujero" />
+          </>
+        ) : (
+          <img class="universe-hole" src={holeUrl} width="1000" height="640" alt="" decoding="async" />
+        )}
         {side('left')}
         {side('right')}
         <div class="universe-tools">

@@ -48,7 +48,7 @@ export default tseslint.config(
     rules: { ...jsxA11y.flatConfigs.recommended.rules },
   },
   {
-    files: ['*.config.{js,ts}', 'scripts/**', 'tests/e2e/**'],
+    files: ['*.config.{js,ts}', 'scripts/**', 'peliculas/*.mjs', 'tests/e2e/**'],
     languageOptions: { globals: { ...globals.node } },
   },
   { files: ['**/*.js', '**/*.mjs'], ...tseslint.configs.disableTypeChecked },

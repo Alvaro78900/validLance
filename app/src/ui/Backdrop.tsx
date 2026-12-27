@@ -5,9 +5,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { SceneName } from '../engine/engine';
 import { settings } from '../state/store';
-import { look, startStage, stats, type Stage } from '../state/visual';
+import { liveScene, look, startStage, stats, tier, warmEngine, type Stage } from '../state/visual';
+import { FpsMeter } from './FpsMeter';
 
-/** `scene`: la escena de esta pantalla, o `null` si no lleva. El lienzo es siempre el mismo. */
 /** En la primera vez no se gira la escena ni un toque salta su animación: cada toque es una respuesta. */
 const FIXED: ReadonlySet<SceneName | null> = new Set<SceneName>(['perfil', 'astro']);
 
@@ -18,10 +18,13 @@ const GRAB: Readonly<Partial<Record<SceneName, string>>> = {
   rivales: '.rivals-stage',
 };
 
-export function Backdrop({ scene }: { readonly scene: SceneName | null }) {
+/** `scene`: la escena de esta pantalla, o `null` si no lleva. El lienzo es siempre el mismo. */
+export function Backdrop({ scene: wanted }: { readonly scene: SceneName | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [stage, setStage] = useState<Stage | null>(null);
   const { quality, showFps } = settings.value;
+  const level = tier.value;
+  const scene = liveScene(wanted);
   // El motor no se descarga hasta que una pantalla lo pide.
   const used = useRef(false);
   if (scene) used.current = true;
@@ -45,7 +48,15 @@ export function Backdrop({ scene }: { readonly scene: SceneName | null }) {
       mine?.stop();
       setStage(null);
     };
-  }, [needed, quality]);
+  }, [needed, quality, level]);
+
+  useEffect(() => {
+    if (level !== 'movil' || !wanted || needed) return;
+    const timer = setTimeout(warmEngine, 3000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [level, wanted, needed]);
 
   useEffect(() => {
     stage?.show(scene);
@@ -112,16 +123,12 @@ export function Backdrop({ scene }: { readonly scene: SceneName | null }) {
   return (
     <>
       <canvas
-        key={quality}
+        key={`${quality}-${level}`}
         ref={canvas}
-        class={`backdrop is-${look.value}${scene ? '' : ' is-leaving'}`}
+        class={`backdrop is-${look.value}${scene ? '' : ' is-leaving'}${level === 'completo' ? '' : ' is-quick'}`}
         aria-hidden="true"
       />
-      {showFps && scene && now && (
-        <p class="fps">
-          {now.idle ? 'En reposo' : `${now.fps} fps`} · {now.level} · {now.particles.toLocaleString('es-ES')}
-        </p>
-      )}
+      {showFps && <FpsMeter detail={scene && now ? `motor ${now.level}` : level} />}
     </>
   );
 }

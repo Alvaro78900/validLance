@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { PANEL, expect, openWithClassicData, tabBar, test, waitForApp } from './fixtures';
+import { chooseLive, PANEL, expect, openWithClassicData, tabBar, test, waitForApp } from './fixtures';
 
 const TABS = ['Tu proyecto', 'Ruta', 'Agentes', 'Comunidad', 'Tú'];
 const SCREENS = [
@@ -60,16 +60,12 @@ test('la primera vez: Inicio con la frase y dos botones; quien ya tiene proyecto
 test('Inicio con movimiento: el motor se descarga después, se puede tocar desde el principio y se retira al entrar', async ({
   page,
 }) => {
-  await page.goto('./#/ajustes');
-  await page
-    .getByRole('group', { name: 'Movimiento y calidad' })
-    .getByRole('button', { name: 'Ligero' })
-    .click();
+  await chooseLive(page);
   await page.getByRole('switch', { name: 'Ver la fluidez' }).check();
   await page.goto('./#/inicio');
   const canvas = page.locator('canvas.backdrop');
   await expect(canvas).toHaveClass(/is-vivo/);
-  await expect(page.getByText(/ fps · ligero · 6000/)).toBeVisible();
+  await expect(page.getByText(/^\d+ fps motor ligero$/)).toBeVisible();
   // Arrastrar gira la escena; tocar un botón responde al momento.
   await page.mouse.move(100, 200);
   await page.mouse.down();
@@ -287,10 +283,7 @@ test('Tu proyecto con movimiento: el universo se dibuja, se gira, se vuelve a ce
   page,
 }) => {
   await openWithClassicData(page, '#/ajustes');
-  await page
-    .getByRole('group', { name: 'Movimiento y calidad' })
-    .getByRole('button', { name: 'Ligero' })
-    .click();
+  await chooseLive(page);
   await page.goto('./#/proyecto');
   await expect(page.locator('canvas.backdrop')).toHaveClass(/is-vivo/);
   await expect(page.locator('.universe')).toHaveClass(/is-live/);
@@ -438,9 +431,10 @@ test('nada se sale de la pantalla a lo ancho (320 px)', async ({ page }) => {
     await page.waitForTimeout(150);
     const { total, overflow } = await page.evaluate(() => {
       const visible = [...document.querySelectorAll('.pane:not([hidden]) *, .inicio *')].filter(
-        // A propósito: el agujero negro se corta en el borde y las preguntas rápidas se deslizan de lado.
+        // A propósito: los bordes negros de la V y del agujero negro pasan del borde y las preguntas rápidas se deslizan de lado.
         (el) =>
-          el.getBoundingClientRect().width > 0 && !el.matches('.universe-hole, .chat-quick *, .inicio-still'),
+          el.getBoundingClientRect().width > 0 &&
+          !el.matches('.universe-hole, .film, .film *, .chat-quick *'),
       );
       return {
         total: visible.length,

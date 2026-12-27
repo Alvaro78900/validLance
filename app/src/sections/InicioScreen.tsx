@@ -1,17 +1,19 @@
 /**
- * Inicio, la primera pantalla: la V, la frase y dos botones. La V la dibuja el motor visual (o la imagen
- * quieta); aquí está lo que se lee y se toca, disponible desde el primer momento.
+ * Inicio, la primera pantalla: la V, la frase y dos botones. En el ordenador la V la dibuja el motor; en el
+ * móvil es un vídeo corto. Aquí está lo que se lee y se toca, disponible desde el primer momento.
  */
 import { useState } from 'preact/hooks';
 import { navigate } from '../app/navigation';
 import { classicUrl } from '../app/router';
-import stillUrl from '../assets/inicio.webp';
 import { isFirstTime } from '../state/classic';
 import { tapFeedback } from '../state/haptics';
-import { look } from '../state/visual';
+import { usesFilm } from '../state/visual';
+import { Film } from '../ui/Film';
 import { Icon } from '../ui/Icon';
 import { ImportButton } from '../ui/ImportButton';
+import { InstallLink } from '../ui/Install';
 import { Sheet } from '../ui/Sheet';
+import { Sky } from '../ui/Sky';
 
 const PHRASE = 'Valida tu idea antes de gastar un euro';
 
@@ -45,17 +47,23 @@ function Phrase() {
 export function InicioScreen() {
   const [asking, setAsking] = useState(false);
   const [skipped, setSkipped] = useState(false);
+  const film = usesFilm('inicio');
   const enter = (): void => {
     navigate({ kind: 'tab', tab: 'proyecto' });
   };
   return (
     <main
-      class={`inicio${skipped ? ' is-skipped' : ''}${look.value === 'fijo' ? ' is-still' : ''}`}
+      class={`inicio${skipped ? ' is-skipped' : ''}${film ? ' is-film' : ''}`}
       onPointerUp={() => {
         setSkipped(true);
       }}
     >
-      {look.value === 'fijo' && <img class="inicio-still" src={stillUrl} width="900" height="630" alt="" />}
+      {film && (
+        <div class="inicio-art">
+          <Sky />
+          <Film name="v" />
+        </div>
+      )}
       <div class="inicio-body">
         <Phrase />
         <div class="inicio-actions">
@@ -81,6 +89,7 @@ export function InicioScreen() {
           >
             Continuar mi proyecto
           </button>
+          {film && <InstallLink />}
         </div>
       </div>
       <Sheet

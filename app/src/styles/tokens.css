@@ -3,6 +3,14 @@
  * Negro, rojo, granate y blanco. Celeste, solo en la esfera de Compite; morado, solo en la estrella Público.
  * Bien, regular y mal se distinguen con icono, palabra y tono, no con otro color.
  */
+@font-face {
+  font-family: Inter;
+  src: url('../assets/inter.woff2') format('woff2');
+  font-weight: 400 800;
+  /* Si no llega a tiempo se usa la del móvil toda la visita: el texto nunca cambia de tamaño a la vista. */
+  font-display: optional;
+}
+
 :root {
   --black: #0a0607;
   --surface: #140b0d;
@@ -25,12 +33,25 @@
   --ok: #ffffff;
   --warn: #ff8a9c;
 
+  /* Una sola escala para toda la app: esquinas, letra, separaciones, sombra y tiempos. */
+  --radius-lg: 24px;
   --radius: 16px;
   --radius-sm: 10px;
   --radius-pill: 999px;
   --gap: 16px;
+  --edge: 20px;
 
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --t-xs: 0.75rem;
+  --t-sm: 0.875rem;
+  --t-md: 1rem;
+  --t-lg: 1.125rem;
+  --t-xl: 1.375rem;
+
+  --lift: 0 8px 24px rgb(0 0 0 / 45%);
+  --press: 0.12s;
+  --move: 0.28s;
+
+  --font: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);

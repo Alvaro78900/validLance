@@ -17,6 +17,8 @@ body {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   overscroll-behavior: none;
+  /* Sin el zoom de los dos toques seguidos. */
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -26,7 +28,8 @@ body {
 }
 
 #app {
-  height: 100dvh;
+  /* La altura de verdad, sin la barra del navegador ni lo que tapa el teclado (ver keyboard.ts). */
+  height: calc(100dvh - var(--kb, 0px));
 }
 
 h1,
@@ -38,6 +41,20 @@ ol,
 dl,
 dd {
   margin: 0;
+}
+
+/* Sin palabras sueltas en la última línea. */
+p,
+li,
+dd,
+span {
+  text-wrap: pretty;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
 ul,

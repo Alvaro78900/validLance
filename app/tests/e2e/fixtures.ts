@@ -40,6 +40,19 @@ export async function waitForApp(page: Page): Promise<void> {
   await page.waitForFunction(() => document.documentElement.dataset['ready'] === '1');
 }
 
+/**
+ * Pone el dibujo en directo («Completa») en un aparato que dice ser modesto: así el motor dibuja lo mínimo, que
+ * aquí no hay tarjeta gráfica.
+ */
+export async function chooseLive(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 2 });
+  });
+  await page.goto('./#/ajustes');
+  await page.reload();
+  await page.getByRole('group', { name: 'Calidad visual' }).getByRole('button', { name: 'Completa' }).click();
+}
+
 /** Falla la prueba si hay errores en la consola o en la página. */
 export const test = base.extend<{ consoleErrors: string[] }>({
   consoleErrors: [

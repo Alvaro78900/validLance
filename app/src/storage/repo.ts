@@ -2,6 +2,7 @@
  * Operaciones con los datos guardados en la versión nueva: cargar al abrir, guardar copias de la
  * versión clásica, ajustes, importar un archivo y borrar. Todo pasa por aquí para que sea fácil de probar.
  */
+import { readQuality } from '../engine/quality';
 import {
   DEFAULT_SETTINGS,
   addLegacyBackup,
@@ -72,7 +73,8 @@ export async function saveSettings(db: Database, settings: Settings): Promise<vo
 }
 
 async function currentSettings(db: Database): Promise<Settings> {
-  return { ...DEFAULT_SETTINGS, ...(await readKv(db, 'settings')) };
+  const saved = { ...DEFAULT_SETTINGS, ...(await readKv(db, 'settings')) };
+  return { ...saved, quality: readQuality(saved.quality) };
 }
 
 /**

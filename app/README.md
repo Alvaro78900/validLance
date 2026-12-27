@@ -112,3 +112,14 @@ app/
 - Lo mismo está siempre en una lista normal: el botón «Buscar en tu proyecto» (`sections/proyecto/SearchSheet.tsx`).
 - `npm run muestra` construye `dist-muestra/validlance-muestra.html`: la app en un solo archivo, con un proyecto de
   ejemplo que solo vive en la memoria y el medidor de fluidez, para probarla en un móvil sin publicar nada.
+
+## Vídeos del móvil
+
+La V y el agujero negro del móvil se generan una vez en el ordenador, con `node peliculas/generar.mjs <v|agujero> <carpeta>`:
+deja 180 fotogramas PNG que luego se pasan a vídeo con `ffmpeg` (`src/assets/movil/`). El primer fotograma es la imagen fija.
+`peliculas/arranque.py` hace las pantallas de arranque del iPhone a partir de un fotograma.
+
+- `*.h264.mp4`: lo lee cualquier móvil. `agujero.hevc.mp4`: más limpio con menos peso, donde se puede.
+- `*.av1.mp4`: para navegadores sin los otros dos formatos (por ejemplo, el de las pruebas).
+
+La letra es [Inter](https://rsms.me/inter/) (licencia SIL Open Font License 1.1), recortada a los caracteres que se usan.

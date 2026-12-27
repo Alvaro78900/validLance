@@ -12,6 +12,9 @@ const BUDGET = {
   firstScreenJs: 100,
   firstScreenCss: 25,
   lazyChunk: 80,
+  font: 30,
+  /** Imagen fija + el vídeo más pesado que se puede descargar en un móvil (sin comprimir). */
+  mobileArt: 600,
 };
 
 const gz = (file) => gzipSync(readFileSync(join(DIST, file)), { level: 9 }).length;
@@ -36,6 +39,15 @@ const rows = [
   ['Primera pantalla · total (con HTML)', totalKb, BUDGET.firstScreenTotal],
   ...lazy.map((f) => [`Aparte · ${f.replace('assets/', '')}`, gz(f) / KB, BUDGET.lazyChunk]),
 ];
+
+const size = (file) => statSync(join(DIST, file)).size / KB;
+for (const name of ['v', 'agujero']) {
+  const own = assets.filter((f) => f.startsWith(`assets/${name}`));
+  const still = own.find((f) => f.endsWith('.webp'));
+  const film = Math.max(...own.filter((f) => /\.(h264|hevc)-.*\.mp4$/.test(f)).map(size));
+  rows.push([`Móvil · imagen y vídeo de «${name}»`, still ? size(still) + film : NaN, BUDGET.mobileArt]);
+}
+rows.push(['Tipografía', size(assets.find((f) => f.endsWith('.woff2'))), BUDGET.font]);
 
 let failed = 0;
 for (const [name, kb, max] of rows) {

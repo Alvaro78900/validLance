@@ -120,6 +120,9 @@ test('la hoja se cierra deslizando hacia abajo y con Escape', async ({ page }) =
   const sheet = page.getByRole('dialog');
   await open.click();
   await expect(sheet).toBeVisible();
+  await sheet.evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+  );
   const head = sheet.locator('.sheet-head');
   const box = await head.boundingBox();
   if (!box) throw new Error('sin cabecera');

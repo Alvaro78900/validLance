@@ -1,7 +1,7 @@
 /** La parte visual de Compite: la capa de energía, la espiral y los competidores como grupos de puntos. */
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, openWithClassicData, test } from './fixtures';
+import { chooseLive, expect, openWithClassicData, test } from './fixtures';
 
 const RIVALS = [
   { id: 'a', name: 'Tostador Uno', price: 24, type: 'direct', good: 'Buen café', bad: 'Tarda en llegar' },
@@ -16,14 +16,6 @@ const withRivals = async (page: Page, sheet: readonly object[]) => {
     localStorage.setItem('lv_panel_v1', JSON.stringify(panel));
   }, sheet);
   await page.reload();
-};
-
-const live = async (page: Page) => {
-  await page.goto('./#/ajustes');
-  await page
-    .getByRole('group', { name: 'Movimiento y calidad' })
-    .getByRole('button', { name: 'Ligero' })
-    .click();
 };
 
 const map = (page: Page) => page.getByRole('group', { name: 'Mapa de tus competidores' });
@@ -78,7 +70,7 @@ test('con movimiento: la capa se analiza, un toque lo salta, y se viaja hasta un
   page.on('pageerror', (e) => errors.push(e.message));
   await openWithClassicData(page, '#/ruta');
   await withRivals(page, RIVALS);
-  await live(page);
+  await chooseLive(page);
   await page.goto('./#/ruta/compite');
   await expect(page.locator('.sp.is-live')).toBeVisible();
   await expect(page.locator('canvas.backdrop')).toHaveClass(/is-vivo/);

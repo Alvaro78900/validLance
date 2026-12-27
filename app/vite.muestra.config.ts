@@ -1,4 +1,7 @@
-/** Construye la muestra (`muestra/`) en un solo archivo HTML, con todo dentro. */
+/**
+ * Construye la muestra (`muestra/`): un archivo HTML con todo dentro, menos los vídeos, que van al lado en
+ * la misma carpeta para que no retrasen el arranque.
+ */
 import { readFileSync, writeFileSync } from 'node:fs';
 import preact from '@preact/preset-vite';
 import { defineConfig, type Plugin } from 'vite';
@@ -18,7 +21,12 @@ function singleFile(): Plugin {
       html = html.replace(
         /<script type="module"[^>]*src="\.\/([^"]+)"[^>]*><\/script>/g,
         (_, file: string) => {
-          scripts.push(readFileSync(OUT + file, 'utf8').replaceAll('</script', '<\\/script'));
+          // Los vídeos, por su nombre a secas: el código va dentro de la página y se buscan a su lado.
+          const code = readFileSync(OUT + file, 'utf8').replace(
+            /new URL\(([`"'][^`"']+\.mp4[`"']),\s*import\.meta\.url\)\.href/g,
+            '$1',
+          );
+          scripts.push(code.replaceAll('</script', '<\\/script'));
           return '';
         },
       );
@@ -38,7 +46,9 @@ export default defineConfig({
   build: {
     outDir: OUT,
     emptyOutDir: true,
-    assetsInlineLimit: 1_000_000,
+    // Al lado del HTML: el código va dentro de él, y desde ahí los busca.
+    assetsDir: '',
+    assetsInlineLimit: (file) => !file.endsWith('.mp4'),
     modulePreload: false,
     target: 'es2022',
     rolldownOptions: { output: { codeSplitting: false } },

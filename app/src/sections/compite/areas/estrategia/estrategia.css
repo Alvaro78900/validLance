@@ -98,8 +98,10 @@
   background: linear-gradient(170deg, rgb(110 20 35 / 40%), var(--surface) 65%);
 }
 
-.es-q:hover {
-  border-color: var(--red);
+@media (hover: hover) {
+  .es-q:hover {
+    border-color: var(--red);
+  }
 }
 
 .es-q-from {

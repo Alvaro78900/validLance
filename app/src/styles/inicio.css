@@ -31,17 +31,24 @@
   transition: opacity 0.55s ease-in;
 }
 
+/* No tapa ningún título: va junto al botón de ajustes, sobre negro. */
 .fps {
-  position: absolute;
-  top: calc(10px + var(--safe-top));
-  left: 0;
-  right: 0;
-  z-index: 2;
+  position: fixed;
+  top: calc(18px + var(--safe-top));
+  right: calc(56px + var(--safe-right));
+  z-index: 4;
+  padding: 0 6px;
+  background: var(--black);
   color: var(--muted);
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
-  text-align: center;
   pointer-events: none;
+}
+
+/* En el móvil no cruza nada por delante de la pantalla nueva: el fondo se apaga y ya está. */
+.backdrop.is-leaving.is-quick {
+  z-index: auto;
+  transition-duration: 0.2s;
 }
 
 .inicio {
@@ -53,15 +60,89 @@
   touch-action: none;
 }
 
-/* La imagen quieta va en el mismo sitio que la V del motor. */
-.inicio-still {
+/* Ya dibujado (móvil): la V arriba, centrada en el sitio que deja libre la frase. */
+.inicio.is-film {
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: var(--black);
+}
+
+.inicio-art {
+  position: relative;
+  align-self: stretch;
+  min-height: 0;
+  margin-top: var(--safe-top);
+  container-type: size;
+}
+
+.film {
   position: absolute;
-  top: 35%;
+  top: 50%;
   left: 50%;
-  width: min(126.4vw, 100vh);
-  height: auto;
-  transform: translate(-50%, -50%);
-  mask: radial-gradient(closest-side, #000 74%, transparent);
+  translate: -50% -50%;
+  pointer-events: none;
+  /* Sus bordes ya son del negro de la app; esto borra cualquier diferencia de color del vídeo. */
+  -webkit-mask: radial-gradient(closest-side, #000 90%, transparent);
+  mask: radial-gradient(closest-side, #000 90%, transparent);
+  animation: film-in 0.35s ease-out;
+}
+
+.film img,
+.film video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.film video {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.film.is-playing video {
+  opacity: 1;
+}
+
+/* El iPhone pone un botón de reproducir encima si no deja arrancar el vídeo: aquí manda la imagen. */
+.film video::-webkit-media-controls {
+  display: none !important;
+}
+
+@keyframes film-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.film--v {
+  /* Un poco más ancha que la pantalla: la órbita llega casi de borde a borde sin cortarse. */
+  width: min(112cqw, 122.7cqh, 620px);
+  aspect-ratio: 1296 / 1056;
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: #ffe9ec;
+  pointer-events: none;
+}
+
+.sky-twinkle {
+  animation: twinkle 5s ease-in-out infinite alternate;
+}
+
+.sky-twinkle:nth-child(odd) {
+  animation-duration: 7s;
+}
+
+@keyframes twinkle {
+  to {
+    opacity: 0.15;
+  }
 }
 
 .inicio-body {
@@ -96,6 +177,40 @@
   animation: none;
 }
 
+/* En el móvil la frase está desde el principio: sube un poco y ya se lee. */
+.is-film .inicio-letter {
+  animation: none;
+}
+
+.is-film .inicio-body {
+  gap: 24px;
+  padding-top: 8px;
+  padding-bottom: calc(8px + var(--safe-bottom));
+  animation: rise 0.3s var(--ease);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* El hueco del enlace de instalar está siempre: nada salta si aparece tarde. */
+.install-link {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+}
+
+.install-link .text-link {
+  gap: 8px;
+  padding: 0 12px;
+  color: var(--muted);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
 .inicio-actions {
   display: grid;
   gap: 10px;
@@ -107,9 +222,12 @@
     align-items: center;
   }
 
-  .inicio-still {
-    top: 50%;
-    left: 27%;
+  .inicio.is-film {
+    grid-template: minmax(0, 1fr) / 54% 46%;
+  }
+
+  .is-film .inicio-body {
+    padding-left: 0;
   }
 
   .inicio-body {
@@ -133,7 +251,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .inicio-letter {
+  .inicio-letter,
+  .sky-twinkle {
     animation: none;
   }
 }

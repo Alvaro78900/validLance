@@ -6,8 +6,7 @@
   min-height: 100%;
 }
 
-.universe,
-.inicio.is-still {
+.universe {
   /* Unas pocas estrellas quietas. */
   background:
     radial-gradient(1.2px 1.2px at 12% 18%, rgb(255 255 255 / 70%), transparent),
@@ -176,8 +175,10 @@
   transform: rotate(38deg);
 }
 
-.zone:hover .zone-name {
-  color: var(--red-ink);
+@media (hover: hover) {
+  .zone:hover .zone-name {
+    color: var(--red-ink);
+  }
 }
 
 .zone:active {
@@ -245,6 +246,105 @@
   }
 }
 
+/* ── En el móvil: el agujero negro ya dibujado, sobre negro limpio ── */
+.universe.is-film {
+  background: none;
+}
+
+.is-film .universe-stage {
+  container-type: size;
+  padding: 16px calc(var(--edge) + var(--safe-right)) 12px calc(var(--edge) + var(--safe-left));
+}
+
+.film--agujero {
+  width: min(122cqw, 150cqh, 720px);
+  aspect-ratio: 1296 / 864;
+  transition: transform var(--move) var(--ease);
+}
+
+.is-film .zone::before,
+.is-film .zone::after {
+  display: none;
+}
+
+/* Las dos de arriba empiezan a la misma altura; las dos de abajo acaban a la misma. */
+.is-film .zone {
+  align-content: start;
+  /* La lupa va en medio de las dos de abajo. */
+  max-width: min(156px, calc(50cqw - 28px));
+  padding: 6px 0;
+  transition:
+    transform var(--press),
+    filter var(--press),
+    opacity 0.2s;
+}
+
+.is-film .zone--competencia,
+.is-film .zone--organizacion {
+  align-content: end;
+}
+
+.is-film .zone:active {
+  filter: brightness(1.35);
+  transition-duration: 0s;
+}
+
+.is-film .zone-name {
+  font-size: var(--t-lg);
+  text-wrap: balance;
+}
+
+.is-film .zone-line {
+  font-size: var(--t-sm);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.is-film .universe-foot {
+  gap: 16px;
+  padding: 8px calc(var(--edge) + var(--safe-right)) 20px calc(var(--edge) + var(--safe-left));
+}
+
+/* Al abrir una zona, la vista se inclina hacia ella y los nombres dejan sitio. */
+.is-film .universe-tools,
+.is-film .universe-foot {
+  transition: opacity 0.2s;
+}
+
+.is-film.is-visiting .zone,
+.is-film.is-visiting .universe-tools,
+.is-film.is-visiting .universe-foot {
+  opacity: 0;
+}
+
+.is-film.is-visiting .film--agujero {
+  transform: scale(1.08);
+}
+
+.is-film[data-zone='validacion'] .film--agujero {
+  transform: scale(1.1) translate(3%, 4%);
+}
+
+.is-film[data-zone='informacion'] .film--agujero {
+  transform: scale(1.1) translate(-3%, 4%);
+}
+
+.is-film[data-zone='competencia'] .film--agujero {
+  transform: scale(1.1) translate(3%, -4%);
+}
+
+.is-film[data-zone='organizacion'] .film--agujero {
+  transform: scale(1.1) translate(-3%, -4%);
+}
+
+/* Sin universo en marcha detrás, el panel es macizo: su texto se lee sin nada debajo. */
+@media (max-width: 1023px) {
+  .is-film .sheet-panel--glass,
+  .sheet-ghost {
+    background: linear-gradient(var(--surface-3), var(--surface) 45%);
+  }
+}
+
 /* Con el motor en marcha, el universo se dibuja detrás: sobran la imagen, las estrellas y los hilos fijos. */
 .shell--universe {
   position: relative;
@@ -307,7 +407,7 @@
 }
 
 /* Si no caben entre los nombres de las zonas, suben. */
-@media (max-width: 379px) {
+@media (max-width: 349px) {
   .universe-tools {
     bottom: 84px;
   }
@@ -326,8 +426,10 @@
   opacity: 0;
 }
 
-.tool:hover {
-  border-color: var(--red-ink);
+@media (hover: hover) {
+  .tool:hover {
+    border-color: var(--red-ink);
+  }
 }
 
 .names {
@@ -443,8 +545,10 @@
   cursor: pointer;
 }
 
-.found-row:hover .row-title {
-  color: var(--red-ink);
+@media (hover: hover) {
+  .found-row:hover .row-title {
+    color: var(--red-ink);
+  }
 }
 
 /* Ruta: las 5 herramientas unidas por un camino. */

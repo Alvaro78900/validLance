@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, openWithClassicData, tabBar, test } from './fixtures';
+import { chooseLive, expect, openWithClassicData, tabBar, test } from './fixtures';
 
 const question = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
 const choose = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
@@ -123,11 +123,7 @@ test('abrir «Astro procesa» sin haber contestado no crea nada: empieza por la 
 });
 
 test('con movimiento: cada paso sale solo, se entra sin tocar nada y «atrás» no vuelve', async ({ page }) => {
-  await page.goto('./#/ajustes');
-  await page
-    .getByRole('group', { name: 'Movimiento y calidad' })
-    .getByRole('button', { name: 'Ligero' })
-    .click();
+  await chooseLive(page);
   await page.goto('./#/perfil/objetivo');
   const canvas = page.locator('canvas.backdrop');
   await expect(canvas).toHaveClass(/is-vivo/);

@@ -3,13 +3,14 @@
  */
 import { useState } from 'preact/hooks';
 import { classicUrl } from '../app/router';
-import type { Quality } from '../engine/quality';
+import type { Quality, Tier } from '../engine/quality';
 import { formatDateTime, plural } from '../lib/format';
 import { canVibrate } from '../lib/platform';
 import { readErrorLog, wipeErrorLog } from '../state/errors';
 import { installed } from '../state/pwa';
 import { exportMyData, legacyMeta, resetMyData, settings, status, updateSettings } from '../state/store';
 import { showToast } from '../state/toasts';
+import { tier } from '../state/visual';
 import type { ErrorEntry } from '../storage/db';
 import { copyErrorReport } from '../ui/ErrorScreen';
 import { Icon } from '../ui/Icon';
@@ -137,22 +138,27 @@ function AppSettings() {
 }
 
 const QUALITY: readonly { readonly id: Quality; readonly label: string }[] = [
-  { id: 'auto', label: 'Automático' },
-  { id: 'alto', label: 'Alto' },
-  { id: 'medio', label: 'Medio' },
-  { id: 'ligero', label: 'Ligero' },
-  { id: 'fijo', label: 'Sin movimiento' },
+  { id: 'auto', label: 'Automática' },
+  { id: 'ligera', label: 'Ligera' },
+  { id: 'completa', label: 'Completa' },
 ];
+
+const TIER_NOW: Readonly<Record<Tier, string>> = {
+  ligero: 'imágenes fijas, lo que menos batería gasta',
+  movil: 'la versión para móvil, nítida y fluida',
+  completo: 'todo en directo y en 3D',
+};
 
 function MotionSettings() {
   const { quality, showFps } = settings.value;
   return (
     <section class="card" aria-labelledby="set-motion">
       <h2 id="set-motion" class="card-title">
-        Movimiento y calidad
+        Calidad visual
       </h2>
       <p class="muted" id="set-motion-desc">
-        En automático elijo según tu dispositivo y bajo solo si va lento.
+        Ahora ves {TIER_NOW[tier.value]}.
+        {quality === 'auto' && ' Lo elijo según tu dispositivo, y bajo solo si va lento.'}
       </p>
       <div class="choice-row" role="group" aria-labelledby="set-motion">
         {QUALITY.map((q) => (
@@ -173,7 +179,7 @@ function MotionSettings() {
             Ver la fluidez
           </label>
           <span class="row-desc" id="set-fps-desc">
-            Enseña los fotogramas por segundo en la pantalla de Inicio. 60 es lo ideal.
+            Enseña los fotogramas por segundo. 60 es lo ideal.
           </span>
         </span>
         <input
