@@ -147,6 +147,7 @@ export class Web {
   private nodeGoal = new Float32Array(0);
   private linkGoal = new Float32Array(0);
   positions: readonly Vec3[] = [];
+  private plain = false;
   /** Hacia dónde van los puntos (si se mueven). */
   private goals: readonly Vec3[] | null = null;
 
@@ -286,8 +287,10 @@ export class Web {
     if (b) b.needsUpdate = true;
   }
 
-  set(data: UniverseData, positions: readonly Vec3[], halfW: number, halfH: number): void {
+  /** `plain`: solo tus datos, sin cometas de adorno (el mapa de competidores). */
+  set(data: UniverseData, positions: readonly Vec3[], halfW: number, halfH: number, plain = false): void {
     this.data = data;
+    this.plain = plain;
     this.goals = null;
     this.positions = positions;
     const at = new Map(data.nodes.map((n, i) => [n.id, positions[i] ?? ([0, 0, 0] as const)]));
@@ -307,7 +310,7 @@ export class Web {
         if (a && b) segments.push({ a, b, info: [1, i / 16, (i + 1) / 16, 0], ends: [next.id, next.id] });
       }
     }
-    this.segments = [...segments, ...comets(halfW, halfH)];
+    this.segments = plain ? segments : [...segments, ...comets(halfW, halfH)];
     const fresh = this.nodeLight.length !== data.nodes.length;
     if (fresh) this.nodeLight = new Float32Array(data.nodes.length);
     this.linkLight = new Float32Array(this.segments.length);
@@ -332,7 +335,8 @@ export class Web {
       if (!ends) return focus.kind === 'todo' ? 0.75 : 0.3;
       const [a, b] = ends;
       if (info[0] === 1) return focus.kind === 'todo' ? 0.9 : 0.12;
-      if (focus.kind === 'todo') return group.get(a) === group.get(b) ? 0.3 : 0.13;
+      if (focus.kind === 'todo')
+        return group.get(a) === group.get(b) ? (this.plain ? 0.6 : 0.3) : this.plain ? 0.38 : 0.13;
       if (focus.kind === 'grupo')
         return group.get(a) === focus.group && group.get(b) === focus.group ? 0.8 : 0.05;
       return a === focus.id || b === focus.id ? 1.4 : 0.03;

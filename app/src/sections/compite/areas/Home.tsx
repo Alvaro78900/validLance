@@ -9,6 +9,7 @@ import type { SectionId } from '../../../domain/compite/sectionIds';
 import { SECTIONS, sectionStatus } from '../../../domain/compite/sections';
 import { Icon } from '../../../ui/Icon';
 import { goTo, openRival, startAt, takeLastSection } from './nav';
+import { RivalMap } from './RivalMap';
 
 const ADVANCED = SECTIONS.filter((s) => !s.essential);
 
@@ -76,7 +77,9 @@ function FaceToFace({ panel }: { readonly panel: PanelObject | null }) {
   return (
     <section class="cs-block" aria-labelledby="ca-face-t">
       <h3 id="ca-face-t">Tú y ellos</h3>
-      <p class="fine">Del más barato al más caro, con lo que has apuntado. Toca uno para completarlo.</p>
+      <p class="fine">Con lo que has apuntado. Toca uno para acercarte.</p>
+      <RivalMap panel={panel} />
+      <p class="fine">Del más barato al más caro. Toca uno para completarlo.</p>
       <ul class="ca-list">
         {rows.map((row) => (
           <li key={row.id}>

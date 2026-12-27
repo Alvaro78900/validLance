@@ -31,6 +31,9 @@ const painted = (): Promise<void> =>
 /** Lo que tarda en irse el fondo al salir de Inicio (menos de 0,6 s). */
 const LEAVE_MS = 580;
 
+/** La escena que pide la pantalla abierta en Ruta (Compite o el mapa de competidores), o `null`. */
+export const routeScene = signal<'compite' | 'rivales' | null>(null);
+
 export interface Stage {
   readonly engine: Engine;
   /** Enciende una escena, o (con `null`) dispersa las partículas y se para. */

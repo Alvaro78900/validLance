@@ -15,6 +15,7 @@ import { BottomBar, tabLabel } from '../ui/BottomBar';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { Header } from '../ui/Header';
 import { LazyView, once } from '../ui/LazyView';
+import { routeScene } from '../state/visual';
 import { OfflineBanner } from '../ui/OfflineBanner';
 import { Toasts } from '../ui/Toasts';
 import { placeOf, route, visitedTabs } from './navigation';
@@ -153,10 +154,12 @@ export function App() {
   }
 
   const universe = current.kind === 'tab' && current.tab === 'proyecto' && showsUniverse();
+  const inRoute = current.kind === 'tab' && current.tab === 'ruta' ? routeScene.value : null;
+  const scene = universe ? 'proyecto' : inRoute;
   return (
     <>
-      <Backdrop key="fondo" scene={universe ? 'proyecto' : null} />
-      <div key="app" class={`shell${universe ? ' shell--universe' : ''}`}>
+      <Backdrop key="fondo" scene={scene} />
+      <div key="app" class={`shell${scene ? ' shell--universe' : ''}`}>
         <Header />
         <OfflineBanner />
         <main class="stage">

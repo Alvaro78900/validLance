@@ -258,6 +258,14 @@ verde y ámbar en Compite y en los avisos. Bien, regular y mal se distinguirán 
 Los pasos 6 y 7 son los más grandes, porque hay que pasar funciones que hoy solo están en la clásica. Se
 entregarán por partes. En el paso 1 se actualiza la regla de la barra y la de los colores en `CLAUDE.md`.
 
+**Compite, visual (hecho, solo interfaz):** la capa de energía celeste, la espiral en la que se abre y las estrellas
+Público y Precio se dibujan ya con el motor común, sobre el mismo lienzo que el resto de la app. En «Tú y ellos», cada
+competidor es un grupo de puntos: un punto por cada dato apuntado de verdad, y lo que falta no se dibuja. El sitio de
+cada grupo no significa nada, solo sirve para que quepan. Al tocar uno, la vista viaja hasta él y salen sus datos; la
+lista de siempre sigue debajo. Sin motor o con «Reducir movimiento» hay imágenes quietas con las mismas funciones. La
+escena anterior (`space/scene.ts`, `shaders.ts`, `colors.ts` y el dibujo `Spiral`) ya no se usa, pero sigue en el
+repositorio hasta que el propietario diga que se puede quitar.
+
 **Compite, claridad (hecho):** cada pantalla va en el mismo orden: la respuesta, una sola cosa que hacer («Ahora») y
 el detalle plegado. El análisis completo son 4 preguntas con su respuesta y «Tú y ellos»; los otros 5 apartados están en
 «Avanzado». No se ha quitado ninguna herramienta ni cambiado ningún dato guardado.

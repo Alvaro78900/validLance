@@ -4,6 +4,8 @@
  * Se descarga aparte (con la librería OGL dentro) después de pintar la interfaz.
  */
 import { Camera, Geometry, Mesh, Program, Renderer, RenderTarget, Transform, Triangle, Vec3 } from 'ogl';
+import { Bodies } from './bodies';
+import { buildClusters, clusterNodes } from './clusters';
 import { Hole } from './hole';
 import { layoutNodes, type UniverseData } from './layout';
 import { snapshot } from './morph';
@@ -44,9 +46,10 @@ import {
   type ShapeName,
 } from './shapes';
 import { buildSky } from './sky';
+import { buildSpace, orbRadius, starsInScene, type SpaceData } from './space';
 import { Web, type Focus } from './web';
 
-export type SceneName = 'inicio' | 'perfil' | 'astro' | 'polvo' | 'proyecto';
+export type SceneName = 'inicio' | 'perfil' | 'astro' | 'polvo' | 'proyecto' | 'compite' | 'rivales';
 
 interface SceneSpec {
   readonly shape: ShapeName | null;
@@ -60,6 +63,10 @@ interface SceneSpec {
   readonly universe: boolean;
   /** «Tu perfil»: la constelación con tus respuestas. */
   readonly profile?: ProfilePlace;
+  /** Compite: la capa de energía, la espiral y sus estrellas. */
+  readonly space?: boolean;
+  /** Tus competidores como grupos de puntos. */
+  readonly clusters?: boolean;
 }
 
 /** Un trozo de la pantalla, en píxeles. */
@@ -88,6 +95,8 @@ const SCENES: Readonly<Record<SceneName, SceneSpec>> = {
   astro: { shape: null, travel: 0.9, solid: [0, 0.35, 0], flash: -1, universe: false, profile: 'astro' },
   polvo: { shape: 'polvo', travel: 0.55, solid: [0, 0.4, 0], flash: -1, universe: false },
   proyecto: { shape: 'agujero', travel: 0.9, solid: [0, 0.35, 0], flash: -1, universe: true },
+  compite: { shape: null, travel: 0.9, solid: [0, 0.35, 0], flash: -1, universe: false, space: true },
+  rivales: { shape: null, travel: 0.9, solid: [0, 0.35, 0], flash: -1, universe: false, clusters: true },
 };
 
 /** Lo que dura el arranque como máximo, en segundos. */
@@ -107,6 +116,10 @@ const ANSWER_SECONDS = 0.6;
 const ASTRO_POINTS = 2300;
 /** Y cuántas se ven en vuelo durante la primera vez. */
 const FLYING_POINTS = 5000;
+/** Lo que tarda la capa en abrirse en espiral, y lo que tardan en encenderse las estrellas que salen de ella. */
+const OPEN_SECONDS = 0.9;
+const REVEAL_SECONDS = 1;
+const REVEAL_WAIT = 0.4;
 const NO_ANSWERS: ProfileData = { stars: Array.from({ length: 6 }, () => 'pendiente'), current: 0 };
 
 const IDLE_AFTER_MS = 10_000;
@@ -166,6 +179,10 @@ export class Engine {
     uWeb: { value: 0 },
     uUnit: { value: 20 },
     uThin: { value: 2 },
+    uFlow: { value: 0 },
+    uTurn: { value: [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+    uIce: { value: 0 },
+    uEnergy: { value: 0 },
     uRes: { value: [1, 1] },
   };
   private readonly pointUniforms = {
@@ -181,6 +198,7 @@ export class Engine {
     uBeat: { value: 0 },
     uCalm: { value: 0 },
     uAstro: { value: 1 },
+    uSpark: { value: 1 },
   };
 
   private readonly count: number;
@@ -201,10 +219,20 @@ export class Engine {
   private readonly solid: Mesh;
   private readonly hole: Hole;
   private readonly web: Web;
+  private readonly bodies: Bodies;
+  private space: SpaceData | null = null;
+  private spaceOpen = 0;
+  /** Cuánto se ha encendido la capa desde que entras (0 a 1). */
+  private formed = 0;
+  /** Segundos desde que empiezan a encenderse las estrellas. */
+  private revealTime = 0;
+  /** Dónde está la capa en el lienzo: al salir de Compite se apaga sin moverse. */
+  private orb = { x: 0, y: 0, unit: 1 };
   private profile: ProfileData = NO_ANSWERS;
   /** Lo que tarda el viaje en marcha, en segundos. */
   private travel = 1;
-  private graph: UniverseData = { nodes: [], links: [] };
+  private project: UniverseData = { nodes: [], links: [] };
+  private rivals: UniverseData = { nodes: [], links: [] };
   /** El hueco de la pantalla donde va el universo y, con un panel abierto, el que queda libre. */
   private area: Area | null = null;
   private free: Area | null = null;
@@ -274,6 +302,7 @@ export class Engine {
     for (const mesh of [this.solid, this.rocks, this.points]) mesh.setParent(this.world);
     this.hole = new Hole(gl, this.world, this.shared);
     this.web = new Web(gl, this.world, this.shared);
+    this.bodies = new Bodies(gl, this.world, this.shared);
 
     const triangle = new Triangle(gl);
     this.blur = new Mesh(gl, {
@@ -335,19 +364,36 @@ export class Engine {
       Object.assign(this.view, this.goal(next));
       if (next.universe) this.view.distance *= 1.5;
     }
+    // Al volver a Compite el polvo está suelto: la cámara ya puede estar en su sitio.
+    else if ((next.space || next.clusters) && this.scene === SCENES.polvo)
+      Object.assign(this.view, this.goal(next));
+    this.looking = { kind: 'todo' };
+    this.free = null;
     const { profile: place } = next;
+    const before = this.scene;
+    this.scene = next;
+    if (next.universe || next.clusters) this.place();
     this.depart(
-      next.shape === null
-        ? buildProfile(this.count, this.profile, place ?? 'cielo')
-        : buildShape(next.shape, this.count),
+      next.shape !== null
+        ? buildShape(next.shape, this.count)
+        : next.space
+          ? this.spaceShape()
+          : next.clusters
+            ? buildClusters(this.count, this.graph, this.web.positions)
+            : buildProfile(this.count, this.profile, place ?? 'cielo'),
       next.travel,
     );
     // Del perfil a Tu proyecto, todo se contrae en un punto y de ahí nace el agujero negro.
-    this.pointUniforms.uPinch.value = next.universe && this.scene.profile ? 0.94 : 0;
+    this.pointUniforms.uPinch.value = next.universe && before.profile ? 0.94 : 0;
     this.pointUniforms.uCalm.value =
-      place || this.scene.profile ? Math.min(0.8, FLYING_POINTS / LEVELS[this.level].particles) : 0;
-    this.scene = next;
-    if (next.universe) this.place();
+      place || before.profile || next.space || before.space || next.clusters
+        ? Math.min(0.8, FLYING_POINTS / LEVELS[this.level].particles)
+        : 0;
+    this.revealTime = 0;
+    if (next.space && !before.space) {
+      this.formed = 0;
+      this.spaceOpen = this.space?.phase === 'abierta' ? 1 : 0;
+    }
     if (place) this.placeStars(place);
     this.solidStart = this.shared.uSolid.value;
     this.sceneTime = instant ? 99 : 0;
@@ -366,11 +412,58 @@ export class Engine {
       burst: this.pointUniforms.uBurst.value,
       time: this.time,
       pinch: this.pointUniforms.uPinch.value,
+      flow: this.shared.uFlow.value,
+      turn: this.shared.uTurn.value,
     });
     this.to = to;
     this.travel = travel;
     this.upload('from', this.from);
     this.upload('to', this.to);
+  }
+
+  /** Los puntos que tocan en esta escena: los de tu proyecto o los de tus competidores. */
+  private get graph(): UniverseData {
+    return this.scene.clusters ? this.rivals : this.project;
+  }
+
+  private spaceShape(): Float32Array {
+    const { space } = this;
+    return buildSpace(this.count, space?.phase === 'abierta', space ? starsInScene(space) : []);
+  }
+
+  /** Compite: en qué momento está, dónde va en la pantalla y dónde salen sus estrellas. */
+  setSpace(next: SpaceData): void {
+    const before = this.space;
+    this.space = next;
+    if (!this.scene.space) return;
+    if (before) this.follow(before.stage, next.stage);
+    else Object.assign(this.view, this.goal(this.scene));
+    const open = next.phase === 'abierta';
+    if (before && open === (before.phase === 'abierta')) {
+      // La misma forma: si las estrellas han cambiado de sitio, sus partículas van con ellas.
+      const key = (s: SpaceData): string =>
+        starsInScene(s)
+          .map(({ x, y, r }) => [x, y, r].map((v) => v.toFixed(2)).join())
+          .join('|');
+      if (open && key(before) !== key(next)) {
+        this.to = this.spaceShape();
+        this.upload('to', this.to);
+      }
+    } else {
+      this.depart(this.spaceShape(), OPEN_SECONDS);
+      this.pointUniforms.uPinch.value = 0;
+      this.sceneTime = 0;
+      this.revealTime = -REVEAL_WAIT;
+    }
+    this.touch();
+  }
+
+  /** Si la página se ha movido, la escena se mueve con ella al momento. */
+  private follow(before: Area, next: Area): void {
+    const { clientWidth, clientHeight } = this.options.canvas;
+    if (before.width !== next.width || before.height !== next.height) return;
+    this.view.left += (2 * (next.x - before.x)) / Math.max(1, clientWidth);
+    this.view.up -= (2 * (next.y - before.y)) / Math.max(1, clientHeight);
   }
 
   private placeStars(place: ProfilePlace): void {
@@ -430,6 +523,7 @@ export class Engine {
   /** Salta al final de la animación en marcha. */
   finish(): void {
     this.sceneTime = Math.max(this.sceneTime, INTRO_SECONDS);
+    this.revealTime = Math.max(this.revealTime, REVEAL_SECONDS);
   }
 
   /** Arrastrar para girar un poco la escena; al soltar, vuelve sola. */
@@ -467,6 +561,7 @@ export class Engine {
   /** El hueco de la pantalla donde va el universo de Tu proyecto. */
   setArea(area: Area): void {
     const resized = area.width !== this.area?.width || area.height !== this.area.height;
+    if (this.area && this.scene.clusters) this.follow(this.area, area);
     this.area = area;
     if (resized) this.place();
     this.touch();
@@ -474,9 +569,30 @@ export class Engine {
 
   /** Tus datos: qué puntos hay y cómo se unen. */
   setGraph(graph: UniverseData): void {
-    this.graph = graph;
-    this.place();
+    this.project = graph;
+    if (this.scene.universe) this.place();
   }
+
+  /** Tus competidores y lo que has apuntado de cada uno. */
+  setRivals(graph: UniverseData): void {
+    this.rivals = graph;
+    if (!this.scene.clusters) return;
+    this.place();
+    this.depart(buildClusters(this.count, graph, this.web.positions), ANSWER_SECONDS);
+    this.sceneTime = 0;
+    this.touch();
+  }
+
+  /** La escena ha salido de la pantalla: no se dibuja hasta que vuelva. */
+  setAwake(on: boolean): void {
+    this.awake = on;
+    this.farewell = 2;
+    this.touch();
+  }
+
+  private awake = true;
+  /** Fotogramas que quedan por dibujar antes de parar (para que no se quede nada a medias). */
+  private farewell = 0;
 
   /** Vuela hacia un grupo o un punto. `free`: la parte de la pantalla que no tapa el panel. */
   focus(focus: Focus, free: Area | null = null): void {
@@ -515,7 +631,8 @@ export class Engine {
   }
 
   private place(): void {
-    if (!this.scene.universe) return;
+    const { clusters } = this.scene;
+    if (!this.scene.universe && !clusters) return;
     const { clientWidth, clientHeight } = this.options.canvas;
     const { width, height } = this.area ?? { width: clientWidth, height: clientHeight * 0.6 };
     const unit = this.unit();
@@ -526,7 +643,14 @@ export class Engine {
       (width / 2 - (wide ? 290 : 195)) / unit,
       (height / 2 - (wide ? 120 : 100)) / unit,
     ] as const;
-    this.web.set(this.graph, layoutNodes(this.graph, halfW, halfH, label), halfW, halfH);
+    const { graph } = this;
+    this.web.set(
+      graph,
+      clusters ? clusterNodes(graph, halfW, halfH) : layoutNodes(graph, halfW, halfH, label),
+      halfW,
+      halfH,
+      clusters,
+    );
     this.web.focus(this.looking);
   }
 
@@ -539,7 +663,7 @@ export class Engine {
         ? n?.group === looking.group
         : looking.kind === 'punto' && n?.id === looking.id;
     });
-    const pull = looking.kind === 'punto' ? 0.8 : 0.85;
+    const pull = this.scene.clusters ? 1 : looking.kind === 'punto' ? 0.8 : 0.85;
     const mean = (k: 0 | 1 | 2): number =>
       chosen.length ? (chosen.reduce((sum, p) => sum + p[k], 0) / chosen.length) * pull : 0;
     return [mean(0), mean(1), mean(2)];
@@ -551,8 +675,21 @@ export class Engine {
     const width = Math.max(1, clientWidth);
     const height = Math.max(1, clientHeight);
     const tan = Math.tan((FOV * Math.PI) / 360);
-    if (scene.universe) {
-      const near = { todo: 1, grupo: 1.7, punto: 2.2 }[this.looking.kind];
+    if (scene.space && this.space) {
+      const { stage } = this.space;
+      return {
+        x: 0,
+        y: 0,
+        z: 0,
+        distance: height / (2 * tan * orbRadius(stage.width, stage.height)),
+        left: ((stage.x + stage.width / 2) / width) * 2 - 1,
+        up: 1 - ((stage.y + stage.height / 2) / height) * 2,
+        pitch: 0,
+        roll: 0,
+      };
+    }
+    if (scene.universe || scene.clusters) {
+      const near = { todo: 1, grupo: scene.clusters ? 2.1 : 1.7, punto: 2.2 }[this.looking.kind];
       const box = this.free ?? this.area ?? { x: 0, y: 0, width, height: height * 0.7 };
       const [x, y, z] = this.target();
       return {
@@ -562,8 +699,8 @@ export class Engine {
         distance: height / (2 * tan * this.unit() * near * this.zoom),
         left: ((box.x + box.width / 2) / width) * 2 - 1,
         up: 1 - ((box.y + box.height / 2) / height) * 2,
-        pitch: 0.17,
-        roll: -0.12,
+        pitch: scene.clusters ? 0 : 0.17,
+        roll: scene.clusters ? 0 : -0.12,
       };
     }
     if (scene.profile) {
@@ -613,13 +750,14 @@ export class Engine {
 
     const aspect = width / height;
     this.camera.perspective({ aspect });
-    if (!this.scene.universe) Object.assign(this.view, this.goal(this.scene));
+    if (!this.scene.universe && !this.scene.clusters) Object.assign(this.view, this.goal(this.scene));
 
     this.points.geometry.setDrawRange(0, Math.min(this.count, spec.particles));
     this.rocks.geometry.setInstancedCount(Math.min(LEVELS[this.options.level].rocks, spec.rocks));
     this.pointUniforms.uScale.value = (height * this.renderer.dpr) / 95;
 
     this.pointUniforms.uAstro.value = Math.min(1, ASTRO_POINTS / spec.particles);
+    this.pointUniforms.uSpark.value = spec.glow > 0 ? 0.5 : 1;
     this.pointUniforms.uBoost.value = spec.boost;
     this.pointUniforms.uSeen.value = spec.seen;
     this.pointUniforms.uSwirl.value = spec.swirl;
@@ -712,12 +850,58 @@ export class Engine {
     const dim = this.looking.kind === 'todo' ? 1 : 0.5;
     this.pointUniforms.uSwirl.value = LEVELS[this.level].swirl * (dim === 1 ? 1 : 0.3);
     shared.uHole.value += (lit * dim - shared.uHole.value) * (1 - Math.exp(-dt * (lit ? 3.2 : 9)));
-    if (scene.profile) shared.uWeb.value += (1 - shared.uWeb.value) * (1 - Math.exp(-dt * 5));
+    this.stepSpace(dt);
+    if (scene.clusters) shared.uWeb.value = smooth(0.2, 0.8, t);
+    else if (scene.profile) shared.uWeb.value += (1 - shared.uWeb.value) * (1 - Math.exp(-dt * 5));
     else shared.uWeb.value = lit * smooth(0.45, 1.3, t);
     this.web.visible = shared.uWeb.value > 0;
     this.web.step(1 - Math.exp(-dt * 7));
     this.setSpin();
     this.draw();
+  }
+
+  /** Las corrientes de energía, cuánto se ha abierto la espiral y el encendido de las estrellas. */
+  private stepSpace(dt: number): void {
+    const { shared, scene, space } = this;
+    const ease = (now: number, goal: number, speed: number): number =>
+      now + (goal - now) * (1 - Math.exp(-dt * speed));
+    const on = scene.space === true && space !== null;
+    shared.uIce.value = ease(shared.uIce.value, on ? 1 : 0, on ? 4 : 9);
+    shared.uEnergy.value = ease(shared.uEnergy.value, on && space.phase === 'analiza' ? 1 : 0, 4);
+    // El tiempo se acumula (no se multiplica) para que acelerar no dé saltos.
+    shared.uFlow.value += dt * (1 + shared.uEnergy.value * 5);
+    const open = on && space.phase === 'abierta';
+    this.formed = on ? Math.max(this.formed, smooth(0.25, 0.85, this.sceneTime)) : this.formed;
+    if (on) this.spaceOpen = ease(this.spaceOpen, open ? 1 : 0, 4.5);
+    this.revealTime = open ? this.revealTime + dt : 0;
+    const [yaw, pitch] = on ? [-this.yaw, this.pitch] : [0, 0];
+    const [cy, sy, cx, sx] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
+    shared.uTurn.value = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
+  }
+
+  private drawSpace(): void {
+    const { shared, view, renderer, space } = this;
+    const { width, height } = renderer.gl.canvas;
+    if (this.scene.space)
+      this.orb = {
+        x: ((view.left + 1) / 2) * width,
+        y: ((view.up + 1) / 2) * height,
+        unit: height / (2 * Math.tan((FOV * Math.PI) / 360) * view.distance),
+      };
+    this.bodies.update({
+      ...this.orb,
+      dpr: renderer.dpr,
+      time: this.time,
+      flow: shared.uFlow.value,
+      // La capa se enciende cuando las partículas ya la han dibujado.
+      show: shared.uIce.value * (this.scene.space ? this.formed : 1),
+      energy: shared.uEnergy.value,
+      power: (LEVELS[this.level].glow > 0 ? 0.62 : 1.1) * (1 - 0.4 * this.spaceOpen),
+      open: this.spaceOpen,
+      reveal: Math.min(1, Math.max(0, this.revealTime / REVEAL_SECONDS)),
+      turn: shared.uTurn.value,
+      stars: space ? starsInScene(space) : [],
+    });
   }
 
   private setSpin(): void {
@@ -744,8 +928,10 @@ export class Engine {
     const { gl } = renderer;
     const { view, shared } = this;
     // En Tu proyecto la vista se mece un poco, como si flotaras.
-    const yaw = this.yaw + shared.uHole.value * 0.07 * Math.sin(this.time * 0.17);
-    const pitch = this.pitch + view.pitch + shared.uHole.value * 0.025 * Math.sin(this.time * 0.13);
+    // En Compite no se mueve la cámara: gira la capa, y sus estrellas siguen encima de sus botones.
+    const [byHand, tilt] = this.scene.space ? [0, 0] : [this.yaw, this.pitch];
+    const yaw = byHand + shared.uHole.value * 0.07 * Math.sin(this.time * 0.17);
+    const pitch = tilt + view.pitch + shared.uHole.value * 0.025 * Math.sin(this.time * 0.13);
     camera.position.set(
       view.x + Math.sin(yaw) * Math.cos(pitch) * view.distance,
       view.y + Math.sin(pitch) * view.distance,
@@ -765,7 +951,8 @@ export class Engine {
     const middle = new Vec3(0, 0, 0).applyMatrix4(camera.projectionViewMatrix);
     this.glow.program.uniforms['uCenter'] = { value: [0.5 + middle.x / 2, 0.5 + middle.y / 2] };
     // Las constelaciones son de Inicio: aquí las líneas son relaciones de verdad entre tus datos.
-    if (this.lines) this.lines.visible = !this.scene.universe && !this.scene.profile;
+    if (this.lines) this.lines.visible = this.scene.shape !== null && !this.scene.universe;
+    this.drawSpace();
 
     if (targets) {
       this.aimBeams();
@@ -835,6 +1022,7 @@ export class Engine {
     // Si nadie toca, dibuja a unos 20 fps para no gastar batería.
     if (idle && ms < IDLE_FRAME_MS - 4) return;
     this.last = now;
+    if (!this.awake && this.farewell-- <= 0) return;
     this.step(Math.min(0.05, ms / 1000));
     if (idle) {
       this.report(true);

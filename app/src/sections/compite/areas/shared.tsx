@@ -43,11 +43,11 @@ export function useSteps<T extends string>(initial: T) {
   return { tab, setTab, act };
 }
 
-/** Sin análisis todavía: lo que sale de él pide tocar la espiral primero. */
+/** Sin análisis todavía: lo que sale de él pide analizar primero. */
 export function NeedsAnalysis() {
   return (
     <div class="note">
-      Para esto, primero analiza tu idea: toca la espiral en Compite.{' '}
+      Para esto, primero analiza tu idea: toca la capa de energía en Compite.{' '}
       <button
         type="button"
         class="btn btn--small"
@@ -55,7 +55,7 @@ export function NeedsAnalysis() {
           goTo('compite');
         }}
       >
-        Ir a la espiral
+        Ir a Compite
       </button>
     </div>
   );

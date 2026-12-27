@@ -41,7 +41,7 @@ export function Beacons() {
           style={{
             left: `${String(b.x)}%`,
             top: `calc(50% + ${String(b.y)}px)`,
-            animationDelay: `${String(i * 0.4)}s`,
+            animationDelay: `${String(i * 0.32)}s`,
           }}
         >
           <i />

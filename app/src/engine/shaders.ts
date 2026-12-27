@@ -1,6 +1,7 @@
 /** Programas de dibujo (GLSL 3.00). Los colores salen todos de la paleta: negro, rojo, granate y blanco. */
 import { STAGGER, SWIRL } from './morph';
 import { ASTRO_SPIN } from './shapes';
+import { DISK, DISK_SPIN } from './space';
 
 const f = (n: number): string => n.toFixed(4);
 
@@ -25,7 +26,8 @@ in float seed;
 uniform mat4 modelViewMatrix, projectionMatrix;
 uniform mat3 uSpin;
 uniform vec2 uRes;
-uniform float uMix, uTime, uScale, uBoost, uSolid, uFlash, uBurst, uSeen, uSwirl, uPinch, uBeat, uCalm, uAstro;
+uniform float uMix, uTime, uScale, uBoost, uSolid, uFlash, uBurst, uSeen, uSwirl, uPinch, uBeat, uCalm, uAstro, uSpark, uFlow, uEnergy;
+uniform mat3 uTurn;
 uniform vec2 uBefore;
 out vec3 vColor;
 out vec4 vStroke;
@@ -40,11 +42,32 @@ vec4 look(float k) {
   if (is(k, 6.0)) return vec4(1.7, uSwirl, 0.75, 0.0);
   if (is(k, 7.0)) return vec4(1.5, 0.2, 0.5, 0.0);
   if (is(k, 8.0)) return vec4(3.1 / uBoost, (0.6 + 0.6 * uBeat) / uBoost, 0.45 + 0.4 * uBeat, 0.0);
+  if (is(k, 9.0)) return vec4(1.5, 0.3 + 0.3 * uEnergy, 0.9, 0.0);
+  if (is(k, 10.0)) return vec4(1.6, 0.25 + 0.25 * uSpark, 0.9, 0.0);
+  if (is(k, 11.0) || is(k, 12.0)) return vec4(1.5, 0.22, 0.5, 0.0);
   return vec4(1.6, 0.6, 0.4, 0.0);
+}
+/** Todo es rojo, menos la capa de energía de Compite (celeste) y la estrella Público (morada). */
+vec3 tint(float k) {
+  float v = fract(seed * 13.3);
+  if (is(k, 9.0) || is(k, 13.0)) return mix(vec3(0.14, 0.50, 0.86), vec3(0.52, 0.86, 1.0), v);
+  if (is(k, 11.0)) return mix(vec3(0.34, 0.07, 0.56), vec3(0.66, 0.30, 0.95), v);
+  return mix(vec3(0.46, 0.045, 0.075), vec3(0.95, 0.17, 0.21), v);
 }
 vec3 turned(vec4 p) {
   if (is(p.w, 3.0)) return uSpin * p.xyz;
- if (is(p.w, 8.0)) {
+  if (is(p.w, 9.0)) {
+    float w = uFlow * 0.3 * (1.0 + 0.5 * sin(p.y * 4.0)), cw = cos(w), sw = sin(w);
+    float k = 1.0 + 0.04 * sin(uFlow * 1.3 + p.y * 6.0 + p.x * 4.0);
+    return uTurn * (vec3(p.x * cw + p.z * sw, p.y, p.z * cw - p.x * sw) * k);
+  }
+  if (is(p.w, 10.0)) {
+    float w = -uFlow * ${f(DISK_SPIN)}, cw = cos(w), sw = sin(w);
+    float u = p.x * cw - p.y * sw, v = p.x * sw + p.y * cw;
+    const float C = ${f(DISK.cos)}, S = ${f(DISK.sin)}, RC = ${f(DISK.rollCos)}, RS = ${f(DISK.rollSin)};
+    return uTurn * vec3(u * RC - v * C * RS + p.z * S * RS, u * RS + v * C * RC - p.z * S * RC, v * S + p.z * C);
+  }
+  if (is(p.w, 8.0)) {
     vec3 q = p.xyz * (1.0 + 0.045 * sin(uTime * 2.4 - p.y * 9.0)) * (1.0 + 0.1 * uBeat);
     float w = uTime * ${f(ASTRO_SPIN)}, cw = cos(w), sw = sin(w);
     return vec3(q.x * cw + q.z * sw, q.y, q.z * cw - q.x * sw);
@@ -107,8 +130,13 @@ void main() {
     light *= mix(1.0, step(fract(seed * 977.0), shown) * max(0.6, uCalm * 3.0), min(1.0, moving * 1.6));
     if (is(from.w, 8.0)) light *= step(fract(seed * 331.0), max(uAstro, e));
   }
-  vec3 red = mix(vec3(0.46, 0.045, 0.075), vec3(0.95, 0.17, 0.21), fract(seed * 13.3));
-  vColor = mix(red, vec3(1.0, 0.88, 0.87), clamp(l.z * fract(seed * 7.9) + uFlash * 0.3, 0.0, 1.0)) * light;
+  // La energía de Compite: con la pasada de brillo hacen falta menos y más tenues, o se quema.
+  float a9 = is(from.w, 9.0) || is(from.w, 13.0) ? 1.0 : 0.0, b9 = is(to.w, 9.0) ? 1.0 : 0.0;
+  float energy = mix(a9, b9, e);
+  if (max(a9, b9) > 0.0) light *= mix(1.0, step(fract(seed * 331.0), min(1.0, uAstro * 2.4)), energy);
+  light *= mix(1.0, uSpark, max(energy, max(a9, b9) * min(1.0, moving * 2.0)));
+  vec3 own = mix(tint(from.w), tint(to.w), e);
+  vColor = mix(own, mix(vec3(1.0, 0.88, 0.87), vec3(0.90, 0.97, 1.0), energy), clamp(l.z * fract(seed * 7.9) + uFlash * 0.3, 0.0, 1.0)) * light;
 }`;
 
 export const POINTS_FRAG = /* glsl */ `#version 300 es
@@ -279,7 +307,7 @@ precision mediump float;
 in vec2 vUv;
 uniform sampler2D tNear, tFar;
 uniform vec2 uCenter;
-uniform float uAspect, uTime, uFlash, uRays, uFade, uSolid, uHalo, uHole;
+uniform float uAspect, uTime, uFlash, uRays, uFade, uSolid, uHalo, uHole, uIce;
 uniform vec4 uBeam0, uBeam1, uBeam2;
 out vec4 color;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -319,8 +347,9 @@ void main() {
   }
   float beams = beam(uBeam0, vUv, fog) + beam(uBeam1, vUv, fog) + beam(uBeam2, vUv, fog) * 0.6;
   c += mix(vec3(0.62, 0.06, 0.09), vec3(1.0, 0.62, 0.6), uFlash) * beams * lit;
-  // Al saturarse, el rojo tira a rosa: se frena el azul para no salir de la paleta.
-  c.b = min(c.b, c.g * 1.12);
+  // Al saturarse, el rojo tira a rosa: se frena el azul para no salir de la paleta (salvo en Compite, que
+  // tiene su celeste y su morado).
+  c.b = min(c.b, c.g * 1.12 + uIce);
   // Un grano mínimo evita que se vean escalones en los degradados oscuros.
   c += (h(vUv * 917.0 + uTime) - 0.5) / 255.0;
   color = vec4(c * uFade, 0.0);

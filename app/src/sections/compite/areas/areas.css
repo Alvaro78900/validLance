@@ -704,3 +704,143 @@
     transition: none;
   }
 }
+
+/* Tus competidores como grupos de puntos */
+.rivals-stage {
+  position: relative;
+  height: 290px;
+  margin-inline: -8px;
+  overflow: clip;
+}
+
+.rivals-stage.is-full {
+  height: 350px;
+}
+
+@media (width >= 1024px) {
+  .rivals-stage,
+  .rivals-stage.is-full {
+    height: 380px;
+  }
+}
+
+.rivals-stage.is-live {
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+/* El toque es grande y está centrado en el grupo; el nombre queda debajo. */
+.rivals-name {
+  position: absolute;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  width: 128px;
+  min-height: 88px;
+  padding: 64px 0 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  cursor: pointer;
+  translate: -50% -34px;
+  transition: opacity 0.2s;
+}
+
+.rivals-name span,
+.rivals-me,
+.rivals-fact {
+  overflow: hidden;
+  max-width: 100%;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: rgb(10 6 7 / 66%);
+  color: var(--white);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Con muchos, los nombres son más estrechos para que no se pisen. */
+.is-full .rivals-name {
+  width: 88px;
+}
+
+.rivals-name span {
+  display: -webkit-box;
+  border-radius: var(--radius-sm);
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.rivals-me {
+  position: absolute;
+  translate: -50% 12px;
+  color: var(--red-ink);
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.rivals-fact {
+  position: absolute;
+  max-width: 128px;
+  font-weight: 500;
+  translate: -50% 12px;
+  pointer-events: none;
+}
+
+.is-visiting .rivals-name,
+.is-visiting .rivals-me {
+  opacity: 0;
+}
+
+.rivals-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.rivals-still line {
+  stroke: rgb(255 138 156 / 32%);
+  vector-effect: non-scaling-stroke;
+}
+
+.rivals-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--white) 25%, var(--red) 60%);
+  box-shadow: 0 0 18px 5px rgb(196 30 58 / 65%);
+  translate: -50% -50%;
+}
+
+.rivals-dot--me {
+  width: 9px;
+  height: 9px;
+}
+
+.rivals-facts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.rivals-facts > div {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr);
+  gap: 10px;
+}
+
+.rivals-facts dt {
+  color: var(--faint);
+}
+
+.rivals-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

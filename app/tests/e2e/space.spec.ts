@@ -34,7 +34,9 @@ const addRival = async (page: Page, name: string) => {
   return page.locator('.cs-card').filter({ hasText: name });
 };
 
-test('Compite: tocas la espiral, contestas lo que falta y salen Público y Precio', async ({ page }) => {
+test('Compite: tocas la capa de energía, contestas lo que falta y salen Público y Precio', async ({
+  page,
+}) => {
   await openWithClassicData(page, '#/ruta');
   // El proyecto de prueba ya trae público: se quita para ver las preguntas completas.
   await page.evaluate(() => {
@@ -44,7 +46,7 @@ test('Compite: tocas la espiral, contestas lo que falta y salen Público y Preci
   });
   await page.reload();
   await page.getByRole('link', { name: /¿Contra quién compites\?/ }).click();
-  await expect(page.getByText('Toca la espiral para empezar')).toBeVisible();
+  await expect(page.getByText('Toca la capa de energía para empezar')).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveCount(0);
   expect(await violations(page)).toEqual([]);
 
@@ -108,7 +110,7 @@ test('Compite: tocas la espiral, contestas lo que falta y salen Público y Preci
   await page.reload();
   await expect(page.getByText('Aún no has apuntado contra quién compites.')).toBeVisible();
 
-  // Las 4 respuestas y los 5 avanzados, con «Atrás» de vuelta a la espiral.
+  // Las 4 respuestas y los 5 avanzados, con «Atrás» de vuelta a Compite.
   await page.getByRole('button', { name: 'Ver análisis completo' }).click();
   await expect(page.locator('.ca-list--answers > li')).toHaveCount(4);
   await expect(page.locator('.ca-list--more > li')).toHaveCount(5);

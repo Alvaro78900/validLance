@@ -1,4 +1,4 @@
-/* Compite: el espacio. Espiral en granate, rojo y blanco; el morado, solo en «Público». */
+/* Compite: el espacio. La capa de energía es celeste; la espiral, granate, roja y blanca; el morado, solo en «Público». */
 .sp {
   --purple: #a96be0;
   --purple-ink: #dcc0ff;
@@ -37,6 +37,11 @@
   pointer-events: none;
 }
 
+/* Con el motor en marcha, el cielo y los cuerpos se dibujan detrás. */
+.sp.is-live::before {
+  display: none;
+}
+
 .sp-stage {
   position: relative;
   display: grid;
@@ -44,16 +49,12 @@
   align-items: center;
   justify-items: center;
   height: 340px;
+  container-type: inline-size;
 }
 
-/* El lienzo sobresale para que el resplandor y las llamas no se corten. */
-.sp-canvas {
-  position: absolute;
-  top: -20px;
-  left: -14px;
-  width: calc(100% + 28px);
-  height: calc(100% + 40px);
-  pointer-events: none;
+.is-live .sp-stage {
+  /* Arrastrar de lado gira la capa; de arriba abajo, mueve la página. */
+  touch-action: pan-y;
 }
 
 .sp-galaxy,
@@ -74,48 +75,36 @@
   translate: -50% -50%;
 }
 
-/* La espiral de líneas, para cuando no hay WebGL (con él, la dibuja el lienzo). */
-.sp-spiral {
+/* La imagen quieta de cada cuerpo, para cuando no hay motor (o mientras se descarga). */
+.sp-still {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  height: auto;
+  translate: -50% -50%;
   pointer-events: none;
+  transition: opacity 0.35s;
 }
 
-.sp.is-drawn .sp-spiral {
-  display: none;
+.sp.is-live .sp-still {
+  opacity: 0;
 }
 
-.sp-arm {
-  fill: none;
-  stroke: rgb(255 138 156 / 42%);
-  stroke-width: 1.2;
-  stroke-dasharray: 3 7;
-  stroke-linecap: round;
+.sp-galaxy .sp-still {
+  width: 139%;
 }
 
-.sp-arm--faint {
-  stroke: rgb(251 247 247 / 16%);
-  stroke-dasharray: 1 9;
+.is-done .sp-galaxy .sp-still {
+  width: min(410px, 104vw);
 }
 
-.sp-node {
-  fill: rgb(251 247 247 / 75%);
+.sp-star .sp-still {
+  width: 196%;
 }
 
-.sp:not(.is-drawn) .sp-arm {
-  stroke: rgb(196 30 58 / 75%);
-}
-
-.sp-spin {
-  animation: sp-spin 90s linear infinite;
-}
-
-/* Al analizar, una vuelta entera y rápida (acaba donde empezó, sin saltos). */
-.is-scanning .sp-turn {
-  animation: sp-spin 2.6s cubic-bezier(0.5, 0, 0.3, 1);
+.is-scanning .sp-still {
+  animation: sp-pulse 1s ease-in-out infinite alternate;
 }
 
 /* Balizas: se encienden una a una mientras analiza. */
@@ -126,6 +115,7 @@
   padding: 0;
   list-style: none;
   pointer-events: none;
+  z-index: 1;
 }
 
 .sp-beacon {
@@ -193,29 +183,35 @@
   border-radius: 50%;
 }
 
+/* El mismo tamaño que dibuja el motor (`orbRadius`). */
 .sp-galaxy .sp-disc {
   position: relative;
-  width: min(300px, 80vw);
-  height: 200px;
-  transition:
-    width 0.7s var(--ease),
-    height 0.7s var(--ease);
+  width: min(72cqw, 258px);
+  height: min(72cqw, 258px);
 }
 
 .is-done .sp-galaxy .sp-disc {
-  width: 140px;
-  height: 100px;
+  width: 112px;
+  height: 112px;
 }
 
 @media (width >= 700px) {
+  .sp-stage {
+    height: 400px;
+  }
+
   .sp-galaxy .sp-disc {
-    width: 360px;
-    height: 240px;
+    width: 304px;
+    height: 304px;
   }
 
   .is-done .sp-galaxy .sp-disc {
-    width: 190px;
-    height: 130px;
+    width: 150px;
+    height: 150px;
+  }
+
+  .is-done .sp-galaxy .sp-still {
+    width: 484px;
   }
 }
 
@@ -278,9 +274,26 @@
 }
 
 .sp-star .sp-disc {
+  position: relative;
   width: 86px;
   height: 86px;
   margin-bottom: 18px;
+}
+
+@media (width >= 700px) {
+  .sp-star .sp-disc {
+    width: 112px;
+    height: 112px;
+  }
+
+  .sp-star {
+    width: 150px;
+  }
+
+  .sp-lock {
+    width: 126px;
+    height: 126px;
+  }
 }
 
 .sp-name {
@@ -298,21 +311,6 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   -webkit-box-orient: vertical;
-}
-
-/* Sin WebGL (o mientras carga), los cuerpos se ven con CSS. */
-.sp:not(.is-drawn) .sp-galaxy .sp-disc {
-  background: radial-gradient(closest-side, var(--white), rgb(196 30 58 / 55%) 22%, transparent 75%);
-}
-
-.sp:not(.is-drawn) .sp-star--audience .sp-disc {
-  background: radial-gradient(circle at 40% 35%, #dcc0ff, #7420b8 45%, #270545);
-  box-shadow: 0 0 28px #7420b8;
-}
-
-.sp:not(.is-drawn) .sp-star--price .sp-disc {
-  background: radial-gradient(circle at 40% 35%, #ff8a9c, #b81018 45%, #3d0307);
-  box-shadow: 0 0 28px #b81018;
 }
 
 .sp-say {
@@ -431,9 +429,10 @@
   cursor: pointer;
 }
 
-@keyframes sp-spin {
+@keyframes sp-pulse {
   to {
-    transform: rotate(360deg);
+    scale: 1.05;
+    filter: brightness(1.12);
   }
 }
 
@@ -502,15 +501,14 @@
   }
 
   .is-done .sp-galaxy .sp-disc {
-    width: 116px;
-    height: 90px;
+    width: 92px;
+    height: 92px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sp-sheet,
-  .sp-spin,
-  .is-scanning .sp-turn,
+  .is-scanning .sp-still,
   .sp-star.is-new .sp-lock,
   .sp-star.is-new .sp-name,
   .sp-star.is-new .sp-sub {
@@ -521,9 +519,7 @@
     display: none;
   }
 
-  .sp-disc,
-  .sp-star .sp-disc,
-  .sp-galaxy .sp-disc {
+  .sp-still {
     transition: none;
   }
 }
@@ -968,8 +964,28 @@
   min-width: 0;
 }
 
-/* Sin WebGL, las estrellas también tienen cinco puntas. */
-.sp:not(.is-drawn) .sp-star .sp-disc {
-  border-radius: 0;
-  clip-path: polygon(50% 0, 63% 34%, 98% 35%, 70% 57%, 81% 92%, 50% 72%, 19% 92%, 30% 57%, 2% 35%, 37% 34%);
+/* Con el móvil tumbado, la escena entera cabe junto a su respuesta. */
+@media (height <= 500px) {
+  .sp-stage {
+    height: 210px;
+  }
+
+  .sp-galaxy .sp-disc {
+    width: 160px;
+    height: 160px;
+  }
+
+  .is-done .sp-galaxy .sp-disc {
+    width: 80px;
+    height: 80px;
+  }
+
+  .is-done .sp-galaxy .sp-still {
+    width: 254px;
+  }
+
+  .sp-star .sp-disc {
+    width: 78px;
+    height: 78px;
+  }
 }

@@ -11,6 +11,13 @@ import { look, startStage, stats, type Stage } from '../state/visual';
 /** En la primera vez no se gira la escena ni un toque salta su animación: cada toque es una respuesta. */
 const FIXED: ReadonlySet<SceneName | null> = new Set<SceneName>(['perfil', 'astro']);
 
+/** En estas pantallas solo se gira arrastrando el dibujo, no la barra ni los textos. */
+const GRAB: Readonly<Partial<Record<SceneName, string>>> = {
+  proyecto: '.universe-stage',
+  compite: '.sp-stage',
+  rivales: '.rivals-stage',
+};
+
 export function Backdrop({ scene }: { readonly scene: SceneName | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [stage, setStage] = useState<Stage | null>(null);
@@ -55,8 +62,8 @@ export function Backdrop({ scene }: { readonly scene: SceneName | null }) {
       (event) => {
         engine.touch();
         if (FIXED.has(scene)) return;
-        // En Tu proyecto solo se gira arrastrando el universo, no la barra ni los textos.
-        if (scene === 'proyecto' && !(event.target as Element).closest('.universe-stage')) return;
+        const grab = GRAB[scene];
+        if (grab && !(event.target as Element).closest(grab)) return;
         held = { id: event.pointerId, x: event.clientX, y: event.clientY };
       },
       options,
