@@ -147,6 +147,8 @@ export class Web {
   private nodeGoal = new Float32Array(0);
   private linkGoal = new Float32Array(0);
   positions: readonly Vec3[] = [];
+  /** Hacia dónde van los puntos (si se mueven). */
+  private goals: readonly Vec3[] | null = null;
 
   constructor(
     private readonly gl: OGLRenderingContext,
@@ -190,7 +192,7 @@ export class Web {
     const { nodes } = this.data;
     const rnd = random(12);
     return new Geometry(this.gl, {
-      position: { size: 3, data: new Float32Array(this.positions.flat()) },
+      position: { size: 3, data: new Float32Array(this.positions.flat()), usage: this.gl.DYNAMIC_DRAW },
       info: {
         size: 4,
         data: new Float32Array(
@@ -205,16 +207,88 @@ export class Web {
     const six = (pick: (s: Segment) => readonly number[]): Float32Array =>
       new Float32Array(this.segments.flatMap((s) => Array.from({ length: 6 }, () => pick(s)).flat()));
     return new Geometry(this.gl, {
-      a: { size: 3, data: six((s) => s.a) },
-      b: { size: 3, data: six((s) => s.b) },
+      a: { size: 3, data: six((s) => s.a), usage: this.gl.DYNAMIC_DRAW },
+      b: { size: 3, data: six((s) => s.b), usage: this.gl.DYNAMIC_DRAW },
       info: { size: 4, data: six((s) => s.info) },
       corner: { size: 2, data: new Float32Array(this.segments.flatMap(() => CORNERS)) },
       light: { size: 1, data: new Float32Array(this.segments.length * 6), usage: this.gl.DYNAMIC_DRAW },
     });
   }
 
+  /**
+   * La constelación de «tu perfil»: solo estrellas y uniones, que viajan a su sitio nuevo. `fading`: las que
+   * se apagan. Las que ya estaban conservan su luz.
+   */
+  setStars(data: UniverseData, positions: readonly Vec3[], fading: readonly boolean[]): void {
+    const same = this.data.nodes.length === data.nodes.length && this.data.nodes[0]?.id === data.nodes[0]?.id;
+    const lights = new Map(this.segments.map((s, i) => [s.ends?.join(), this.linkLight[i] ?? 0]));
+    const start = same ? this.positions : positions;
+    this.data = data;
+    this.positions = start;
+    this.goals = positions;
+    const index = new Map(data.nodes.map((n, i) => [n.id, i]));
+    this.segments = data.links.flatMap((ends, i): Segment[] => {
+      const [a, b] = [start[index.get(ends[0]) ?? -1], start[index.get(ends[1]) ?? -1]];
+      return a && b ? [{ a, b, info: [0, 0, 1, (i * 0.37) % 1], ends }] : [];
+    });
+    if (!same) this.nodeLight = new Float32Array(data.nodes.length);
+    this.linkLight = Float32Array.from(this.segments, (s) => (same ? (lights.get(s.ends?.join()) ?? 0) : 0));
+    this.rebuild();
+    this.nodeGoal = Float32Array.from(data.nodes, (n, i) =>
+      fading[i] ? 0 : n.lit ? 1.35 : n.next ? 1.2 : 0.85,
+    );
+    this.linkGoal = new Float32Array(this.segments.length).fill(0.85);
+    this.writeLinkLight();
+  }
+
+  private rebuild(): void {
+    this.nodes.geometry.remove();
+    this.links.geometry.remove();
+    this.nodes.geometry = this.nodeGeometry();
+    this.links.geometry = this.linkGeometry();
+  }
+
+  private writeLinkLight(): void {
+    const { light } = this.links.geometry.attributes;
+    if (!light?.data) return;
+    const data = light.data as Float32Array;
+    this.linkLight.forEach((v, i) => data.fill(v, i * 6, i * 6 + 6));
+    light.needsUpdate = true;
+  }
+
+  /** Lleva los puntos (y las puntas de sus líneas) hacia su sitio nuevo. */
+  private travel(ease: number): void {
+    const { goals } = this;
+    if (!goals) return;
+    let far = 0;
+    this.positions = this.positions.map((p, i): Vec3 => {
+      const g = goals[i] ?? p;
+      far = Math.max(far, Math.abs(g[0] - p[0]), Math.abs(g[1] - p[1]));
+      return [p[0] + (g[0] - p[0]) * ease, p[1] + (g[1] - p[1]) * ease, p[2] + (g[2] - p[2]) * ease];
+    });
+    if (far < 0.002) this.goals = null;
+    const { position } = this.nodes.geometry.attributes;
+    if (position) {
+      (position.data as Float32Array).set(this.positions.flat());
+      position.needsUpdate = true;
+    }
+    const at = new Map(this.data.nodes.map((n, i) => [n.id, this.positions[i]]));
+    const { a, b } = this.links.geometry.attributes;
+    this.segments.forEach(({ ends }, i) => {
+      if (!ends) return;
+      [a, b].forEach((attribute, side) => {
+        const p = at.get(ends[side as 0 | 1]);
+        if (attribute && p)
+          for (let k = 0; k < 6; k++) (attribute.data as Float32Array).set(p, (i * 6 + k) * 3);
+      });
+    });
+    if (a) a.needsUpdate = true;
+    if (b) b.needsUpdate = true;
+  }
+
   set(data: UniverseData, positions: readonly Vec3[], halfW: number, halfH: number): void {
     this.data = data;
+    this.goals = null;
     this.positions = positions;
     const at = new Map(data.nodes.map((n, i) => [n.id, positions[i] ?? ([0, 0, 0] as const)]));
     const rnd = random(8);
@@ -237,10 +311,7 @@ export class Web {
     const fresh = this.nodeLight.length !== data.nodes.length;
     if (fresh) this.nodeLight = new Float32Array(data.nodes.length);
     this.linkLight = new Float32Array(this.segments.length);
-    this.nodes.geometry.remove();
-    this.links.geometry.remove();
-    this.nodes.geometry = this.nodeGeometry();
-    this.links.geometry = this.linkGeometry();
+    this.rebuild();
     this.focus({ kind: 'todo' });
   }
 
@@ -270,6 +341,7 @@ export class Web {
 
   /** Acerca la luz de cada punto y cada línea a la que le toca, poco a poco. */
   step(ease: number): void {
+    this.travel(ease);
     const move = (now: Float32Array, goal: Float32Array): boolean => {
       let moved = false;
       for (let i = 0; i < now.length; i++) {
@@ -282,11 +354,6 @@ export class Web {
     };
     const { light: nodes } = this.nodes.geometry.attributes;
     if (nodes && move(this.nodeLight, this.nodeGoal)) nodes.needsUpdate = true;
-    const { light: links } = this.links.geometry.attributes;
-    if (links?.data && move(this.linkLight, this.linkGoal)) {
-      const data = links.data as Float32Array;
-      this.linkLight.forEach((v, i) => data.fill(v, i * 6, i * 6 + 6));
-      links.needsUpdate = true;
-    }
+    if (move(this.linkLight, this.linkGoal)) this.writeLinkLight();
   }
 }

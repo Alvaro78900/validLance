@@ -7,6 +7,15 @@ import { Camera, Geometry, Mesh, Program, Renderer, RenderTarget, Transform, Tri
 import { Hole } from './hole';
 import { layoutNodes, type UniverseData } from './layout';
 import { snapshot } from './morph';
+import {
+  PROFILE_BOX,
+  buildProfile,
+  profileGraph,
+  starOf,
+  starPositions,
+  type ProfileData,
+  type ProfilePlace,
+} from './profile';
 import { Governor, LEVELS, type Level } from './quality';
 import {
   BLUR_FRAG,
@@ -25,6 +34,7 @@ import {
 } from './shaders';
 import {
   BEAMS,
+  KIND,
   buildShape,
   orbitAxes,
   orbitPoint,
@@ -36,10 +46,10 @@ import {
 import { buildSky } from './sky';
 import { Web, type Focus } from './web';
 
-export type SceneName = 'inicio' | 'polvo' | 'proyecto';
+export type SceneName = 'inicio' | 'perfil' | 'astro' | 'polvo' | 'proyecto';
 
 interface SceneSpec {
-  readonly shape: ShapeName;
+  readonly shape: ShapeName | null;
   /** Segundos que tardan las partículas en llegar. */
   readonly travel: number;
   /** Cuándo empieza y acaba de aparecer (o irse) la V maciza, y si se queda. */
@@ -48,6 +58,8 @@ interface SceneSpec {
   readonly flash: number;
   /** El universo de Tu proyecto: agujero negro y red de puntos. */
   readonly universe: boolean;
+  /** «Tu perfil»: la constelación con tus respuestas. */
+  readonly profile?: ProfilePlace;
 }
 
 /** Un trozo de la pantalla, en píxeles. */
@@ -72,6 +84,8 @@ interface View {
 
 const SCENES: Readonly<Record<SceneName, SceneSpec>> = {
   inicio: { shape: 'inicio', travel: 1.3, solid: [1.1, 1.4, 1], flash: 1.3, universe: false },
+  perfil: { shape: null, travel: 0.9, solid: [0, 0.35, 0], flash: -1, universe: false, profile: 'cielo' },
+  astro: { shape: null, travel: 0.9, solid: [0, 0.35, 0], flash: -1, universe: false, profile: 'astro' },
   polvo: { shape: 'polvo', travel: 0.55, solid: [0, 0.4, 0], flash: -1, universe: false },
   proyecto: { shape: 'agujero', travel: 0.9, solid: [0, 0.35, 0], flash: -1, universe: true },
 };
@@ -86,6 +100,14 @@ const flashAt = (age: number): number =>
   age < 0 ? Math.exp(-Math.pow(age / 0.07, 2)) : Math.exp(-Math.pow(age / 0.42, 1.5));
 /** Las chispas salen rápido y se van frenando hasta quedar flotando. */
 const burstAt = (age: number): number => (age <= 0 ? 0 : 1 - Math.exp(-age * 1.5));
+
+/** Lo que tarda una respuesta en llegar a su estrella. */
+const ANSWER_SECONDS = 0.6;
+/** Cuántas partículas se ven en la esfera de Astro, sea cual sea el nivel. */
+const ASTRO_POINTS = 2300;
+/** Y cuántas se ven en vuelo durante la primera vez. */
+const FLYING_POINTS = 5000;
+const NO_ANSWERS: ProfileData = { stars: Array.from({ length: 6 }, () => 'pendiente'), current: 0 };
 
 const IDLE_AFTER_MS = 10_000;
 const IDLE_FRAME_MS = 50;
@@ -155,6 +177,10 @@ export class Engine {
     uBefore: { value: [0, 0] },
     uSeen: { value: 1 },
     uSwirl: { value: 0.2 },
+    uPinch: { value: 0 },
+    uBeat: { value: 0 },
+    uCalm: { value: 0 },
+    uAstro: { value: 1 },
   };
 
   private readonly count: number;
@@ -175,6 +201,9 @@ export class Engine {
   private readonly solid: Mesh;
   private readonly hole: Hole;
   private readonly web: Web;
+  private profile: ProfileData = NO_ANSWERS;
+  /** Lo que tarda el viaje en marcha, en segundos. */
+  private travel = 1;
   private graph: UniverseData = { nodes: [], links: [] };
   /** El hueco de la pantalla donde va el universo y, con un panel abierto, el que queda libre. */
   private area: Area | null = null;
@@ -306,6 +335,27 @@ export class Engine {
       Object.assign(this.view, this.goal(next));
       if (next.universe) this.view.distance *= 1.5;
     }
+    const { profile: place } = next;
+    this.depart(
+      next.shape === null
+        ? buildProfile(this.count, this.profile, place ?? 'cielo')
+        : buildShape(next.shape, this.count),
+      next.travel,
+    );
+    // Del perfil a Tu proyecto, todo se contrae en un punto y de ahí nace el agujero negro.
+    this.pointUniforms.uPinch.value = next.universe && this.scene.profile ? 0.94 : 0;
+    this.pointUniforms.uCalm.value =
+      place || this.scene.profile ? Math.min(0.8, FLYING_POINTS / LEVELS[this.level].particles) : 0;
+    this.scene = next;
+    if (next.universe) this.place();
+    if (place) this.placeStars(place);
+    this.solidStart = this.shared.uSolid.value;
+    this.sceneTime = instant ? 99 : 0;
+    this.touch();
+  }
+
+  /** Las partículas salen de donde estén ahora hacia una forma nueva. */
+  private depart(to: Float32Array, travel: number): void {
     this.from = snapshot({
       from: this.from,
       to: this.to,
@@ -315,15 +365,60 @@ export class Engine {
       axis: orbitAxes().n,
       burst: this.pointUniforms.uBurst.value,
       time: this.time,
+      pinch: this.pointUniforms.uPinch.value,
     });
-    this.to = buildShape(next.shape, this.count);
+    this.to = to;
+    this.travel = travel;
     this.upload('from', this.from);
     this.upload('to', this.to);
-    this.scene = next;
+  }
+
+  private placeStars(place: ProfilePlace): void {
+    const { profile } = this;
+    this.web.setStars(
+      profileGraph(profile, place),
+      starPositions(profile, place),
+      profile.stars.map((s) => s === 'absorbida'),
+    );
+  }
+
+  /**
+   * Tus respuestas. La que cambia suelta sus partículas desde `origin` (donde has tocado, en píxeles) y
+   * van a su estrella; las que recoge Astro van a él, que late.
+   */
+  setProfile(next: ProfileData, origin: { readonly x: number; readonly y: number } | null = null): void {
+    const before = this.profile;
+    const changed = next.stars.map((s, i) => s !== before.stars[i]);
+    this.profile = next;
+    const { profile: place } = this.scene;
+    if (!place) return;
+    this.placeStars(place);
+    if (!changed.includes(true)) return;
+    this.depart(buildProfile(this.count, next, place), ANSWER_SECONDS);
+    this.pointUniforms.uPinch.value = 0;
+    if (origin && place === 'cielo') {
+      const { view } = this;
+      const { clientWidth, clientHeight } = this.options.canvas;
+      const halfH = view.distance * Math.tan((FOV * Math.PI) / 360);
+      const halfW = halfH * (clientWidth / Math.max(1, clientHeight));
+      const x = view.x + ((origin.x / clientWidth) * 2 - 1 - view.left) * halfW;
+      const y = view.y + (1 - (origin.y / clientHeight) * 2 - view.up) * halfH;
+      const rnd = random(31);
+      for (let i = 0; i < this.count; i++) {
+        const star = starOf(i);
+        if (!changed[star] || next.stars[star] !== 'encendida') continue;
+        this.from.set([x + (rnd() - 0.5) * 0.9, y + (rnd() - 0.5) * 0.16, 0, KIND.moving], i * 4);
+      }
+      this.upload('from', this.from);
+    }
+    if (next.stars.some((s, i) => s === 'absorbida' && changed[i])) this.beatAt = this.time + 0.32;
+    this.sceneTime = 0;
     this.solidStart = this.shared.uSolid.value;
-    this.sceneTime = instant ? 99 : 0;
     this.touch();
   }
+
+  /** Cuándo late Astro. */
+  private beatAt = -9;
 
   private upload(name: 'from' | 'to', data: Float32Array): void {
     const attribute = this.points.geometry.attributes[name];
@@ -420,6 +515,7 @@ export class Engine {
   }
 
   private place(): void {
+    if (!this.scene.universe) return;
     const { clientWidth, clientHeight } = this.options.canvas;
     const { width, height } = this.area ?? { width: clientWidth, height: clientHeight * 0.6 };
     const unit = this.unit();
@@ -470,6 +566,21 @@ export class Engine {
         roll: -0.12,
       };
     }
+    if (scene.profile) {
+      const [halfW, halfH] = PROFILE_BOX[scene.profile];
+      const box = this.area ?? { x: 0, y: 0, width, height: height * 0.45 };
+      const unit = Math.max(20, Math.min(box.width / 2 / halfW, box.height / 2 / halfH));
+      return {
+        x: 0,
+        y: 0,
+        z: 0,
+        distance: height / (2 * tan * unit),
+        left: ((box.x + box.width / 2) / width) * 2 - 1,
+        up: 1 - ((box.y + box.height / 2) / height) * 2,
+        pitch: 0,
+        roll: 0,
+      };
+    }
     // «Polvo»: las partículas se van sin mover la cámara.
     if (scene === SCENES.polvo && this.view.distance > 0) return this.view;
     const [left, up] = centerFor(width, height);
@@ -508,6 +619,7 @@ export class Engine {
     this.rocks.geometry.setInstancedCount(Math.min(LEVELS[this.options.level].rocks, spec.rocks));
     this.pointUniforms.uScale.value = (height * this.renderer.dpr) / 95;
 
+    this.pointUniforms.uAstro.value = Math.min(1, ASTRO_POINTS / spec.particles);
     this.pointUniforms.uBoost.value = spec.boost;
     this.pointUniforms.uSeen.value = spec.seen;
     this.pointUniforms.uSwirl.value = spec.swirl;
@@ -575,11 +687,13 @@ export class Engine {
     shared.uTime.value = this.time;
     shared.uFade.value = Math.min(1, this.time / 0.3);
     const { pointUniforms: points } = this;
-    points.uMix.value = Math.min(1, t / scene.travel);
+    points.uMix.value = Math.min(1, t / this.travel);
+    const beat = this.time - this.beatAt;
+    points.uBeat.value = beat < 0 ? 0 : (1 - Math.exp(-beat * 30)) * Math.exp(-beat * 4.5);
     const age = scene.flash < 0 ? -1 : t - scene.flash;
     points.uBurst.value = burstAt(age);
     points.uBefore.value = [
-      Math.min(1, Math.max(0, t - TRAIL_SECONDS) / scene.travel),
+      Math.min(1, Math.max(0, t - TRAIL_SECONDS) / this.travel),
       burstAt(age - TRAIL_SECONDS),
     ];
     const [from, to, value] = scene.solid;
@@ -598,7 +712,8 @@ export class Engine {
     const dim = this.looking.kind === 'todo' ? 1 : 0.5;
     this.pointUniforms.uSwirl.value = LEVELS[this.level].swirl * (dim === 1 ? 1 : 0.3);
     shared.uHole.value += (lit * dim - shared.uHole.value) * (1 - Math.exp(-dt * (lit ? 3.2 : 9)));
-    shared.uWeb.value = lit * smooth(0.45, 1.3, t);
+    if (scene.profile) shared.uWeb.value += (1 - shared.uWeb.value) * (1 - Math.exp(-dt * 5));
+    else shared.uWeb.value = lit * smooth(0.45, 1.3, t);
     this.web.visible = shared.uWeb.value > 0;
     this.web.step(1 - Math.exp(-dt * 7));
     this.setSpin();
@@ -650,7 +765,7 @@ export class Engine {
     const middle = new Vec3(0, 0, 0).applyMatrix4(camera.projectionViewMatrix);
     this.glow.program.uniforms['uCenter'] = { value: [0.5 + middle.x / 2, 0.5 + middle.y / 2] };
     // Las constelaciones son de Inicio: aquí las líneas son relaciones de verdad entre tus datos.
-    if (this.lines) this.lines.visible = !this.scene.universe;
+    if (this.lines) this.lines.visible = !this.scene.universe && !this.scene.profile;
 
     if (targets) {
       this.aimBeams();

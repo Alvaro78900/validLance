@@ -3,7 +3,7 @@
  * aquí sirve para saber dónde está cada una si la pantalla cambia a mitad de camino: el viaje nuevo sale
  * de ahí, sin saltos.
  */
-import { KIND, swirlAngle, type Vec3 } from './shapes';
+import { ASTRO_SPIN, KIND, astroWave, swirlAngle, type Vec3 } from './shapes';
 
 /** Cuánto se reparten las salidas: unas partículas arrancan antes y otras después. */
 export const STAGGER = 0.55;
@@ -53,16 +53,34 @@ export interface MorphState {
   /** Cuánto han saltado las chispas (0 a 1). */
   readonly burst: number;
   readonly time: number;
+  /** Cuánto se contraen hacia el centro a mitad de camino (0 a 1). */
+  readonly pinch?: number;
 }
 
 const UP: Vec3 = [0, 1, 0];
+/** Las que se quedan quietas en su sitio: al salir de ahí conservan su aspecto. */
+const STAYS: ReadonlySet<number> = new Set([KIND.dust, KIND.face, KIND.edge, KIND.moving, KIND.halo]);
 
 /** Dónde está cada partícula ahora mismo. */
-export function snapshot({ from, to, seeds, mix, angle, axis, burst, time }: MorphState): Float32Array {
+export function snapshot({
+  from,
+  to,
+  seeds,
+  mix,
+  angle,
+  axis,
+  burst,
+  time,
+  pinch = 0,
+}: MorphState): Float32Array {
   const out = new Float32Array(from.length);
   const read = (list: Float32Array, i: number): Vec3 => {
     const p: Vec3 = [list[i] ?? 0, list[i + 1] ?? 0, list[i + 2] ?? 0];
     if (list[i + 3] === KIND.swirl) return spin(p, UP, swirlAngle(p[0], p[2], time));
+    if (list[i + 3] === KIND.astro) {
+      const wave = astroWave(p[1], time);
+      return spin([p[0] * wave, p[1] * wave, p[2] * wave], UP, time * ASTRO_SPIN);
+    }
     return list[i + 3] === KIND.orbit ? spin(p, axis, angle) : p;
   };
   for (let i = 0; i < from.length; i += 4) {
@@ -75,11 +93,11 @@ export function snapshot({ from, to, seeds, mix, angle, axis, burst, time }: Mor
     const arc = Math.sin(Math.PI * e) * SWIRL * (seed * 2 - 0.4);
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
-    out[i] = a[0] + dx * e - dy * arc + jump[0] * burst;
-    out[i + 1] = a[1] + dy * e + dx * arc + jump[1] * burst;
-    out[i + 2] = a[2] + (b[2] - a[2]) * e + jump[2] * burst;
-    out[i + 3] =
-      e >= 1 && kind !== KIND.orbit && kind !== KIND.spark && kind !== KIND.swirl ? kind : KIND.moving;
+    const tight = 1 - pinch * Math.sin(Math.PI * e);
+    out[i] = (a[0] + dx * e - dy * arc) * tight + jump[0] * burst;
+    out[i + 1] = (a[1] + dy * e + dx * arc) * tight + jump[1] * burst;
+    out[i + 2] = (a[2] + (b[2] - a[2]) * e) * tight + jump[2] * burst;
+    out[i + 3] = e >= 1 && STAYS.has(kind) ? kind : KIND.moving;
   }
   return out;
 }

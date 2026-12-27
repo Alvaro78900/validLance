@@ -1,0 +1,302 @@
+/* La primera vez: la constelación arriba y la pregunta debajo. El lienzo del motor va detrás. */
+.perfil {
+  grid-area: stage;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(150px, 1fr) auto;
+  width: 100%;
+  height: 100%;
+  overflow: hidden auto;
+  /* A los lados del texto en pantallas anchas, sin quitar sitio a la constelación. */
+  --side: max(20px, (100vw - 520px) / 2);
+  padding: var(--safe-top) calc(var(--side) + var(--safe-right)) calc(20px + var(--safe-bottom))
+    calc(var(--side) + var(--safe-left));
+}
+
+.perfil--listo {
+  grid-template-rows: minmax(220px, 1fr) auto;
+}
+
+.perfil-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: 56px;
+  margin: 0 -8px;
+}
+
+.perfil-top .text-link {
+  justify-self: end;
+}
+
+.perfil-count {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stars {
+  position: relative;
+  container-type: size;
+  margin: 0 -12px;
+}
+
+.stars-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.stars-still line {
+  stroke: var(--red);
+  stroke-width: 0.012;
+  opacity: 0.8;
+}
+
+.star {
+  fill: var(--black);
+  stroke: var(--faint);
+  stroke-width: 0.014;
+}
+
+.star.is-now {
+  stroke: var(--red-ink);
+}
+
+.star.is-encendida {
+  fill: var(--white);
+  stroke: var(--red);
+  stroke-width: 0.03;
+}
+
+.stars-astro {
+  fill: var(--maroon);
+  stroke: var(--red);
+  stroke-width: 0.014;
+}
+
+.stars-astro-halo {
+  fill: var(--maroon-soft);
+}
+
+/* Mismas cuentas que el motor: una unidad es lo que cabe en el hueco. */
+.star-name {
+  --u: min(50cqw / var(--half-w), 50cqh / var(--half-h));
+
+  position: absolute;
+  top: calc(50% - var(--y) * var(--u) + 14px);
+  left: calc(50% + var(--x) * var(--u));
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  text-shadow: 0 0 8px var(--black);
+  transform: translateX(-50%);
+  animation: rise 0.4s 0.25s ease-out both;
+}
+
+/* Las de arriba llevan el nombre encima, para que no lo crucen las líneas. */
+.star-name.is-high {
+  top: calc(50% - var(--y) * var(--u) - 32px);
+}
+
+.star-name.is-now {
+  color: var(--white);
+  font-weight: 700;
+}
+
+.perfil-ask {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  animation: rise 0.3s var(--ease);
+}
+
+.perfil-title {
+  font-size: clamp(1.5rem, 6.6vw, 1.875rem);
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  outline: none;
+}
+
+.answers {
+  display: grid;
+  gap: 8px;
+}
+
+.answers--grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.answer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: rgb(20 11 13 / 72%);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.answers--grid .answer {
+  padding: 8px 12px;
+  font-size: 0.9375rem;
+}
+
+.answers--grid .answer:last-child {
+  grid-column: 1 / -1;
+}
+
+.answer svg {
+  flex: none;
+  color: var(--red-ink);
+}
+
+@media (hover: hover) {
+  .answer:hover {
+    border-color: var(--red);
+  }
+}
+
+.answer:active,
+.answer[aria-pressed='true'] {
+  border-color: var(--red);
+  background: var(--maroon);
+  color: var(--white);
+}
+
+.answer[aria-pressed='true'] svg {
+  color: var(--white);
+}
+
+.perfil-write {
+  display: grid;
+  gap: 10px;
+}
+
+.perfil-skip {
+  justify-self: center;
+}
+
+.process {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-height: 184px;
+  list-style: none;
+}
+
+.process li {
+  display: flex;
+  gap: 10px;
+  align-items: start;
+  min-width: 0;
+  line-height: 1.35;
+  animation: rise 0.3s var(--ease);
+}
+
+.process span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.process svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--red-ink);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+/* Con sitio de sobra, todas las preguntas ocupan lo mismo: la constelación no salta al pasar de una a otra. */
+@media (min-height: 700px) {
+  .perfil-ask {
+    min-height: 452px;
+  }
+
+  .perfil--listo .perfil-ask {
+    min-height: 0;
+  }
+}
+
+/* Los avisos, sobre la constelación: abajo taparían las respuestas. */
+.shell--inicio:has(.perfil) .toasts {
+  top: calc(60px + var(--safe-top));
+  bottom: auto;
+}
+
+@media (max-width: 359px) {
+  .answers--grid .answer {
+    gap: 7px;
+    padding: 6px 8px;
+    font-size: 0.875rem;
+  }
+}
+
+/* Móvil tumbado: la constelación a la izquierda y la pregunta al lado. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .perfil {
+    grid-template: auto auto / 42% minmax(0, 1fr);
+    gap: 0 20px;
+    align-content: start;
+    --side: 20px;
+  }
+
+  .perfil-top {
+    grid-column: 1 / -1;
+  }
+
+  .shell--inicio:has(.perfil) .toasts {
+    right: 58%;
+  }
+
+  .perfil--listo {
+    grid-template: 1fr / 42% minmax(0, 1fr);
+    align-items: center;
+  }
+
+  /* La constelación se queda a la vista mientras bajas por las opciones. */
+  .stars {
+    position: sticky;
+    top: 0;
+    height: calc(100vh - 70px);
+  }
+
+  .process {
+    min-height: 0;
+  }
+}
+
+/* Ordenador: más aire y la constelación más ancha. */
+@media (min-width: 1024px) {
+  .perfil {
+    padding-bottom: 48px;
+  }
+
+  .stars {
+    margin: 0 -120px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .perfil-ask,
+  .star-name,
+  .process li {
+    animation: none;
+  }
+}

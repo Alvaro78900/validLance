@@ -24,6 +24,9 @@ import { hrefFor, TABS, type TabId } from './router';
 export const loadAgents = once(() =>
   import('../sections/agentes/AgentesSection').then((m) => m.AgentesSection),
 );
+/** La primera vez se descarga aparte (mientras lees Inicio): solo se usa una vez. */
+export const loadPerfil = once(() => import('../sections/perfil/PerfilScreen').then((m) => m.PerfilScreen));
+
 const LazyAgents = () => <LazyView load={loadAgents} label="Agentes" />;
 
 const SECTIONS: Readonly<Record<TabId, ComponentType>> = {
@@ -116,22 +119,32 @@ export function App() {
   const visited = visitedTabs.value;
   useKeepFieldsVisible();
   usePrefetchAgents();
+  useEffect(() => {
+    if (current.kind === 'inicio') void loadPerfil().catch(() => undefined);
+  }, [current.kind]);
 
   const title =
-    current.kind === 'tab' ? tabLabel(current.tab) : current.kind === 'ajustes' ? 'Ajustes' : 'Inicio';
+    current.kind === 'tab'
+      ? tabLabel(current.tab)
+      : { ajustes: 'Ajustes', inicio: 'Inicio', perfil: 'Tu perfil' }[current.kind];
   useEffect(() => {
     document.title = `${title} · ValidLance`;
   }, [title]);
 
   // El lienzo del motor es siempre el mismo: no se reinicia al cambiar de pantalla.
-  if (current.kind === 'inicio') {
+  if (current.kind === 'inicio' || current.kind === 'perfil') {
+    const scene = current.kind === 'inicio' ? 'inicio' : current.step === 'listo' ? 'astro' : 'perfil';
     return (
       <>
-        <Backdrop key="fondo" scene="inicio" />
+        <Backdrop key="fondo" scene={scene} />
         <div key="inicio" class="shell shell--inicio">
           <OfflineBanner />
-          <ErrorBoundary where="inicio">
-            <InicioScreen />
+          <ErrorBoundary where={current.kind}>
+            {current.kind === 'inicio' ? (
+              <InicioScreen />
+            ) : (
+              <LazyView load={loadPerfil} label="Tu perfil" props={{ step: current.step }} />
+            )}
           </ErrorBoundary>
           <Toasts />
         </div>

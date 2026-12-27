@@ -1,7 +1,7 @@
 /* Inicio: el lienzo del motor detrás y, encima, la frase y los dos botones. */
 .shell--inicio {
   position: relative;
-  grid-template: 'stage' 1fr / minmax(0, 1fr);
+  grid-template: 'stage' minmax(0, 1fr) / minmax(0, 1fr);
   background: none;
 }
 

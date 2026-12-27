@@ -1,5 +1,6 @@
 /** Programas de dibujo (GLSL 3.00). Los colores salen todos de la paleta: negro, rojo, granate y blanco. */
 import { STAGGER, SWIRL } from './morph';
+import { ASTRO_SPIN } from './shapes';
 
 const f = (n: number): string => n.toFixed(4);
 
@@ -24,7 +25,7 @@ in float seed;
 uniform mat4 modelViewMatrix, projectionMatrix;
 uniform mat3 uSpin;
 uniform vec2 uRes;
-uniform float uMix, uTime, uScale, uBoost, uSolid, uFlash, uBurst, uSeen, uSwirl;
+uniform float uMix, uTime, uScale, uBoost, uSolid, uFlash, uBurst, uSeen, uSwirl, uPinch, uBeat, uCalm, uAstro;
 uniform vec2 uBefore;
 out vec3 vColor;
 out vec4 vStroke;
@@ -37,10 +38,17 @@ vec4 look(float k) {
   if (is(k, 3.0)) return vec4(1.6, 0.3, 0.12, 0.0);
   if (is(k, 5.0)) return vec4(1.7, mix(0.5, 0.36, uBurst), 0.7, 0.0);
   if (is(k, 6.0)) return vec4(1.7, uSwirl, 0.75, 0.0);
+  if (is(k, 7.0)) return vec4(1.5, 0.2, 0.5, 0.0);
+  if (is(k, 8.0)) return vec4(3.1 / uBoost, (0.6 + 0.6 * uBeat) / uBoost, 0.45 + 0.4 * uBeat, 0.0);
   return vec4(1.6, 0.6, 0.4, 0.0);
 }
 vec3 turned(vec4 p) {
   if (is(p.w, 3.0)) return uSpin * p.xyz;
+ if (is(p.w, 8.0)) {
+    vec3 q = p.xyz * (1.0 + 0.045 * sin(uTime * 2.4 - p.y * 9.0)) * (1.0 + 0.1 * uBeat);
+    float w = uTime * ${f(ASTRO_SPIN)}, cw = cos(w), sw = sin(w);
+    return vec3(q.x * cw + q.z * sw, q.y, q.z * cw - q.x * sw);
+  }
   if (!is(p.w, 6.0)) return p.xyz;
   float a = uTime * 0.42 * pow(max(0.5, length(p.xz)), -1.5), c = cos(a), s = sin(a);
   return vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s);
@@ -59,7 +67,7 @@ vec3 place(float e, float burst) {
   vec3 a = turned(from), b = turned(to);
   vec3 d = b - a;
   float arc = sin(3.14159265 * e) * ${f(SWIRL)} * (seed * 2.0 - 0.4);
-  vec3 p = a + d * e + vec3(-d.y, d.x, 0.0) * arc;
+  vec3 p = (a + d * e + vec3(-d.y, d.x, 0.0) * arc) * (1.0 - uPinch * sin(3.14159265 * e));
   if (is(to.w, 5.0)) p += jump(b) * burst;
   return p;
 }
@@ -90,8 +98,14 @@ void main() {
   if (is(from.w, 0.0)) {
     float seen = step(fract(seed * 977.0), uSeen) * 0.5;
     light *= mix(seen, 1.0, smoothstep(0.985, 1.0, e));
-  } else if (is(to.w, 6.0) || is(from.w, 6.0)) {
-    light *= mix(1.0, step(fract(seed * 977.0), uSeen) * 0.6, min(1.0, moving * 1.6));
+  } else if (is(to.w, 8.0)) {
+    // Astro: solo algunas, para que se vean puntos sueltos y no una bola; una onda de luz los recorre.
+    float wave = 0.4 + 0.6 * pow(0.5 + 0.5 * sin(to.y * 9.0 - uTime * 2.4), 3.0);
+    light *= step(fract(seed * 331.0), uAstro) * mix(1.0, wave, e);
+  } else if (uCalm > 0.0 || is(to.w, 6.0) || is(from.w, 6.0)) {
+    float shown = max(uSeen * 0.6, uCalm);
+    light *= mix(1.0, step(fract(seed * 977.0), shown) * max(0.6, uCalm * 3.0), min(1.0, moving * 1.6));
+    if (is(from.w, 8.0)) light *= step(fract(seed * 331.0), max(uAstro, e));
   }
   vec3 red = mix(vec3(0.46, 0.045, 0.075), vec3(0.95, 0.17, 0.21), fract(seed * 13.3));
   vColor = mix(red, vec3(1.0, 0.88, 0.87), clamp(l.z * fract(seed * 7.9) + uFlash * 0.3, 0.0, 1.0)) * light;

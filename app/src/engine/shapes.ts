@@ -4,7 +4,17 @@
  */
 
 /** Qué es cada partícula: decide su tamaño, su luz y si gira con la órbita. */
-export const KIND = { dust: 0, face: 1, edge: 2, orbit: 3, moving: 4, spark: 5, swirl: 6 } as const;
+export const KIND = {
+  dust: 0,
+  face: 1,
+  edge: 2,
+  orbit: 3,
+  moving: 4,
+  spark: 5,
+  swirl: 6,
+  halo: 7,
+  astro: 8,
+} as const;
 
 export type Vec3 = readonly [number, number, number];
 
@@ -159,9 +169,9 @@ export function rockTriangles(): Vec3[] {
 export type ShapeName = 'dispersas' | 'inicio' | 'polvo' | 'agujero';
 
 /** Reparte los tipos por igual en cualquier trozo de la lista: así, con menos partículas, la forma es la misma. */
-const share = (i: number): number => (i * 0.6180339887498949) % 1;
+export const share = (i: number): number => (i * 0.6180339887498949) % 1;
 
-function put(out: Float32Array, i: number, p: Vec3, kind: number): void {
+export function put(out: Float32Array, i: number, p: Vec3, kind: number): void {
   out[i * 4] = p[0];
   out[i * 4 + 1] = p[1];
   out[i * 4 + 2] = p[2];
@@ -220,7 +230,7 @@ function onSpark(rnd: () => number): Vec3 {
   return tip ? [tip[0] + blur(), tip[1] + blur(), tip[2]] : onEdge(rnd);
 }
 
-const gauss = (rnd: () => number): number => (rnd() + rnd() + rnd() - 1.5) / 1.5;
+export const gauss = (rnd: () => number): number => (rnd() + rnd() + rnd() - 1.5) / 1.5;
 
 /** Polvo que gira alrededor del agujero negro: casi todo en el plano del disco y algo en una nube a su alrededor. */
 function aroundHole(rnd: () => number, part: number): Vec3 {
@@ -238,6 +248,10 @@ function aroundHole(rnd: () => number, part: number): Vec3 {
 /** Cuánto ha girado el polvo a esa distancia: cuanto más cerca, más deprisa. */
 export const swirlAngle = (x: number, z: number, time: number): number =>
   time * 0.42 * Math.pow(Math.max(0.5, Math.hypot(x, z)), -1.5);
+
+/** La esfera de puntos de Astro: gira despacio y la recorren ondas. */
+export const ASTRO_SPIN = 0.35;
+export const astroWave = (y: number, time: number): number => 1 + 0.045 * Math.sin(time * 2.4 - y * 9);
 
 export function buildShape(name: ShapeName, count: number, seed = 7): Float32Array {
   const out = new Float32Array(count * 4);

@@ -64,7 +64,7 @@ export function InicioScreen() {
             class="btn btn--primary btn--wide"
             onClick={() => {
               tapFeedback();
-              if (isFirstTime()) enter();
+              if (isFirstTime()) navigate({ kind: 'perfil', step: 'experiencia' });
               else navigate({ kind: 'tab', tab: 'tu', sub: 'editar' });
             }}
           >

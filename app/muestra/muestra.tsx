@@ -7,6 +7,8 @@ import { render } from 'preact';
 import { App } from '../src/app/App';
 import { navigate, startNavigation } from '../src/app/navigation';
 import type { Quality } from '../src/engine/quality';
+import { refreshClassic } from '../src/state/classic';
+import { forgetAnswers } from '../src/state/firstTime';
 import { initStore, settings } from '../src/state/store';
 import { showToast } from '../src/state/toasts';
 import { liveStage, look } from '../src/state/visual';
@@ -43,6 +45,20 @@ for (const name of ['pushState', 'replaceState'] as const) {
   };
 }
 
+/** Tus datos en la muestra: solo están en la memoria. Empieza sin nada, como la primera vez. */
+const memory = new Map<string, string>();
+
+/** Vuelve a Inicio, vacía o con el proyecto de ejemplo. */
+function start(data: Readonly<Record<string, string>>): void {
+  memory.clear();
+  for (const [key, value] of Object.entries(data)) memory.set(key, value);
+  forgetAnswers();
+  refreshClassic();
+  navigate({ kind: 'inicio' });
+  round.value++;
+  panelOpen.value = false;
+}
+
 function Bar() {
   const { quality } = settings.value;
   return (
@@ -73,12 +89,18 @@ function Bar() {
           <button
             type="button"
             onClick={() => {
-              navigate({ kind: 'inicio' });
-              round.value++;
-              panelOpen.value = false;
+              start({});
             }}
           >
-            Volver a Inicio
+            Primera vez, sin datos
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              start(EXAMPLE);
+            }}
+          >
+            Con proyecto de ejemplo
           </button>
         </>
       )}
@@ -95,7 +117,6 @@ function Muestra() {
   );
 }
 
-const memory = new Map(Object.entries(EXAMPLE));
 await initStore({
   dbName: 'validlance-muestra',
   storage: {
@@ -131,4 +152,4 @@ const root = document.getElementById('app');
 if (root) render(<Muestra />, root);
 
 // Para grabar el vídeo fotograma a fotograma.
-Object.assign(window, { muestra: { liveStage, settings, round, navigate } });
+Object.assign(window, { muestra: { liveStage, settings, round, navigate, start, example: EXAMPLE } });

@@ -5,6 +5,9 @@ const TABS = ['Tu proyecto', 'Ruta', 'Agentes', 'Comunidad', 'Tú'];
 const SCREENS = [
   '',
   '#/inicio',
+  '#/perfil/experiencia',
+  '#/perfil/negocio',
+  '#/perfil/idea',
   '#/ruta',
   '#/agentes',
   '#/agentes/astro',
@@ -44,8 +47,8 @@ test('la primera vez: Inicio con la frase y dos botones; quien ya tiene proyecto
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(violations).toEqual([]);
   await page.getByRole('button', { name: 'Empezar' }).click();
-  await expect(page.getByRole('textbox', { name: '¿Cuál es tu idea?' })).toBeVisible();
-  await expect(tabBar(page)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: '¿Has emprendido alguna vez?' })).toBeFocused();
+  await expect(tabBar(page)).toBeHidden();
   await page.goBack();
   await expect(page).toHaveURL(/#\/inicio$/);
 
@@ -73,7 +76,10 @@ test('Inicio con movimiento: el motor se descarga después, se puede tocar desde
   await page.mouse.move(200, 260, { steps: 4 });
   await page.mouse.up();
   await page.getByRole('button', { name: 'Empezar' }).click();
-  await expect(page.getByRole('textbox', { name: '¿Cuál es tu idea?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¿Has emprendido alguna vez?' })).toBeVisible();
+  // El mismo lienzo sigue encendido en las preguntas; se retira en las pantallas que no lo llevan.
+  await expect(canvas).toHaveClass(/is-vivo/);
+  await page.goto('./#/ajustes');
   await expect(canvas).toHaveClass(/is-leaving/);
   await expect(canvas).toHaveCSS('opacity', '0');
 });

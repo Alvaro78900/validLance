@@ -262,6 +262,12 @@ entregarán por partes. En el paso 1 se actualiza la regla de la barra y la de l
 el detalle plegado. El análisis completo son 4 preguntas con su respuesta y «Tú y ellos»; los otros 5 apartados están en
 «Avanzado». No se ha quitado ninguna herramienta ni cambiado ningún dato guardado.
 
+**Primera vez (hecho):** «Empezar» lleva a 6 preguntas de una en una (`#/perfil/…`), con las opciones y los campos de la
+clásica. Cada respuesta enciende su estrella en «tu perfil»; luego Astro recoge las estrellas mientras cuenta lo que ha
+guardado de verdad, y de ahí nace el agujero negro. Se puede volver, saltar una pregunta o saltar todo. Lo que la clásica
+pregunta y aquí no se completa en Tú (nombre) y en Compite (público). El análisis de reglas de la clásica («a tu favor», «te frena»,
+«ruta recomendada») no se ha pasado: queda para cuando el propietario defina el funcionamiento.
+
 **Primero la interfaz, después el funcionamiento (indicación del propietario):** por ahora solo se trabaja cómo se ven y
 se recorren las pantallas. Cómo funciona cada apartado lo define él, uno a uno; mientras tanto no se añaden funciones,
 reglas ni propuestas nuevas.

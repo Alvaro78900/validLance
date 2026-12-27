@@ -2,6 +2,8 @@
 .shell {
   display: grid;
   grid-template-rows: auto auto 1fr auto;
+  /* Un nombre de proyecto largo se corta con «…», no ensancha la pantalla. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-areas: 'top' 'banner' 'stage' 'tabs';
   height: 100%;
   background: radial-gradient(120% 60% at 50% -10%, var(--maroon-soft), transparent 60%), var(--black);

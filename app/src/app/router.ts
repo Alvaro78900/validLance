@@ -3,6 +3,7 @@
  * así que el botón «atrás» del móvil y del navegador funciona solo, y cada sección tiene su enlace.
  */
 import { SECTION_IDS } from '../domain/compite/sectionIds';
+import { QUESTIONS } from '../domain/project/questions';
 
 /** En el orden de la barra: Agentes va en el centro. */
 export const TABS = ['proyecto', 'ruta', 'agentes', 'comunidad', 'tu'] as const;
@@ -17,11 +18,16 @@ export const SUBS = {
 } as const satisfies Partial<Record<TabId, readonly string[]>>;
 export type SubId = (typeof SUBS)[keyof typeof SUBS][number];
 
+/** La primera vez: una pantalla por pregunta y, al final, Astro procesa tu perfil. */
+export const PERFIL_STEPS = [...QUESTIONS, 'listo'] as const;
+export type PerfilStep = (typeof PERFIL_STEPS)[number];
+
 export type Route =
   | { readonly kind: 'tab'; readonly tab: TabId; readonly sub?: SubId }
   | { readonly kind: 'ajustes' }
   /** La pantalla de bienvenida: sale sola la primera vez. */
-  | { readonly kind: 'inicio' };
+  | { readonly kind: 'inicio' }
+  | { readonly kind: 'perfil'; readonly step: PerfilStep };
 
 export const DEFAULT_ROUTE: Route = { kind: 'tab', tab: 'proyecto' };
 
@@ -43,6 +49,8 @@ function subOf(tab: TabId, value: string | undefined): SubId | undefined {
 export function parseHash(hash: string): Route {
   const [path = '', second] = hash.replace(/^#\/?/, '').split('?')[0]?.split('/') ?? [];
   if (path === 'ajustes' || path === 'inicio') return { kind: path };
+  if (path === 'perfil')
+    return { kind: 'perfil', step: PERFIL_STEPS.find((step) => step === second) ?? PERFIL_STEPS[0] };
   const tab = MOVED[path] ?? path;
   if (!isTab(tab)) return DEFAULT_ROUTE;
   const sub = subOf(tab, second);
@@ -55,6 +63,7 @@ export function isMovedHash(hash: string): boolean {
 }
 
 export function hrefFor(route: Route): string {
+  if (route.kind === 'perfil') return `#/perfil/${route.step}`;
   if (route.kind !== 'tab') return `#/${route.kind}`;
   return route.sub ? `#/${route.tab}/${route.sub}` : `#/${route.tab}`;
 }

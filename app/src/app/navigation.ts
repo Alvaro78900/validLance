@@ -50,12 +50,19 @@ export function historyDepth(state: unknown): number {
   return typeof depth === 'number' && Number.isInteger(depth) && depth > 0 ? depth : 0;
 }
 
+/** Adónde ir cuando el historial termine de rebobinar (ver `restartAt`). */
+let restarting: Route | null = null;
+
 /** `first`: la pantalla con la que se entra si la dirección no pide ninguna. */
 export function startNavigation(win: Window = window, first: Route = DEFAULT_ROUTE): void {
   if (first.kind !== 'tab' && /^#?\/?$/.test(win.location.hash)) {
     win.history.replaceState(win.history.state, '', hrefFor(first));
   }
   const sync = (): void => {
+    if (restarting) {
+      win.history.replaceState(null, '', hrefFor(restarting));
+      restarting = null;
+    }
     const next = parseHash(win.location.hash);
     if (isMovedHash(win.location.hash)) win.history.replaceState(win.history.state, '', hrefFor(next));
     apply(next);
@@ -74,6 +81,25 @@ export function navigate(next: Route, win: Window = window): void {
   const state: unknown = win.history.state;
   if (isOverlayStep(state)) win.history.replaceState({ vlDepth: historyDepth(state) }, '', hrefFor(next));
   else win.history.pushState({ vlDepth: historyDepth(state) + 1 }, '', hrefFor(next));
+  apply(next);
+}
+
+/**
+ * Va a una ruta y olvida los pasos de antes: «atrás» ya no vuelve a ellos. Para terminar la primera vez,
+ * que solo pasa una vez.
+ */
+export function restartAt(next: Route, win: Window = window): void {
+  // Ya está rebobinando: otra vez más se saldría de la app.
+  if (restarting) {
+    restarting = next;
+    apply(next);
+    return;
+  }
+  const depth = historyDepth(win.history.state);
+  if (depth > 0) {
+    restarting = next;
+    win.history.go(-depth);
+  } else win.history.replaceState(null, '', hrefFor(next));
   apply(next);
 }
 
