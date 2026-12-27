@@ -48,17 +48,16 @@ export function filmTooSlow(): void {
   if (settings.value.quality === 'auto') tooSlowFor.value = 'auto';
 }
 
-/** Lo que en el móvil ya va dibujado en un vídeo. El resto de escenas siguen en directo. */
-const FILMED: ReadonlySet<SceneName> = new Set<SceneName>(['inicio', 'proyecto']);
+/** La escena que tiene que dibujar el motor. Solo en `completo`: en el móvil todo va ya dibujado. */
+export const liveScene = (scene: SceneName | null): SceneName | null =>
+  tier.value === 'completo' ? scene : null;
 
-/** La escena que tiene que dibujar el motor, o `null` si la pantalla no lleva o ya está en vídeo. */
-export function liveScene(scene: SceneName | null): SceneName | null {
-  return scene && tier.value === 'movil' && FILMED.has(scene) ? null : scene;
-}
+/** ¿Se enseña el vídeo (o su imagen) en vez del dibujo en directo? */
+export const usesFilm = (): boolean => look.value === 'fijo' || tier.value !== 'completo';
 
-/** ¿Esta pantalla enseña el vídeo (o su imagen) en vez del dibujo en directo? */
-export const usesFilm = (scene: SceneName): boolean =>
-  look.value === 'fijo' || tier.value === 'ligero' || liveScene(scene) === null;
+/** Todo quieto: nada avanza solo. */
+export const isStill = (): boolean =>
+  look.value === 'fijo' || tier.value === 'ligero' || (tier.value === 'completo' && look.value === 'off');
 
 /** El aparato no puede con el motor: ya no se vuelve a intentar hasta recargar o cambiar el ajuste. */
 let gaveUpWith: Quality | null = null;
@@ -71,8 +70,8 @@ const painted = (): Promise<void> =>
     });
   });
 
-/** Lo que tarda en irse el fondo al salir de una escena. En el móvil no se dispersa: se apaga. */
-const LEAVE_MS = { completo: 580, movil: 220, ligero: 0 } as const;
+/** Lo que tarda en irse el fondo al salir de una escena. */
+const LEAVE_MS = 580;
 
 /** La escena que pide la pantalla abierta en Ruta (Compite o el mapa de competidores), o `null`. */
 export const routeScene = signal<'compite' | 'rivales' | null>(null);
@@ -82,11 +81,6 @@ export interface Stage {
   /** Enciende una escena, o (con `null`) dispersa las partículas y se para. */
   readonly show: (scene: SceneName | null) => void;
   readonly stop: () => void;
-}
-
-/** Descarga el motor por adelantado: en el móvil hace falta en la pantalla siguiente, no en esta. */
-export function warmEngine(): void {
-  void import('../engine/engine').catch(() => undefined);
 }
 
 /** El motor en marcha (para enviarle tus datos), o `null` si no hay. */
@@ -103,7 +97,7 @@ export async function startStage(
     look.value = 'fijo';
     return null;
   };
-  if (tier.value === 'ligero' || gaveUpWith === quality) {
+  if (gaveUpWith === quality) {
     look.value = 'fijo';
     return null;
   }
@@ -162,11 +156,11 @@ export async function startStage(
           on = true;
           engine.setScene(scene);
         } else {
-          if (tier.value === 'completo') engine.setScene('polvo');
+          engine.setScene('polvo');
           leaving = setTimeout(() => {
             on = false;
             onVisible();
-          }, LEAVE_MS[tier.value]);
+          }, LEAVE_MS);
         }
         onVisible();
       },

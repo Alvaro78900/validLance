@@ -165,7 +165,7 @@ void main() {
  * Una estrella de cinco puntas con aire tecnológico: facetas que dan volumen, borde de neón, circuitos por
  * dentro y un anillo de datos que gira. `uReveal` (0 a 1) la enciende.
  */
-const STAR = /* glsl */ `${COMMON}
+export const STAR = /* glsl */ `${COMMON}
 uniform vec2 uCenter;
 uniform float uR;
 uniform vec3 uDark;

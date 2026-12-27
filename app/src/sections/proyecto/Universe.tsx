@@ -98,7 +98,7 @@ const GROUPS: readonly ZoneId[] = ['validacion', 'competencia', 'informacion', '
 type Open = { readonly zone: ZoneId } | { readonly node: string } | { readonly search: true } | null;
 
 /** El motor, solo si es él quien dibuja esta pantalla. */
-const projectStage = (): Stage | null => (usesFilm('proyecto') ? null : liveStage.value);
+const projectStage = (): Stage | null => (usesFilm() ? null : liveStage.value);
 
 const areaOf = (el: Element): Area => {
   const { x, y, width, height } = el.getBoundingClientRect();
@@ -323,7 +323,7 @@ export function Universe() {
     setOpen({ node: id });
   });
   const names = useMemo(() => namesFor(graph, open), [graph, open]);
-  const film = usesFilm('proyecto');
+  const film = usesFilm();
   const live = !film && look.value === 'vivo';
   const close = () => {
     setOpen(null);

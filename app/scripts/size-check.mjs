@@ -41,8 +41,8 @@ const rows = [
 ];
 
 const size = (file) => statSync(join(DIST, file)).size / KB;
-for (const name of ['v', 'agujero']) {
-  const own = assets.filter((f) => f.startsWith(`assets/${name}`));
+for (const name of ['v', 'agujero', 'astro', 'energia', 'espiral']) {
+  const own = assets.filter((f) => new RegExp(`^assets/${name}[-.]`).test(f));
   const still = own.find((f) => f.endsWith('.webp'));
   const film = Math.max(...own.filter((f) => /\.(h264|hevc)-.*\.mp4$/.test(f)).map(size));
   rows.push([`Móvil · imagen y vídeo de «${name}»`, still ? size(still) + film : NaN, BUDGET.mobileArt]);

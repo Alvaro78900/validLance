@@ -31,7 +31,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   font-weight: 700;
 }
 
@@ -53,7 +53,7 @@
 }
 
 .pitch {
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   color: var(--text);
   overflow-wrap: anywhere;
 }
@@ -65,7 +65,7 @@
 
 .facts dt {
   color: var(--faint);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .facts dd {
@@ -78,7 +78,7 @@
 
 .fine {
   color: var(--faint);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .note {
@@ -201,7 +201,7 @@ button.text-link {
   border-radius: var(--radius-pill);
   background: var(--surface-3);
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   vertical-align: middle;
@@ -260,7 +260,7 @@ button.text-link {
   flex: none;
   width: 42px;
   height: 42px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   background: var(--maroon-soft);
   color: var(--white);
 }
@@ -575,7 +575,7 @@ button.text-link {
 .skeleton-block {
   display: block;
   height: 14px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(90deg, var(--surface-2), var(--surface-3), var(--surface-2));
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
@@ -748,7 +748,7 @@ button.text-link {
   flex: none;
   width: 42px;
   height: 42px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   background: var(--maroon-soft);
   color: var(--white);
 }
@@ -993,7 +993,7 @@ button.text-link {
 
 .pick-text small {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .pick-check {
@@ -1029,7 +1029,7 @@ button.text-link {
 
 .summary-row small {
   color: var(--faint);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .summary-row i {
@@ -1102,7 +1102,7 @@ button.text-link {
 .route-progress small {
   grid-column: 2;
   color: var(--faint);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .route-bar {
@@ -1169,7 +1169,7 @@ button.text-link {
   width: 26px;
   height: 26px;
   border: 2px solid var(--line-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   color: transparent;
   transition:
     background-color 0.15s,
@@ -1217,7 +1217,7 @@ button.text-link {
   flex-wrap: wrap;
   gap: 4px 10px;
   color: var(--faint);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .route-auto {
@@ -1315,7 +1315,7 @@ button.text-link {
 
 .menu-title {
   color: var(--faint);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -1365,7 +1365,7 @@ button.text-link {
   align-items: center;
   gap: 6px;
   color: var(--faint);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .state::before {
@@ -1419,7 +1419,7 @@ button.text-link {
 
 .figures dt {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .figures dd {

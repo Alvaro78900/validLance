@@ -84,7 +84,7 @@
 
 .cp-sub-t {
   font-weight: 700;
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 /* Barra de progreso (precisión y análisis en marcha) */
@@ -462,7 +462,7 @@
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .cp-k-v {
@@ -511,7 +511,7 @@
   gap: 3px;
   padding: 1px 6px;
   border-radius: var(--radius-pill);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: help;
 }
@@ -595,7 +595,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 /* Competidores reales y fuentes */
@@ -978,7 +978,7 @@
 .cp-fc-x small {
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1014,7 +1014,7 @@
 }
 
 .cp-block h4 {
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 /* Embudo del mercado */
@@ -1060,14 +1060,14 @@
 
 .cp-mf-t small {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .cp-mf-v {
   display: grid;
   justify-items: end;
   gap: 4px;
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
 }
 
 .cp-sliders {
@@ -1173,7 +1173,7 @@
   gap: 8px;
   padding: 0;
   list-style: none;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .cp-kw li {
@@ -1348,15 +1348,13 @@
 }
 
 .cp-tools-t {
-  font-size: 0.875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 1.125rem;
 }
 
 .cp-tools-n {
   color: var(--muted);
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .cp-meter {
@@ -1437,7 +1435,7 @@
   width: 34px;
   height: 34px;
   border: 1px solid rgb(196 30 58 / 40%);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--maroon-soft);
   color: var(--red-ink);
 }
@@ -1447,7 +1445,7 @@
   align-items: center;
   gap: 2px 12px;
   padding: 12px 14px;
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
 }
 
 .cp-tool--main .cp-tool-i {
@@ -1468,7 +1466,7 @@
   overflow: hidden;
   color: var(--muted);
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 400;
 }
 

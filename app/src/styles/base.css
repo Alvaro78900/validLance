@@ -57,6 +57,16 @@ h3 {
   text-wrap: balance;
 }
 
+/* Textos cortos de una o dos líneas: repartidos, sin una palabra sola abajo. */
+.row-desc,
+.trail-question,
+.section-head > p,
+.cs-missing,
+.cs-conclusion,
+.cs-more > summary {
+  text-wrap: balance;
+}
+
 ul,
 ol {
   padding: 0;
@@ -98,6 +108,57 @@ label {
 :focus-visible {
   outline: 2px solid var(--red-ink);
   outline-offset: 2px;
+}
+
+/* Los títulos reciben el foco para que un lector de pantalla los lea: no se pulsan, así que sin marco. */
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
+/* Lo plegado se abre igual en toda la app: una flecha fina, sin el triángulo del navegador. */
+summary {
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+:is(.more, .cp-adj, .cp-au-more, .pu-ask, .sp-sheet details, .cp-why, .cp-dtl, .cp-recap-more, .cp-au-ideas)
+  > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+:is(.more, .cp-adj, .cp-au-more, .pu-ask, .sp-sheet details, .cp-why, .cp-dtl, .cp-recap-more, .cp-au-ideas)
+  > summary::after {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-top: -3px;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  content: '';
+  transform: rotate(45deg);
+  transition: transform 0.2s var(--ease);
+}
+
+:is(
+    .more,
+    .cp-adj,
+    .cp-au-more,
+    .pu-ask,
+    .sp-sheet details,
+    .cp-why,
+    .cp-dtl,
+    .cp-recap-more,
+    .cp-au-ideas
+  )[open]
+  > summary::after {
+  margin-top: 4px;
+  transform: rotate(-135deg);
 }
 
 [hidden] {

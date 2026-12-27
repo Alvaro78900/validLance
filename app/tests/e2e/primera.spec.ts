@@ -17,6 +17,8 @@ const saved = (page: Page) =>
   }));
 
 test('la primera vez entera: 6 preguntas, Astro procesa tu perfil y nace tu proyecto', async ({ page }) => {
+  // Con menos movimiento, Astro no avanza solo: se puede leer (y comprobar) todo con calma.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
   await choose(page, 'Empezar');
   await expect(question(page, '¿Has emprendido alguna vez?')).toBeVisible();
@@ -49,7 +51,7 @@ test('la primera vez entera: 6 preguntas, Astro procesa tu perfil y nace tu proy
   await choose(page, 'Comprobar si hay demanda');
 
   await expect(question(page, 'Astro procesa tu perfil')).toBeVisible();
-  // Aquí la imagen es quieta: sale todo a la vez y entras cuando quieras.
+  // Sale todo a la vez y entras cuando quieras.
   const steps = page.getByRole('list').getByRole('listitem');
   await expect(steps.filter({ hasText: 'Leo tus respuestas: 5 de 6' })).toBeVisible();
   await expect(steps.filter({ hasText: 'Sin contestar: presupuesto' })).toBeVisible();

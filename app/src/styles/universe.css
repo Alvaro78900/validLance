@@ -636,7 +636,7 @@
 
 .trail-question {
   color: var(--white);
-  font-size: 1.1875rem;
+  font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.25;
 }
@@ -650,31 +650,30 @@
   color: var(--red-ink);
 }
 
-/* Orión */
-.orion-sky {
+/* Comunidad: un mundo de noche con las luces encendidas. Quieto: aquí se viene a leer y a escribir. */
+.people-tab {
+  align-content: start;
+}
+
+.people-sky {
   position: relative;
-  height: 170px;
+  height: 216px;
+  margin: -20px calc(-16px - var(--safe-right)) 0 calc(-16px - var(--safe-left));
   overflow: hidden;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 72%, transparent);
+  mask: linear-gradient(#000 72%, transparent);
 }
 
-.orion-planet {
+/* Más ancho que la pantalla: el horizonte sale por los dos lados. */
+.people-sky img {
   position: absolute;
-  top: 24px;
+  top: 50%;
   left: 50%;
-  width: 118px;
-  height: 118px;
-  margin-left: -59px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, #e8909c, #a3283d 34%, var(--maroon-deep) 68%, #120508);
-  box-shadow: 0 0 60px rgb(196 30 58 / 35%);
-}
-
-.orion-planet::after {
-  content: '';
-  position: absolute;
-  inset: 34% -48%;
-  border: 3px solid rgb(255 190 198 / 55%);
-  border-radius: 50%;
-  mask: linear-gradient(#0000 46%, #000 54%);
-  transform: rotate(-14deg);
+  width: min(128%, 560px);
+  max-width: none;
+  height: auto;
+  translate: -50% -50%;
+  -webkit-mask: radial-gradient(closest-side, #000 90%, transparent);
+  mask: radial-gradient(closest-side, #000 90%, transparent);
 }

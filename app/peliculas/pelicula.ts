@@ -1,6 +1,6 @@
 /**
- * Dibuja, fotograma a fotograma y a la máxima calidad, lo que el móvil enseña como vídeo: la V con su órbita y
- * el agujero negro. Usa los mismos dibujos que el motor en directo. No forma parte de la app: solo la abre
+ * Dibuja, fotograma a fotograma y a la máxima calidad, lo que el móvil enseña como vídeo o imagen: la V con su
+ * órbita, el agujero negro y los cuerpos de `cuerpos.ts`. Usa los mismos dibujos que el motor en directo. No forma parte de la app: solo la abre
  * `generar.mjs`, que guarda los fotogramas y hace los vídeos.
  */
 import { Camera, Geometry, Mesh, Program, Renderer, RenderTarget, Transform, Triangle, Vec3 } from 'ogl';
@@ -14,8 +14,18 @@ import {
   vTriangles,
   type Vec3 as Point,
 } from '../src/engine/shapes';
+import {
+  BODIES,
+  DUST_FRAG,
+  DUST_VERT,
+  SPIRAL_COUNT,
+  isBody,
+  spiralData,
+  type BodyName,
+  type Layer,
+} from './cuerpos';
 
-type FilmName = 'v' | 'agujero';
+type FilmName = 'v' | 'agujero' | BodyName;
 
 interface Film {
   readonly width: number;
@@ -29,6 +39,12 @@ interface Film {
   readonly cut: number;
   /** Cuánta luz por encima del blanco se guarda antes de revelar la imagen. */
   readonly gain: number;
+  /** Muestras por píxel, de lado (3 son 9 por píxel). */
+  readonly samples?: number;
+  /** De qué color es el resplandor. Por defecto, rojo. */
+  readonly tint?: readonly [number, number, number];
+  /** Los bordes se funden en círculo (o en un óvalo), no en recuadro. */
+  readonly round?: boolean;
 }
 
 const FILMS: Readonly<Record<FilmName, Film>> = {
@@ -42,10 +58,35 @@ const FILMS: Readonly<Record<FilmName, Film>> = {
     cut: 0.12,
     gain: 2.4,
   },
+  energia: {
+    ...{ width: 1080, height: 1080, half: 1.39, distance: 9 },
+    ...{ glow: [0.1, 0.13, 0.2], cut: 0.25, gain: 1.25, samples: 2, tint: [0.35, 0.72, 1], round: true },
+  },
+  espiral: {
+    ...{ width: 1200, height: 860, half: 1.2, distance: 9 },
+    ...{ glow: [0.22, 0.2, 0.22], cut: 0.14, gain: 1.5, samples: 2, tint: [1, 0.5, 0.56], round: true },
+  },
+  astro: {
+    ...{ width: 840, height: 840, half: 1.4, distance: 9 },
+    ...{ glow: [0.14, 0.16, 0.22], cut: 0.25, gain: 1.25, samples: 2, round: true },
+  },
+  orion: {
+    ...{ width: 1170, height: 780, half: 2.45, distance: 9 },
+    ...{ glow: [0.08, 0.1, 0.16], cut: 0.3, gain: 1.15, round: true },
+  },
+  comunidad: {
+    ...{ width: 1170, height: 780, half: 1.55, distance: 9 },
+    ...{ glow: [0.14, 0.15, 0.2], cut: 0.2, gain: 1.2, round: true },
+  },
+  publico: {
+    ...{ width: 560, height: 560, half: 1.96, distance: 9 },
+    ...{ glow: [0.08, 0.1, 0.1], cut: 0.3, gain: 1, samples: 4, tint: [0.75, 0.45, 1], round: true },
+  },
+  precio: {
+    ...{ width: 560, height: 560, half: 1.96, distance: 9 },
+    ...{ glow: [0.08, 0.1, 0.1], cut: 0.3, gain: 1, samples: 4, round: true },
+  },
 };
-
-/** Muestras por píxel, de lado: 3 son 9 por píxel. */
-const SAMPLES = 3;
 
 /* ── La órbita: cada piedra acaba el bucle justo donde, y como, empezó la siguiente de su fila ── */
 
@@ -239,24 +280,26 @@ const FINISH_FRAG = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 vUv;
 uniform sampler2D tScene, tA, tB, tC;
-uniform vec3 uGlow;
+uniform vec3 uGlow, uTint;
 uniform float uGain;
+uniform bool uWarm, uRound;
 out vec4 color;
-const int N = ${String(SAMPLES)};
+uniform int uN;
 void main() {
-  ivec2 at = ivec2(gl_FragCoord.xy) * N;
+  ivec2 at = ivec2(gl_FragCoord.xy) * uN;
   vec3 c = vec3(0.0);
-  for (int x = 0; x < N; x++) for (int y = 0; y < N; y++) c += min(texelFetch(tScene, at + ivec2(x, y), 0).rgb, vec3(1.2)) * uGain;
-  c /= float(N * N);
+  for (int x = 0; x < uN; x++) for (int y = 0; y < uN; y++) c += min(texelFetch(tScene, at + ivec2(x, y), 0).rgb, vec3(1.2)) * uGain;
+  c /= float(uN * uN);
   vec3 g = texture(tA, vUv).rgb * uGlow.x + texture(tB, vUv).rgb * uGlow.y + texture(tC, vUv).rgb * uGlow.z;
-  g *= vec3(1.0, 0.5, 0.56) * uGain;
+  g *= uTint * uGain;
   c += g * (1.0 - 0.5 * min(c, vec3(1.0)));
   // Las luces más fuertes se doblan hacia el blanco sin quemarse.
   vec3 over = max(c - 0.55, 0.0);
-  c = min(c, vec3(0.55)) + vec3(0.45, 0.42, 0.42) * (1.0 - exp(-over / vec3(0.5, 0.95, 0.95)));
-  c.b = min(c.b, c.g * 1.12 + 0.02);
+  c = min(c, vec3(0.55)) + (uWarm ? vec3(0.45, 0.42, 0.42) : vec3(0.42, 0.44, 0.45)) * (1.0 - exp(-over / (uWarm ? vec3(0.5, 0.95, 0.95) : vec3(0.95, 0.6, 0.5))));
+  if (uWarm && c.r >= c.g) c.b = min(c.b, c.g * 1.12 + 0.02);
   vec2 q = abs(vUv * 2.0 - 1.0);
   float edge = (1.0 - smoothstep(0.86, 0.995, q.x)) * (1.0 - smoothstep(0.78, 0.99, q.y));
+  if (uRound) edge = 1.0 - smoothstep(0.80, 0.985, length(vUv * 2.0 - 1.0));
   color = vec4(vec3(10.0, 6.0, 7.0) / 255.0 + c * edge, 1.0);
 }`;
 
@@ -270,6 +313,9 @@ class Studio {
     uFlash: { value: 0 },
     uHole: { value: 1 },
     uFade: { value: 1 },
+    uLoop: { value: 0 },
+    uAspect: { value: 1 },
+    uHalf: { value: 1 },
   };
   private readonly rocks: Mesh | null = null;
   private readonly hole: Hole | null = null;
@@ -282,6 +328,7 @@ class Studio {
   constructor(name: FilmName, scale: number) {
     const film = FILMS[name];
     this.film = film;
+    const samples = film.samples ?? 3;
     const width = Math.round(film.width * scale);
     const height = Math.round(film.height * scale);
     this.renderer = new Renderer({
@@ -353,13 +400,17 @@ class Studio {
       edge.setParent(this.world);
       solid.setParent(this.world);
       this.rocks.setParent(this.world);
+    } else if (isBody(name)) {
+      this.shared.uAspect.value = width / height;
+      this.shared.uHalf.value = film.half;
+      this.addBody(name);
     } else this.hole = new Hole(gl, this.world, this.shared);
 
     const two = gl as unknown as WebGL2RenderingContext;
     const half = { type: two.HALF_FLOAT, internalFormat: two.RGBA16F, format: gl.RGBA } as const;
     this.scene = new RenderTarget(gl, {
-      width: width * SAMPLES,
-      height: height * SAMPLES,
+      width: width * samples,
+      height: height * samples,
       ...half,
       minFilter: gl.LINEAR,
       magFilter: gl.LINEAR,
@@ -391,11 +442,51 @@ class Studio {
           tC: { value: null },
           uGlow: { value: film.glow },
           uGain: { value: film.gain },
+          uTint: { value: film.tint ?? [1, 0.5, 0.56] },
+          uWarm: { value: !film.tint || film.tint[0] === 1 },
+          uRound: { value: film.round ?? false },
+          uN: { value: samples },
         },
         depthTest: false,
         depthWrite: false,
       }),
     });
+  }
+
+  /** Un cuerpo de `cuerpos.ts`: capas a pantalla completa y, en la espiral, sus estrellas en medio. */
+  private addBody(name: BodyName): void {
+    const { gl } = this.renderer;
+    const body: { readonly layers: readonly Layer[]; readonly top?: readonly Layer[] } = BODIES[name];
+    let order = 0;
+    const add = (mesh: Mesh, over: boolean): void => {
+      mesh.program.setBlendFunc(gl.ONE, over ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
+      mesh.renderOrder = order++;
+      mesh.setParent(this.world);
+    };
+    const flat = { transparent: true, depthTest: false, depthWrite: false, cullFace: false } as const;
+    const layer = ({ fragment, over = false }: Layer): void => {
+      const program = new Program(gl, { vertex: SCREEN_VERT, fragment, uniforms: this.shared, ...flat });
+      add(new Mesh(gl, { frustumCulled: false, geometry: new Triangle(gl), program }), over);
+    };
+    body.layers.forEach(layer);
+    if (name === 'espiral') {
+      const { from, to } = spiralData();
+      const corners = new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]);
+      const geometry = new Geometry(gl, {
+        corner: { size: 2, data: corners },
+        from: { size: 4, instanced: 1, data: from },
+        to: { size: 4, instanced: 1, data: to },
+      });
+      geometry.instancedCount = SPIRAL_COUNT;
+      const program = new Program(gl, {
+        vertex: DUST_VERT,
+        fragment: DUST_FRAG,
+        uniforms: this.shared,
+        ...flat,
+      });
+      add(new Mesh(gl, { frustumCulled: false, geometry, program }), false);
+    }
+    body.top?.forEach(layer);
   }
 
   private pass(from: RenderTarget, to: RenderTarget, x: number, y: number, cut = 0): void {
@@ -448,6 +539,7 @@ class Studio {
     const { gl } = renderer;
     // El disco se repite exacto cada 4,5 s de su reloj (ver `disc` en hole.ts).
     this.shared.uTime.value = at * 4.5;
+    this.shared.uLoop.value = at;
     this.placeRocks(at);
     const [pitch, roll] = this.hole ? [0.17, -0.12] : [0, 0];
     camera.position.set(0, Math.sin(pitch) * film.distance, Math.cos(pitch) * film.distance);

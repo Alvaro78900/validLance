@@ -47,7 +47,7 @@ function Phrase() {
 export function InicioScreen() {
   const [asking, setAsking] = useState(false);
   const [skipped, setSkipped] = useState(false);
-  const film = usesFilm('inicio');
+  const film = usesFilm();
   const enter = (): void => {
     navigate({ kind: 'tab', tab: 'proyecto' });
   };

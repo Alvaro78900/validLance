@@ -80,15 +80,29 @@ function RivalSheet({ rival, onClose }: { readonly rival: RivalGroup | null; rea
   );
 }
 
-/** El mapa sin motor: las mismas posiciones, quietas. */
-function Still({ groups }: { readonly groups: readonly RivalGroup[] }) {
+/** Los datos apuntados de un competidor, repartidos en círculo a su alrededor. */
+const ORBIT = 21;
+const orbitOf = (i: number, count: number): readonly [number, number] => {
+  const a = (i / Math.max(count, 1)) * Math.PI * 2 - Math.PI / 2;
+  return [Math.cos(a) * ORBIT, Math.sin(a) * ORBIT];
+};
+
+/** El mapa ya dibujado: cada competidor es un punto y cada dato que has apuntado, un satélite suyo. */
+function Still({
+  groups,
+  openId,
+}: {
+  readonly groups: readonly RivalGroup[];
+  readonly openId: string | null;
+}) {
   const spots = clusterSpots(groups.length);
   return (
     <>
-      <svg class="rivals-still" viewBox="-100 -100 200 200" preserveAspectRatio="none">
+      <svg class="rivals-still" viewBox="-100 -100 200 200" preserveAspectRatio="none" aria-hidden="true">
         {spots.map(([x, y], i) => (
           <line
             key={groups[i]?.id}
+            class={groups[i]?.id === openId ? 'is-open' : undefined}
             x1="0"
             y1={-CLUSTER_FIT.up * 100}
             x2={x * CLUSTER_FIT.x * 100}
@@ -96,10 +110,47 @@ function Still({ groups }: { readonly groups: readonly RivalGroup[] }) {
           />
         ))}
       </svg>
-      {spots.map((spot, i) => (
-        <span key={groups[i]?.id} class="rivals-dot" style={placeOf(spot)} />
-      ))}
-      <span class="rivals-dot rivals-dot--me" style={placeOf([0, 0])} />
+      {spots.map((spot, i) => {
+        const group = groups[i];
+        if (!group) return null;
+        return (
+          <svg
+            key={group.id}
+            class={`rivals-body${group.id === openId ? ' is-open' : ''}`}
+            viewBox="-28 -28 56 56"
+            style={placeOf(spot)}
+            aria-hidden="true"
+          >
+            <circle class="rivals-halo" r="27" />
+            <circle class="rivals-orbit" r={ORBIT} />
+            {group.facts.map((f, k) => {
+              const [cx, cy] = orbitOf(k, group.facts.length);
+              return <circle key={f.id} class="rivals-moon" cx={cx} cy={cy} r="2.1" />;
+            })}
+            <circle class="rivals-sun" r="8" />
+          </svg>
+        );
+      })}
+      <svg
+        class="rivals-body rivals-body--me"
+        viewBox="-28 -28 56 56"
+        style={placeOf([0, 0])}
+        aria-hidden="true"
+      >
+        <defs>
+          <radialGradient id="rival-halo">
+            <stop offset="0" stop-color="#c41e3a" stop-opacity="0.6" />
+            <stop offset="1" stop-color="#c41e3a" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="rival-sun" cx="0.36" cy="0.3" r="0.8">
+            <stop offset="0" stop-color="#ff9aa9" />
+            <stop offset="0.45" stop-color="#c41e3a" />
+            <stop offset="1" stop-color="#4a0d18" />
+          </radialGradient>
+        </defs>
+        <circle class="rivals-halo" r="20" />
+        <circle class="rivals-you" r="6" />
+      </svg>
     </>
   );
 }
@@ -178,9 +229,9 @@ export function RivalMap({ panel }: { readonly panel: PanelObject | null }) {
         ref={box}
         role="group"
         aria-label="Mapa de tus competidores"
-        class={`rivals-stage${live ? ' is-live' : ''}${rival ? ' is-visiting' : ''}${groups.length > 6 ? ' is-full' : ''}`}
+        class={`rivals-stage${live ? ' is-live' : ''}${live && rival ? ' is-visiting' : ''}${groups.length > 6 ? ' is-full' : ''}`}
       >
-        {!live && <Still groups={groups} />}
+        {!live && <Still groups={groups} openId={openId} />}
         <span class="rivals-me" data-node={ME_NODE} style={placeOf([0, 0])}>
           Tú
         </span>

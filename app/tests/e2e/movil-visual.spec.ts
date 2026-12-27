@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, openWithClassicData, test, waitForApp } from './fixtures';
 
 // eslint-disable-next-line no-empty-pattern
@@ -114,4 +115,131 @@ test('Si un formato de vídeo falla de verdad, se prueba el siguiente', async ({
   });
   await openWithClassicData(page, '#/proyecto');
   await expect(page.locator('.film--agujero.is-playing')).toBeVisible();
+});
+
+const withRivals = async (page: Page) => {
+  await page.evaluate(() => {
+    const panel = JSON.parse(localStorage.getItem('lv_panel_v1') ?? '{}') as Record<string, object>;
+    panel['compite'] = {
+      ...panel['compite'],
+      sheet: [
+        { id: 'a', name: 'Tostador Uno', price: 24, type: 'direct', good: 'Buen café' },
+        { id: 'b', name: 'Máquinas Dos', price: 39 },
+      ],
+    };
+    localStorage.setItem('lv_panel_v1', JSON.stringify(panel));
+  });
+  await page.reload();
+  await waitForApp(page);
+};
+
+test('Ninguna pantalla del móvil descarga el motor ni pone un lienzo, y nada se sale por los lados', async ({
+  page,
+}) => {
+  const engine: string[] = [];
+  page.on('request', (r) => {
+    if (/assets\/engine/.test(r.url())) engine.push(r.url());
+  });
+  await openWithClassicData(page, '#/ruta');
+  await withRivals(page);
+  await page.setViewportSize({ width: 360, height: 640 });
+  for (const hash of [
+    'ruta',
+    'ruta/compite',
+    'ruta/analisis',
+    'ruta/competidores',
+    'ruta/estrategia',
+    'agentes',
+    'agentes/astro',
+    'agentes/orion',
+    'comunidad',
+    'tu',
+    'ajustes',
+  ]) {
+    await page.goto(`./#/${hash}`);
+    const pane = page.locator('.pane:not([hidden])');
+    await expect(pane).toBeVisible();
+    await expect(pane.locator('.skeleton')).toHaveCount(0);
+    expect(
+      await pane.evaluate((el) => el.scrollWidth - el.clientWidth),
+      `se sale: ${hash}`,
+    ).toBeLessThanOrEqual(0);
+    // Un solo protagonista por pantalla.
+    expect(await pane.locator('.film').count(), `más de uno: ${hash}`).toBeLessThanOrEqual(1);
+  }
+  await expect(page.locator('canvas')).toHaveCount(0);
+  expect(engine).toEqual([]);
+});
+
+test('Compite: la esfera se mueve, al analizar se abre en espiral y salen las dos estrellas', async ({
+  page,
+}) => {
+  await openWithClassicData(page, '#/ruta');
+  await withRivals(page);
+  await page.goto('./#/ruta/compite');
+  await expect(page.locator('.film--energia.is-playing')).toBeVisible();
+  await page.getByRole('button', { name: 'Analizar mi competencia' }).click();
+  await page
+    .getByRole('textbox')
+    .fill('Café en bici. Mi cliente ideal son oficinas pequeñas. Cobraría 25 € al mes.');
+  await page.getByRole('button', { name: 'Seguir' }).click();
+  await expect(page.getByText('Analizando tu competencia…')).toBeVisible();
+  await expect(page.locator('.sp.is-done .film--espiral.is-playing')).toBeVisible();
+  // La esfera ya no se ve: su vídeo se para.
+  await expect
+    .poll(() => page.locator('.film--energia video').evaluate((v: HTMLVideoElement) => v.paused))
+    .toBe(true);
+  // Las estrellas y sus nombres, enteras y sin pisar lo demás.
+  await page.waitForTimeout(600);
+  for (const [width, height] of [
+    [320, 568],
+    [390, 664],
+    [430, 740],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const boxes = await page
+      .locator('.sp-star .sp-disc, .sp-name, .sp-sub, .sp-status')
+      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+    expect(boxes).toHaveLength(7);
+    boxes.forEach((a, i) => {
+      expect(a.left).toBeGreaterThanOrEqual(0);
+      expect(a.right).toBeLessThanOrEqual(width);
+      for (const b of boxes.slice(i + 1))
+        expect(
+          a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1,
+          `se pisan a ${String(width)}: ${JSON.stringify([a, b])}`,
+        ).toBe(true);
+    });
+  }
+  // Al volver más tarde, la espiral ya está abierta y no hay que repetir nada.
+  await page.reload();
+  await waitForApp(page);
+  await expect(page.locator('.sp.is-done .film--espiral.is-playing')).toBeVisible();
+  await expect(page.locator('.film--energia')).toHaveCount(0);
+});
+
+test('El mapa de competidores dibuja un punto por cada dato apuntado, ni uno más', async ({ page }) => {
+  await openWithClassicData(page, '#/ruta');
+  await withRivals(page);
+  await page.goto('./#/ruta/analisis');
+  const map = page.getByRole('group', { name: 'Mapa de tus competidores' });
+  await map.getByRole('button', { name: 'Tostador Uno' }).click();
+  const facts = await page.getByRole('dialog', { name: 'Tostador Uno' }).getByRole('term').count();
+  expect(facts).toBeGreaterThan(0);
+  await expect(map.locator('.rivals-body.is-open .rivals-moon')).toHaveCount(facts);
+  await page.keyboard.press('Escape');
+  await expect(map.locator('.rivals-body.is-open')).toHaveCount(0);
+});
+
+test('Astro procesa tu perfil y entra solo en tu proyecto', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Empezar', exact: true }).click();
+  await page.getByRole('button', { name: 'Nunca', exact: true }).click();
+  for (let i = 2; i <= 6; i++) {
+    await expect(page.getByText(`${String(i)} de 6`)).toBeVisible();
+    await page.getByRole('button', { name: 'Saltar esta pregunta' }).click();
+  }
+  await expect(page.locator('.film--astro img')).toBeVisible();
+  await expect(page.locator('.film--agujero img')).toBeVisible({ timeout: 10_000 });
+  await expect(page).toHaveURL(/#\/proyecto/);
 });

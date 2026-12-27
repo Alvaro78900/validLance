@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { SceneName } from '../engine/engine';
 import { settings } from '../state/store';
-import { liveScene, look, startStage, stats, tier, warmEngine, type Stage } from '../state/visual';
+import { liveScene, look, startStage, stats, tier, type Stage } from '../state/visual';
 import { FpsMeter } from './FpsMeter';
 
 /** En la primera vez no se gira la escena ni un toque salta su animación: cada toque es una respuesta. */
@@ -25,10 +25,10 @@ export function Backdrop({ scene: wanted }: { readonly scene: SceneName | null }
   const { quality, showFps } = settings.value;
   const level = tier.value;
   const scene = liveScene(wanted);
-  // El motor no se descarga hasta que una pantalla lo pide.
+  // El motor no se descarga hasta que una pantalla lo pide; en el móvil, nunca.
   const used = useRef(false);
   if (scene) used.current = true;
-  const needed = used.current;
+  const needed = used.current && level === 'completo';
 
   useEffect(() => {
     const el = canvas.current;
@@ -48,15 +48,7 @@ export function Backdrop({ scene: wanted }: { readonly scene: SceneName | null }
       mine?.stop();
       setStage(null);
     };
-  }, [needed, quality, level]);
-
-  useEffect(() => {
-    if (level !== 'movil' || !wanted || needed) return;
-    const timer = setTimeout(warmEngine, 3000);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [level, wanted, needed]);
+  }, [needed, quality]);
 
   useEffect(() => {
     stage?.show(scene);
@@ -122,12 +114,14 @@ export function Backdrop({ scene: wanted }: { readonly scene: SceneName | null }
   const now = stats.value;
   return (
     <>
-      <canvas
-        key={`${quality}-${level}`}
-        ref={canvas}
-        class={`backdrop is-${look.value}${scene ? '' : ' is-leaving'}${level === 'completo' ? '' : ' is-quick'}`}
-        aria-hidden="true"
-      />
+      {needed && (
+        <canvas
+          key={quality}
+          ref={canvas}
+          class={`backdrop is-${look.value}${scene ? '' : ' is-leaving'}`}
+          aria-hidden="true"
+        />
+      )}
       {showFps && <FpsMeter detail={scene && now ? `motor ${now.level}` : level} />}
     </>
   );

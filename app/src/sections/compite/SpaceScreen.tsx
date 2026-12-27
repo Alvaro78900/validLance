@@ -10,6 +10,8 @@ import orbUrl from '../../assets/compite-esfera.webp';
 import spiralUrl from '../../assets/compite-espiral.webp';
 import audienceUrl from '../../assets/estrella-publico.webp';
 import priceUrl from '../../assets/estrella-precio.webp';
+import priceFilmUrl from '../../assets/movil/precio.webp';
+import audienceFilmUrl from '../../assets/movil/publico.webp';
 import { effectivePanel } from '../../classic/state';
 import { analyze } from '../../domain/compite/analyze';
 import { headline, starHints } from '../../domain/compite/answers';
@@ -21,7 +23,9 @@ import { classic } from '../../state/classic';
 import type { SpaceData, SpacePhase } from '../../engine/space';
 import { saveAnalysis, saveAudience, saveBriefText, savePrice } from '../../state/compite';
 import { reportError } from '../../state/errors';
-import { liveStage, look, routeScene } from '../../state/visual';
+import { liveStage, look, routeScene, usesFilm } from '../../state/visual';
+import { Film } from '../../ui/Film';
+import { Sky } from '../../ui/Sky';
 import { Question } from './space/Question';
 import { Beacons } from './space/Spiral';
 import './space/space.css';
@@ -136,6 +140,7 @@ export function SpaceScreen() {
   /** Dónde empezó el toque: arrastrar para girar la capa no es pulsarla. */
   const pressed = useRef<{ readonly x: number; readonly y: number } | null>(null);
   const live = look.value === 'vivo';
+  const film = usesFilm();
 
   const show = (): Promise<void> =>
     new Promise((resolve) => {
@@ -204,10 +209,11 @@ export function SpaceScreen() {
 
   return (
     <div
-      class={`sp${done ? ' is-done' : ''}${live ? ' is-live' : ''}${phase === 'analyzing' ? ' is-scanning' : ''}`}
+      class={`sp${done ? ' is-done' : ''}${live ? ' is-live' : ''}${film ? ' is-film' : ''}${phase === 'analyzing' ? ' is-scanning' : ''}`}
     >
       <h2 class="sr-only">Análisis de competencia</h2>
       <div class="sp-stage" ref={box}>
+        {film && !done && <Sky />}
         {phase === 'analyzing' && <Beacons />}
         {done && (
           <StarLink
@@ -216,7 +222,7 @@ export function SpaceScreen() {
             name="Público"
             hint={hints.audience}
             disc={audience}
-            image={audienceUrl}
+            image={film ? audienceFilmUrl : audienceUrl}
             fresh={fresh}
           />
         )}
@@ -238,14 +244,24 @@ export function SpaceScreen() {
           }}
         >
           <span class="sp-disc">
-            <img
-              class="sp-still"
-              src={done ? spiralUrl : orbUrl}
-              width="640"
-              height="640"
-              alt=""
-              decoding="async"
-            />
+            {film ? (
+              <>
+                {/* La esfera se encoge hasta ser el corazón de la espiral, que ya está preparada debajo. */}
+                {(done || phase === 'analyzing') && <Film name="espiral" held={!done} />}
+                {(!done || fresh) && (
+                  <Film name="energia" held={done} speed={phase === 'analyzing' ? 2.5 : 1} />
+                )}
+              </>
+            ) : (
+              <img
+                class="sp-still"
+                src={done ? spiralUrl : orbUrl}
+                width="640"
+                height="640"
+                alt=""
+                decoding="async"
+              />
+            )}
           </span>
         </button>
         {done && (
@@ -255,7 +271,7 @@ export function SpaceScreen() {
             name="Precio"
             hint={hints.price}
             disc={price}
-            image={priceUrl}
+            image={film ? priceFilmUrl : priceUrl}
             fresh={fresh}
           />
         )}

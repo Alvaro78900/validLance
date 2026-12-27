@@ -1,5 +1,6 @@
 /**
- * Lo que en el móvil se ve ya dibujado: la V con su órbita y el agujero negro. Primero sale una imagen fija
+ * Lo que en el móvil se ve ya dibujado: la V con su órbita, el agujero negro, Astro y la esfera y la espiral de
+ * Compite. Primero sale una imagen fija
  * (el primer fotograma) y, cuando el vídeo está listo y de verdad se mueve, aparece justo encima: no hay salto.
  * Si el móvil no deja reproducirlo (ahorro de batería) o no puede leerlo, se queda la imagen.
  */
@@ -8,13 +9,22 @@ import holeAv1 from '../assets/movil/agujero.av1.mp4';
 import holeH264 from '../assets/movil/agujero.h264.mp4';
 import holeHevc from '../assets/movil/agujero.hevc.mp4';
 import holeStill from '../assets/movil/agujero.webp';
+import astroAv1 from '../assets/movil/astro.av1.mp4';
+import astroH264 from '../assets/movil/astro.h264.mp4';
+import astroStill from '../assets/movil/astro.webp';
+import energyAv1 from '../assets/movil/energia.av1.mp4';
+import energyH264 from '../assets/movil/energia.h264.mp4';
+import energyStill from '../assets/movil/energia.webp';
+import spiralAv1 from '../assets/movil/espiral.av1.mp4';
+import spiralH264 from '../assets/movil/espiral.h264.mp4';
+import spiralStill from '../assets/movil/espiral.webp';
 import vAv1 from '../assets/movil/v.av1.mp4';
 import vH264 from '../assets/movil/v.h264.mp4';
 import vStill from '../assets/movil/v.webp';
 import { FILM_MIN_FPS } from '../engine/quality';
 import { filmTooSlow, tier } from '../state/visual';
 
-export type FilmName = 'v' | 'agujero';
+export type FilmName = 'v' | 'agujero' | 'astro' | 'energia' | 'espiral';
 
 interface Source {
   readonly url: string;
@@ -54,6 +64,33 @@ const FILMS: Readonly<
       { url: holeHevc, type: HEVC },
       { url: holeH264, type: H264 },
       { url: holeAv1, type: AV1 },
+    ],
+  },
+  astro: {
+    still: astroStill,
+    width: 840,
+    height: 840,
+    sources: [
+      { url: astroH264, type: H264 },
+      { url: astroAv1, type: AV1 },
+    ],
+  },
+  energia: {
+    still: energyStill,
+    width: 1080,
+    height: 1080,
+    sources: [
+      { url: energyH264, type: H264 },
+      { url: energyAv1, type: AV1 },
+    ],
+  },
+  espiral: {
+    still: spiralStill,
+    width: 1200,
+    height: 860,
+    sources: [
+      { url: spiralH264, type: H264 },
+      { url: spiralAv1, type: AV1 },
     ],
   },
 };
@@ -117,11 +154,41 @@ function watchFluency(): () => void {
   };
 }
 
-export function Film({ name }: { readonly name: FilmName }) {
+/** Trae ya la imagen de la pantalla que viene después, para que salga al momento. */
+export function useNextStill(name: FilmName): void {
+  useEffect(
+    () =>
+      whenIdle(() => {
+        new Image().src = FILMS[name].still;
+      }),
+    [name],
+  );
+}
+
+interface FilmProps {
+  readonly name: FilmName;
+  /** Preparado pero parado: todavía (o ya) no se ve. */
+  readonly held?: boolean;
+  /** Más deprisa que de costumbre (1 = normal). */
+  readonly speed?: number;
+}
+
+export function Film({ name, held = false, speed = 1 }: FilmProps) {
   const { still, width, height, sources } = FILMS[name];
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const moves = tier.value !== 'ligero';
+  const wait = useRef(held);
+  const refresh = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    wait.current = held;
+    refresh.current?.();
+  }, [held]);
+
+  useEffect(() => {
+    if (video.current) video.current.playbackRate = speed;
+  }, [speed]);
 
   useEffect(() => {
     const el = video.current;
@@ -134,9 +201,11 @@ export function Film({ name }: { readonly name: FilmName }) {
     // Se para fuera de la pantalla y con la app en segundo plano.
     const update = (): void => {
       if (!el.src) return;
-      if (seen && document.visibilityState === 'visible') void el.play().catch(() => undefined);
+      if (seen && !wait.current && document.visibilityState === 'visible')
+        void el.play().catch(() => undefined);
       else el.pause();
     };
+    refresh.current = update;
     const onPlaying = (): void => {
       setPlaying(true);
       stopWatch?.();
@@ -169,6 +238,7 @@ export function Film({ name }: { readonly name: FilmName }) {
     const cancel = whenIdle(next);
     return () => {
       gone = true;
+      refresh.current = null;
       cancel();
       stopWatch?.();
       watcher.disconnect();

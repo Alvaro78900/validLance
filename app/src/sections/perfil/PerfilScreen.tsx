@@ -20,7 +20,8 @@ import type { ProfileData, StarState } from '../../engine/profile';
 import { classic, isFirstTime } from '../../state/classic';
 import { answer, answers, createProject, forgetAnswers } from '../../state/firstTime';
 import { tapFeedback } from '../../state/haptics';
-import { look } from '../../state/visual';
+import { isStill, usesFilm } from '../../state/visual';
+import { useNextStill } from '../../ui/Film';
 import { Icon, isIconName } from '../../ui/Icon';
 import { Stars } from './Stars';
 import './perfil.css';
@@ -172,6 +173,7 @@ function Question({ question }: { readonly question: QuestionId }) {
   const title = useTitleFocus(question);
   const [origin, setOrigin] = useState<Point | null>(null);
   const [leaving, setLeaving] = useState(false);
+  useNextStill('astro');
   const data: ProfileData = {
     stars: answeredList(answers.value).map((on): StarState => (on ? 'encendida' : 'pendiente')),
     current: index,
@@ -183,7 +185,7 @@ function Question({ question }: { readonly question: QuestionId }) {
     navigate({ kind: 'perfil', step: PERFIL_STEPS[index + 1] ?? 'listo' });
   };
   return (
-    <main class="perfil">
+    <main class={`perfil${usesFilm() ? ' is-film' : ''}`}>
       <header class="perfil-top">
         <button
           type="button"
@@ -248,7 +250,8 @@ function Processing() {
   const given = useRef(answers.value);
   const [steps, setSteps] = useState<readonly ProcessStep[]>([]);
   const [done, setDone] = useState(0);
-  const still = look.value === 'fijo' || look.value === 'off';
+  const still = isStill();
+  useNextStill('agujero');
 
   useEffect(() => {
     void createProject().then((ok) => {
@@ -286,7 +289,7 @@ function Processing() {
     current: -1,
   };
   return (
-    <main class="perfil perfil--listo">
+    <main class={`perfil perfil--listo${usesFilm() ? ' is-film' : ''}`}>
       <Stars data={data} place="astro" />
       <section class="perfil-ask" aria-labelledby="perfil-title">
         <h1 ref={title} id="perfil-title" class="perfil-title" tabIndex={-1}>

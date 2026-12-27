@@ -4,7 +4,9 @@
  */
 import { useState } from 'preact/hooks';
 import { places } from '../../app/navigation';
+import orionUrl from '../../assets/movil/orion-mini.webp';
 import { ASTRO, ORION } from '../../domain/project/places';
+import { Film } from '../../ui/Film';
 import { GoLink } from '../../ui/GoLink';
 import { Sheet } from '../../ui/Sheet';
 import { AstroScreen } from '../astro/AstroScreen';
@@ -23,7 +25,11 @@ function OrbitNode({
 }) {
   const body = (
     <>
-      <span class="orbit-dot" aria-hidden="true" />
+      {agent.state === 'forming' ? (
+        <span class="orbit-dot" aria-hidden="true" />
+      ) : (
+        <img class="orbit-planet" src={orionUrl} width="216" height="144" alt="" />
+      )}
       <span class="orbit-name">{agent.name}</span>
       <span class="orbit-state">{agent.state === 'forming' ? 'Formándose' : 'Inversión'}</span>
     </>
@@ -54,10 +60,11 @@ function Constellation() {
         <p class="muted">Toca uno para hablar con él.</p>
       </header>
       <div class="constellation">
-        <span class="ring ring--1" aria-hidden="true" />
-        <span class="ring ring--2" aria-hidden="true" />
+        <span class="ring" aria-hidden="true" />
         <GoLink class="astro-core" to={ASTRO}>
-          <span class="astro-glow" aria-hidden="true" />
+          <span class="astro-body">
+            <Film name="astro" />
+          </span>
           <span class="astro-name">Astro</span>
           <span class="astro-role">Tu mentor</span>
         </GoLink>

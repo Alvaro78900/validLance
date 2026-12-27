@@ -37,8 +37,8 @@
   pointer-events: none;
 }
 
-/* Con el motor en marcha, el cielo y los cuerpos se dibujan detrás. */
-.sp.is-live::before {
+/* Con el motor en marcha, el cielo y los cuerpos se dibujan detrás. En el móvil, negro limpio. */
+.sp:is(.is-live, .is-film)::before {
   display: none;
 }
 
@@ -167,7 +167,7 @@
   border-radius: var(--radius-pill);
   background: rgb(10 6 7 / 88%);
   font:
-    700 0.6875rem/1.4 ui-monospace,
+    700 0.75rem/1.4 ui-monospace,
     SFMono-Regular,
     Menlo,
     monospace;
@@ -401,7 +401,7 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-pill);
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 400;
   vertical-align: middle;
 }
@@ -544,9 +544,8 @@
 }
 
 .sp-block > h3 {
-  font-size: 0.875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 
 .sp-dials {
@@ -665,7 +664,7 @@
   justify-items: center;
   gap: 8px;
   padding: 12px 6px 10px;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.25;
   cursor: pointer;
@@ -745,13 +744,13 @@
   border-radius: var(--radius);
   background: rgb(20 11 13 / 88%);
   color: var(--text);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 
 .ex-step small {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .ex-step[aria-expanded='true'] {
@@ -847,7 +846,7 @@
   min-height: 44px;
   padding: 6px 12px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: none;
   color: var(--text);
   font-size: 0.875rem;
@@ -921,13 +920,13 @@
 
 .ex-win {
   color: #fbf7f7;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
 .ex-phrase {
   border-color: var(--red);
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
 }
 
 /* Tu decisión, dentro de cada ficha */
@@ -943,7 +942,7 @@
 
 .dc-now {
   margin: 0;
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
 }
 
 .dc-two {
@@ -987,5 +986,99 @@
   .sp-star .sp-disc {
     width: 78px;
     height: 78px;
+  }
+}
+
+/* Ya dibujado (móvil): la espiral arriba y, debajo, las dos estrellas con su nombre sobre negro. */
+.sp.is-film {
+  background: var(--black);
+}
+
+.film--energia {
+  /* La esfera ocupa 1 / 1,39 del ancho de su vídeo. */
+  width: 139%;
+  aspect-ratio: 1;
+  z-index: 1;
+}
+
+.film--espiral {
+  width: min(112cqw, 520px);
+  aspect-ratio: 1200 / 860;
+}
+
+.is-film .sp-galaxy .film {
+  transition:
+    opacity 0.35s ease-out,
+    scale 0.35s var(--ease);
+}
+
+.is-film:not(.is-done) .film--espiral {
+  opacity: 0;
+  scale: 0.6;
+}
+
+.is-film.is-done .film--energia {
+  width: 60px;
+  opacity: 0;
+}
+
+.is-film.is-scanning .film--energia {
+  animation: sp-pulse 1s ease-in-out infinite alternate;
+}
+
+.is-film.is-done .sp-galaxy {
+  top: 37%;
+}
+
+.is-film .sp-star {
+  align-self: end;
+  width: 46cqw;
+  max-width: 190px;
+  transform: none;
+}
+
+.is-film .sp-star .sp-disc {
+  width: 76px;
+  height: 76px;
+  margin-bottom: 14px;
+}
+
+.is-film .sp-star .sp-still {
+  -webkit-mask: radial-gradient(closest-side, #000 60%, transparent 92%);
+  mask: radial-gradient(closest-side, #000 60%, transparent 92%);
+}
+
+.is-film .sp-star:active .sp-still {
+  filter: brightness(1.25);
+}
+
+/* Los corchetes de «fijado» sobran: la estrella ya lleva su anillo. */
+.is-film .sp-lock {
+  display: none;
+}
+
+.is-film .sp-star.is-new {
+  animation: sp-star-in 0.35s 0.15s var(--ease) both;
+}
+
+.is-film .sp-star.is-new :is(.sp-name, .sp-sub) {
+  animation: none;
+}
+
+@keyframes sp-star-in {
+  from {
+    opacity: 0;
+    transform: translateY(-40px) scale(0.5);
+  }
+}
+
+@media (width >= 700px) {
+  .film--espiral {
+    width: 430px;
+  }
+
+  .is-film .sp-star .sp-disc {
+    width: 92px;
+    height: 92px;
   }
 }

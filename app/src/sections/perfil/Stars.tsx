@@ -1,18 +1,19 @@
 /**
  * El hueco de «tu perfil» en la pantalla: le dice al motor dónde dibujar y pone los nombres de las estrellas.
- * Sin motor (o con la imagen quieta), dibuja aquí la misma constelación, sin movimiento.
+ * Sin motor (o con la imagen quieta), dibuja aquí la misma constelación.
  */
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { QUESTIONS, QUESTION_TEXT } from '../../domain/project/firstTime';
 import {
-  ASTRO_RADIUS,
   PROFILE_BOX,
   linksOf,
   starPositions,
   type ProfileData,
   type ProfilePlace,
 } from '../../engine/profile';
-import { liveStage, look } from '../../state/visual';
+import { liveStage, look, usesFilm } from '../../state/visual';
+import { Film } from '../../ui/Film';
+import { Sky } from '../../ui/Sky';
 
 interface StarsProps {
   readonly data: ProfileData;
@@ -21,6 +22,7 @@ interface StarsProps {
   readonly origin?: { readonly x: number; readonly y: number } | null;
 }
 
+/** Las estrellas y sus líneas, nítidas en cualquier pantalla. Cada una se enciende (o se va hacia Astro) sola. */
 function Still({ data, place }: StarsProps) {
   const at = starPositions(data, place);
   const [halfW, halfH] = PROFILE_BOX[place];
@@ -29,29 +31,33 @@ function Still({ data, place }: StarsProps) {
       class="stars-still"
       viewBox={`${String(-halfW)} ${String(-halfH)} ${String(halfW * 2)} ${String(halfH * 2)}`}
     >
-      {place === 'astro' && (
-        <>
-          <circle class="stars-astro-halo" r={ASTRO_RADIUS * 1.35} />
-          <circle class="stars-astro" r={ASTRO_RADIUS} />
-        </>
-      )}
+      <defs>
+        <radialGradient id="star-glow">
+          <stop offset="0" stop-color="#ff5a70" stop-opacity="0.85" />
+          <stop offset="0.35" stop-color="#c41e3a" stop-opacity="0.34" />
+          <stop offset="1" stop-color="#c41e3a" stop-opacity="0" />
+        </radialGradient>
+      </defs>
       {linksOf(place).map(([a, b]) => {
         const [p, q] = [at[a], at[b]];
         return p && q && data.stars[a] === 'encendida' && data.stars[b] === 'encendida' ? (
-          <line key={`${String(a)}-${String(b)}`} x1={p[0]} y1={-p[1]} x2={q[0]} y2={-q[1]} />
+          <line key={`${String(a)}-${String(b)}`} pathLength={1} x1={p[0]} y1={-p[1]} x2={q[0]} y2={-q[1]} />
         ) : null;
       })}
-      {at.map((p, i) =>
-        data.stars[i] === 'absorbida' ? null : (
-          <circle
-            key={QUESTIONS[i]}
-            class={`star is-${data.stars[i] ?? 'pendiente'}${i === data.current ? ' is-now' : ''}`}
-            cx={p[0]}
-            cy={-p[1]}
-            r={data.stars[i] === 'encendida' ? 0.07 : 0.05}
+      {at.map((p, i) => (
+        <g
+          key={QUESTIONS[i]}
+          class={`star is-${data.stars[i] ?? 'pendiente'}${i === data.current ? ' is-now' : ''}`}
+          style={{ '--x': `${String(p[0])}px`, '--y': `${String(-p[1])}px` }}
+        >
+          <circle class="star-glow" r="0.26" />
+          <circle class="star-ring" r="0.055" />
+          <path
+            class="star-core"
+            d="M0-.13Q.018-.018 .13 0Q.018 .018 0 .13Q-.018 .018-.13 0Q-.018-.018 0-.13Z"
           />
-        ),
-      )}
+        </g>
+      ))}
     </svg>
   );
 }
@@ -85,6 +91,7 @@ export function Stars({ data, place, origin = null }: StarsProps) {
   }, [stage, key]);
 
   const [halfW, halfH] = PROFILE_BOX[place];
+  const film = usesFilm();
   return (
     <div
       ref={box}
@@ -92,7 +99,9 @@ export function Stars({ data, place, origin = null }: StarsProps) {
       aria-hidden="true"
       style={{ '--half-w': String(halfW), '--half-h': String(halfH) }}
     >
-      {look.value !== 'vivo' && look.value !== 'cargando' && <Still data={data} place={place} />}
+      {film && place === 'cielo' && <Sky />}
+      {film && place === 'astro' && <Film name="astro" />}
+      {(film || look.value === 'off') && <Still data={data} place={place} />}
       {place === 'cielo' &&
         starPositions(data, place).map((p, i) => {
           const question = QUESTIONS[i];

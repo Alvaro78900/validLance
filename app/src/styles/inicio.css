@@ -45,12 +45,6 @@
   pointer-events: none;
 }
 
-/* En el móvil no cruza nada por delante de la pantalla nueva: el fondo se apaga y ya está. */
-.backdrop.is-leaving.is-quick {
-  z-index: auto;
-  transition-duration: 0.2s;
-}
-
 .inicio {
   grid-area: stage;
   position: relative;

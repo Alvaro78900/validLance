@@ -115,7 +115,8 @@ app/
 
 ## Vídeos del móvil
 
-La V y el agujero negro del móvil se generan una vez en el ordenador, con `node peliculas/generar.mjs <v|agujero> <carpeta>`:
+Los cuerpos del móvil se generan una vez en el ordenador, con `node peliculas/generar.mjs <nombre> <carpeta>` (vídeos: `v`,
+`agujero`, `astro`, `energia` y `espiral`; solo imagen: `orion`, `comunidad`, `publico` y `precio`):
 deja 180 fotogramas PNG que luego se pasan a vídeo con `ffmpeg` (`src/assets/movil/`). El primer fotograma es la imagen fija.
 `peliculas/arranque.py` hace las pantallas de arranque del iPhone a partir de un fotograma.
 

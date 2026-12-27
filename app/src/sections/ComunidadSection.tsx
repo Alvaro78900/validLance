@@ -1,9 +1,13 @@
 /** Comunidad: opiniones de otras personas que emprenden. De momento se abre en la versión clásica. */
+import worldUrl from '../assets/movil/comunidad.webp';
 import { GoLink } from '../ui/GoLink';
 
 export function ComunidadSection() {
   return (
-    <div class="section-inner">
+    <div class="section-inner people-tab">
+      <div class="people-sky" aria-hidden="true">
+        <img src={worldUrl} width="1170" height="780" alt="" />
+      </div>
       <header class="section-head">
         <h2 class="section-title">Pide opinión y da la tuya</h2>
         <p class="muted">

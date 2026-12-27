@@ -431,10 +431,10 @@ test('nada se sale de la pantalla a lo ancho (320 px)', async ({ page }) => {
     await page.waitForTimeout(150);
     const { total, overflow } = await page.evaluate(() => {
       const visible = [...document.querySelectorAll('.pane:not([hidden]) *, .inicio *')].filter(
-        // A propósito: los bordes negros de la V y del agujero negro pasan del borde y las preguntas rápidas se deslizan de lado.
+        // A propósito: los bordes negros de los vídeos y el horizonte de Comunidad pasan del borde, y las preguntas rápidas se deslizan de lado.
         (el) =>
           el.getBoundingClientRect().width > 0 &&
-          !el.matches('.universe-hole, .film, .film *, .chat-quick *'),
+          !el.matches('.universe-hole, .film, .film *, .people-sky img, .chat-quick *'),
       );
       return {
         total: visible.length,

@@ -104,6 +104,7 @@ test('con movimiento: la capa se analiza, un toque lo salta, y se viaja hasta un
   await page.keyboard.press('Escape');
   await expect(map(page).locator('.rivals-fact')).toHaveCount(0);
   await expect(name).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   // Volver a Compite deja la espiral abierta, sin repetir el análisis.
   await page.goBack();
   await expect(page.locator('.sp.is-done.is-live')).toBeVisible();

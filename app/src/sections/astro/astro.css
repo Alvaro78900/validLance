@@ -22,6 +22,39 @@
   font-size: 0.875rem;
 }
 
+/* Sin mensajes, Astro te recibe. En cuanto escribes, la conversación ocupa su sitio. */
+.astro-tab.is-empty {
+  grid-template-rows: auto auto 1fr;
+}
+
+.astro-hello {
+  position: relative;
+  height: 172px;
+}
+
+.astro-hello .film--astro {
+  width: 196px;
+}
+
+/* Pantallas bajas: más pequeño, para que se lea entero lo que dice. */
+@media (max-height: 620px) {
+  .astro-hello {
+    height: 104px;
+  }
+
+  .astro-hello .film--astro {
+    width: 122px;
+  }
+}
+
+[data-kb] .astro-tab.is-empty {
+  grid-template-rows: auto 1fr;
+}
+
+[data-kb] .astro-hello {
+  display: none;
+}
+
 .chat {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

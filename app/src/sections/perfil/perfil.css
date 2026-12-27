@@ -1,4 +1,4 @@
-/* La primera vez: la constelación arriba y la pregunta debajo. El lienzo del motor va detrás. */
+/* La primera vez: la constelación arriba y la pregunta debajo. */
 .perfil {
   grid-area: stage;
   position: relative;
@@ -15,6 +15,10 @@
 
 .perfil--listo {
   grid-template-rows: minmax(220px, 1fr) auto;
+}
+
+.perfil.is-film {
+  background: var(--black);
 }
 
 .perfil-top {
@@ -49,35 +53,84 @@
 }
 
 .stars-still line {
-  stroke: var(--red);
-  stroke-width: 0.012;
-  opacity: 0.8;
+  stroke: #e0485f;
+  stroke-width: 0.011;
+  stroke-dasharray: 1;
+  opacity: 0.75;
+  animation: star-line 0.45s 0.15s ease-out both;
 }
 
 .star {
+  transform: translate(var(--x), var(--y));
+  transition:
+    transform 0.42s cubic-bezier(0.5, 0, 0.8, 0.4),
+    opacity 0.42s ease-in;
+}
+
+.star-glow {
+  fill: url('#star-glow');
+}
+
+.star-ring {
   fill: var(--black);
   stroke: var(--faint);
-  stroke-width: 0.014;
+  stroke-width: 0.012;
+  opacity: 0.7;
 }
 
-.star.is-now {
-  stroke: var(--red-ink);
+.star-core {
+  fill: #fff;
 }
 
-.star.is-encendida {
-  fill: var(--white);
-  stroke: var(--red);
-  stroke-width: 0.03;
+.star-glow,
+.star-core {
+  opacity: 0;
+  transform: scale(0.2);
+  transition:
+    transform 0.35s var(--ease),
+    opacity 0.25s;
 }
 
-.stars-astro {
-  fill: var(--maroon);
-  stroke: var(--red);
-  stroke-width: 0.014;
+.star.is-encendida :is(.star-glow, .star-core),
+.star.is-absorbida :is(.star-glow, .star-core) {
+  opacity: 1;
+  transform: none;
 }
 
-.stars-astro-halo {
-  fill: var(--maroon-soft);
+.star:is(.is-encendida, .is-absorbida) .star-ring {
+  opacity: 0;
+}
+
+/* La de ahora: un aro claro con un poco de luz. */
+.star.is-now .star-ring {
+  stroke: var(--white);
+  stroke-width: 0.018;
+  opacity: 1;
+}
+
+.star.is-now:not(.is-encendida) .star-glow {
+  opacity: 0.6;
+  transform: scale(0.8);
+}
+
+/* Lo que Astro ya ha usado se va hacia él. */
+.star.is-absorbida {
+  opacity: 0;
+  transform: translate(0, 0) scale(0.3);
+}
+
+@keyframes star-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* La esfera de Astro mide 1,48 unidades: en su vídeo ocupa 1 / 1,4 del ancho. */
+.film--astro {
+  --u: min(50cqw / var(--half-w, 1.8), 50cqh / var(--half-h, 1.35));
+
+  width: calc(var(--u) * 2.07);
+  aspect-ratio: 1;
 }
 
 /* Mismas cuentas que el motor: una unidad es lo que cabe en el hueco. */
@@ -149,7 +202,7 @@
 
 .answers--grid .answer {
   padding: 8px 12px;
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 .answers--grid .answer:last-child {

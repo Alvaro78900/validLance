@@ -21,7 +21,7 @@
   bottom: 20px;
   height: 22px;
   border: 1px solid rgb(255 255 255 / 20%);
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   background: rgb(255 255 255 / 10%);
 }
 
@@ -116,8 +116,8 @@
   height: 28px;
   padding: 0 3px;
   border: 2px solid var(--muted);
-  border-radius: 14px;
-  font-size: 0.6875rem;
+  border-radius: var(--radius);
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -219,7 +219,7 @@
   overflow: hidden;
   gap: 2px;
   height: 18px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   background: var(--surface-3);
 }
 
@@ -280,7 +280,7 @@
 
 .ft thead th {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .ft th[scope='rowgroup'] {
@@ -397,7 +397,7 @@
   position: absolute;
   max-width: 46%;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.2;
 }
 
@@ -439,7 +439,7 @@
 
 .qm-dot--me {
   border-color: var(--red);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: var(--maroon);
   transform: translate(-50%, 50%) rotate(45deg);
 }

@@ -1,4 +1,4 @@
-/* Constelación de Agentes: dibujo estático (sin animaciones continuas, para no gastar batería). */
+/* Agentes: Astro es el protagonista; los demás esperan quietos en su órbita. */
 .constellation {
   position: relative;
   width: min(100%, 340px);
@@ -12,50 +12,49 @@
   position: absolute;
   inset: 0;
   margin: auto;
-  border-radius: 50%;
-  border: 1px dashed rgb(255 255 255 / 12%);
-}
-
-.ring--1 {
   width: 82%;
   height: 82%;
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 50%;
 }
 
-.ring--2 {
-  width: 52%;
-  height: 52%;
-  border-style: solid;
-  border-color: rgb(196 30 58 / 18%);
-}
-
+/* La esfera, justo en el centro de la órbita; el nombre, debajo y sobre negro. */
 .astro-core {
   position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 34%;
-  height: 34%;
+  top: 50%;
+  left: 50%;
   display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #b83149, var(--maroon) 55%, var(--maroon-deep));
-  box-shadow:
-    0 0 0 6px rgb(110 20 35 / 25%),
-    0 0 60px rgb(196 30 58 / 45%);
-  animation: core-in 0.6s var(--ease);
+  justify-items: center;
+  width: 38cqw;
+  color: var(--white);
+  text-align: center;
+  text-decoration: none;
+  translate: -50% -18cqw;
 }
 
-.astro-glow {
-  position: absolute;
-  inset: 18%;
+.astro-body {
+  position: relative;
+  display: block;
+  width: 36cqw;
+  height: 36cqw;
+  margin-bottom: 3.5cqw;
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(255 255 255 / 30%), transparent 70%);
+}
+
+.astro-body .film--astro {
+  /* La esfera ocupa 1 / 1,4 del ancho de su vídeo. */
+  width: 140%;
+}
+
+.astro-name,
+.astro-role {
+  position: relative;
 }
 
 .astro-name {
-  position: relative;
+  font-size: 1.125rem;
   font-weight: 800;
-  font-size: 1.05rem;
-  color: var(--white);
+  line-height: 1.25;
 }
 
 .orbit {
@@ -104,27 +103,22 @@
   animation-delay: 0.2s;
 }
 
+/* Los que se están formando: lunas apagadas, con la luz de Astro por el lado que lo mira. */
 .orbit-dot {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0;
   border-radius: 50%;
-  background: var(--white);
-  box-shadow: 0 0 14px rgb(255 255 255 / 55%);
+  background: radial-gradient(circle at 35% 30%, #8c5a63, #3a171e 55%, #180a0d);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 12%);
 }
 
-.orbit-node--early .orbit-dot {
-  width: 24px;
-  height: 24px;
-  background: radial-gradient(circle at 35% 30%, #ffd1d8, var(--red));
-  box-shadow: 0 0 18px rgb(196 30 58 / 70%);
-}
-
-.orbit-node--forming .orbit-dot {
-  width: 8px;
-  height: 8px;
-  margin: 5px 0;
-  background: rgb(255 255 255 / 75%);
-  box-shadow: 0 0 10px rgb(255 255 255 / 45%);
+.orbit-planet {
+  width: 84px;
+  height: auto;
+  margin: -14px 0 -8px;
+  -webkit-mask: radial-gradient(closest-side, #000 88%, transparent);
+  mask: radial-gradient(closest-side, #000 88%, transparent);
 }
 
 .orbit-name {
@@ -157,13 +151,6 @@
   background: radial-gradient(circle at 35% 30%, #e0485f, var(--red-press));
 }
 
-@keyframes core-in {
-  from {
-    transform: scale(0.85);
-    opacity: 0;
-  }
-}
-
 @keyframes node-in {
   from {
     opacity: 0;
@@ -185,14 +172,8 @@
   text-align: center;
 }
 
-.astro-core {
-  align-content: center;
-  text-decoration: none;
-}
-
 .astro-role {
-  position: relative;
-  color: rgb(255 255 255 / 85%);
+  color: var(--muted);
   font-size: 0.75rem;
 }
 
@@ -212,7 +193,7 @@
 
 .orbit-state {
   color: var(--faint);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .orbit-node--early .orbit-state {
@@ -222,4 +203,42 @@
 .orbit-hit:active,
 .astro-core:active {
   transform: scale(0.96);
+}
+
+/* Orión: el planeta es una imagen (se vería casi igual en vídeo y pesaría diez veces más) que flota despacio. */
+.orion-sky {
+  position: relative;
+  height: 216px;
+  overflow: hidden;
+  margin: -20px calc(-16px - var(--safe-right)) 0 calc(-16px - var(--safe-left));
+  pointer-events: none;
+}
+
+.orion-planet {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(94%, 400px);
+  max-width: none;
+  height: auto;
+  translate: -50% -50%;
+  -webkit-mask: radial-gradient(closest-side, #000 90%, transparent);
+  mask: radial-gradient(closest-side, #000 90%, transparent);
+  animation: float 9s ease-in-out infinite alternate;
+}
+
+@keyframes float {
+  from {
+    transform: translateY(5px) rotate(-1.2deg);
+  }
+
+  to {
+    transform: translateY(-5px) rotate(1.2deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orion-planet {
+    animation: none;
+  }
 }

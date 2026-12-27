@@ -275,8 +275,25 @@ Ligero (imagen quieta), Móvil (imagen y vídeo corto) y Completo (dibujo en dir
 en Ajustes, «Calidad visual», se pueden cambiar. En móvil, la V y el agujero negro son vídeos de 6 segundos en bucle
 hechos con `app/peliculas/`; máximo por pantalla, 600 KB entre imagen y vídeo (lo vigila `npm run size`). El fondo del
 vídeo es el negro de la app y los bordes se difuminan, así que no depende de vídeos transparentes. En móvil el agujero
-negro no se gira ni tiene puntos que tocar: los mismos datos se abren desde las cuatro zonas y desde «Buscar». El resto
-de pantallas del móvil sigue con el dibujo en directo hasta el paso 2.
+negro no se gira ni tiene puntos que tocar: los mismos datos se abren desde las cuatro zonas y desde «Buscar».
+
+**Móvil, paso 2: el resto de secciones (hecho, a la espera de probarlo en un teléfono real):** en el móvil ya nada se
+dibuja en directo y el motor 3D ni se descarga. Un protagonista por pantalla, elegido según lo que gana al moverse:
+
+| Pantalla | Protagonista | Qué es y por qué |
+| --- | --- | --- |
+| Preguntas | «tu perfil», estrellas y líneas | Dibujo vectorial: cambia con cada respuesta, siempre nítido y casi sin peso |
+| Astro procesa tu perfil, Agentes, Astro (sin mensajes) | Astro | Vídeo: la lava se mueve; una imagen quieta perdería la gracia |
+| Compite, antes de analizar | Esfera de energía celeste | Vídeo; al analizar va más deprisa |
+| Compite, ya analizado | Espiral, con Público y Precio debajo | Vídeo la espiral, imágenes las estrellas: solo se mueve una cosa |
+| Análisis completo, «Tú y ellos» | Mapa de competidores | Dibujo vectorial: un punto por cada dato apuntado, ni uno más |
+| Orión | Planeta con anillo | Imagen que flota despacio: en vídeo se vería casi igual y pesaría diez veces más |
+| Comunidad | Mundo de noche con luces | Imagen quieta: aquí se viene a leer y a escribir |
+| Ruta, Tú, Ajustes y apartados | Ninguno | Negro limpio y texto |
+
+Además: una sola escala de letra (12, 14, 16, 18, 20 y 22) y de esquinas, el mismo pliegue con flecha en toda la app, el
+contenido se apaga antes de llegar a la barra y los nombres de la comparativa ya no se pisan. Las imágenes nuevas de
+Agentes, Orión y Comunidad también se ven en ordenador hasta que llegue su versión completa (paso 3).
 
 **Primera vez (hecho):** «Empezar» lleva a 6 preguntas de una en una (`#/perfil/…`), con las opciones y los campos de la
 clásica. Cada respuesta enciende su estrella en «tu perfil»; luego Astro recoge las estrellas mientras cuenta lo que ha

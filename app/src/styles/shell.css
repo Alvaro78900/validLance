@@ -100,6 +100,24 @@
   padding: 20px calc(16px + var(--safe-right)) 32px calc(16px + var(--safe-left));
 }
 
+/* Lo que baja se apaga antes de llegar a la barra: nada se corta de golpe bajo el botón de Agentes. */
+@media (max-width: 1023px) {
+  .stage::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 28px;
+    background: linear-gradient(transparent, var(--black));
+    content: '';
+    pointer-events: none;
+  }
+
+  .stage:has(.pane:not([hidden]) .universe-stage)::after {
+    content: none;
+  }
+}
+
 /* Barra de pestañas */
 .tabbar {
   grid-area: tabs;
