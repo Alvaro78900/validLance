@@ -41,7 +41,7 @@ const rows = [
 ];
 
 const size = (file) => statSync(join(DIST, file)).size / KB;
-for (const name of ['v', 'agujero', 'astro', 'energia', 'espiral']) {
+for (const name of ['v', 'agujero', 'astro', 'espiral', 'retrato-astro', 'retrato-orion']) {
   const own = assets.filter((f) => new RegExp(`^assets/${name}[-.]`).test(f));
   const still = own.find((f) => f.endsWith('.webp'));
   const film = Math.max(...own.filter((f) => /\.(h264|hevc)-.*\.mp4$/.test(f)).map(size));

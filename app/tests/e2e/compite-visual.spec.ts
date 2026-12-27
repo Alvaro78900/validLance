@@ -1,4 +1,4 @@
-/** La parte visual de Compite: la capa de energía, la espiral y los competidores como grupos de puntos. */
+/** La parte visual de Compite: la espiral y los competidores como grupos de puntos. */
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { chooseLive, expect, openWithClassicData, test } from './fixtures';
@@ -63,9 +63,7 @@ test('sin competidores no hay mapa ni puntos inventados', async ({ page }) => {
   await expect(map(page)).toHaveCount(0);
 });
 
-test('con movimiento: la capa se analiza, un toque lo salta, y se viaja hasta un competidor', async ({
-  page,
-}) => {
+test('con movimiento: se analiza, un toque lo salta, y se viaja hasta un competidor', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await openWithClassicData(page, '#/ruta');
@@ -75,7 +73,7 @@ test('con movimiento: la capa se analiza, un toque lo salta, y se viaja hasta un
   await expect(page.locator('.sp.is-live')).toBeVisible();
   await expect(page.locator('canvas.backdrop')).toHaveClass(/is-vivo/);
 
-  // Arrastrar gira la capa: no empieza el análisis.
+  // Arrastrar gira la espiral: no empieza el análisis.
   const orb = page.getByRole('button', { name: 'Analizar mi competencia' });
   const box = (await orb.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
@@ -83,7 +81,7 @@ test('con movimiento: la capa se analiza, un toque lo salta, y se viaja hasta un
   await page.mouse.down();
   await page.mouse.move(x + 60, y, { steps: 4 });
   await page.mouse.up();
-  await expect(page.getByText('Toca la capa de energía para empezar')).toBeVisible();
+  await expect(page.getByText('Toca la espiral para empezar')).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveCount(0);
 
   await orb.click();

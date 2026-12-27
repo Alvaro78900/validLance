@@ -1,167 +1,9 @@
-/* Agentes: Astro es el protagonista; los demás esperan quietos en su órbita. */
-.constellation {
-  position: relative;
-  width: min(100%, 340px);
-  aspect-ratio: 1;
-  margin: 4px auto 8px;
-  /* Las distancias de la órbita se miden respecto a este dibujo (unidades cqw). */
-  container-type: inline-size;
-}
-
-.ring {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 82%;
-  height: 82%;
-  border: 1px solid rgb(255 255 255 / 9%);
-  border-radius: 50%;
-}
-
-/* La esfera, justo en el centro de la órbita; el nombre, debajo y sobre negro. */
-.astro-core {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: grid;
-  justify-items: center;
-  width: 38cqw;
-  color: var(--white);
-  text-align: center;
-  text-decoration: none;
-  translate: -50% -18cqw;
-}
-
-.astro-body {
-  position: relative;
-  display: block;
-  width: 36cqw;
-  height: 36cqw;
-  margin-bottom: 3.5cqw;
-  border-radius: 50%;
-}
-
-.astro-body .film--astro {
-  /* La esfera ocupa 1 / 1,4 del ancho de su vídeo. */
-  width: 140%;
-}
-
-.astro-name,
-.astro-role {
-  position: relative;
-}
-
-.astro-name {
-  font-size: 1.125rem;
-  font-weight: 800;
-  line-height: 1.25;
-}
-
-.orbit {
-  list-style: none;
-  position: absolute;
-  inset: 0;
-  /* La lista cubre a Astro: que solo recojan el toque los agentes. */
-  pointer-events: none;
-}
-
-.orbit-hit {
-  pointer-events: auto;
-}
-
-.orbit-node {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  width: 88px;
-  margin: -18px 0 0 -44px;
-  transform: rotate(var(--a)) translateY(-41cqw) rotate(calc(var(--a) * -1));
-  animation: node-in 0.5s var(--ease) both;
-}
-
-/* Cinco agentes repartidos alrededor de Astro (si cambia el número, cambia estos ángulos). */
-.orbit-a0 {
-  --a: 0deg;
-}
-.orbit-a72 {
-  --a: 72deg;
-  animation-delay: 0.05s;
-}
-.orbit-a144 {
-  --a: 144deg;
-  animation-delay: 0.1s;
-}
-.orbit-a216 {
-  --a: 216deg;
-  animation-delay: 0.15s;
-}
-.orbit-a288 {
-  --a: 288deg;
-  animation-delay: 0.2s;
-}
-
-/* Los que se están formando: lunas apagadas, con la luz de Astro por el lado que lo mira. */
-.orbit-dot {
-  width: 16px;
-  height: 16px;
-  margin: 2px 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #8c5a63, #3a171e 55%, #180a0d);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 12%);
-}
-
-.orbit-planet {
-  width: 84px;
-  height: auto;
-  margin: -14px 0 -8px;
-  -webkit-mask: radial-gradient(closest-side, #000 88%, transparent);
-  mask: radial-gradient(closest-side, #000 88%, transparent);
-}
-
-.orbit-name {
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.orbit-node--forming .orbit-name {
-  color: var(--faint);
-}
-
-.agent-avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  font-weight: 800;
-  color: var(--white);
-  background: var(--surface-3);
-}
-
-.agent-avatar--active {
-  background: radial-gradient(circle at 35% 30%, #b83149, var(--maroon));
-}
-
-.agent-avatar--early {
-  background: radial-gradient(circle at 35% 30%, #e0485f, var(--red-press));
-}
-
-@keyframes node-in {
-  from {
-    opacity: 0;
-  }
-}
-
-/* La pantalla: título, constelación en el centro y el botón al alcance del pulgar. */
+/* Agentes: la constelación en el cielo y, debajo, los rascacielos reflejados en el agua. */
 .agents-tab {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-rows: auto 1fr auto;
-  align-items: center;
   max-width: 560px;
   min-height: 100%;
   margin: 0 auto;
@@ -172,37 +14,220 @@
   text-align: center;
 }
 
-.astro-role {
-  color: var(--muted);
-  font-size: 0.75rem;
+/* La noche ocupa la pantalla de lado a lado, también en ordenador. */
+.agents-night {
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - 50cqw);
+  overflow: hidden;
+  background: var(--black);
 }
 
-.orbit-hit {
+.pane:has(> .agents-tab) {
+  container-type: inline-size;
+  /* La noche llega hasta el borde. */
+  scrollbar-gutter: auto;
+}
+
+/* El agua queda detrás del botón, y las torres, debajo de los nombres. */
+.agents-city {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  translate: -50% 0;
+}
+
+/* La constelación: un cuadrado que cabe entre el título y el botón. Todo lo de dentro se mide con él. */
+.constellation {
+  position: relative;
+  align-self: start;
+  justify-self: center;
+  width: min(100%, max(250px, 100svh - 360px), 470px);
+  aspect-ratio: 1;
+  margin-top: 16px;
+  container-type: inline-size;
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  border: 1px dashed rgb(255 255 255 / 20%);
+  border-radius: 50%;
+}
+
+.ring--near {
+  inset: 19%;
+  border-color: rgb(255 176 190 / 38%);
+}
+
+.ring--far {
+  inset: 3%;
+}
+
+.comets {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.comet {
+  position: absolute;
+  transform: rotate(var(--from));
+  animation: orbit var(--turn) linear infinite;
+}
+
+.comet--back {
+  animation-direction: reverse;
+}
+
+.comet-tail {
+  fill: none;
+  stroke: #ffc4ce;
+  stroke-width: 0.5;
+}
+
+.comet-star {
+  fill: var(--white);
+}
+
+.comet-glow {
+  fill: rgb(255 120 142 / 26%);
+}
+
+/* La línea que une a Orión con Astro. */
+.ray {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 34%;
+  height: 0;
+  border-top: 1.5px dashed rgb(232 199 101 / 55%);
+  transform: rotate(-49deg);
+  transform-origin: 0 50%;
+}
+
+.agents-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.agent {
+  position: absolute;
   display: grid;
   justify-items: center;
-  align-content: start;
-  gap: 3px;
-  width: 100%;
-  min-height: 60px;
-  padding: 4px 0;
-  border: 0;
-  background: none;
+  gap: 5px;
+  color: var(--white);
+  text-align: center;
   text-decoration: none;
-  cursor: pointer;
+  translate: -50% 0;
 }
 
-.orbit-state {
-  color: var(--faint);
-  font-size: 0.75rem;
+.agent--astro {
+  top: 35%;
+  left: 50%;
 }
 
-.orbit-node--early .orbit-state {
-  color: var(--red-ink);
+.agent--orion {
+  top: -1%;
+  left: 84%;
 }
 
-.orbit-hit:active,
-.astro-core:active {
-  transform: scale(0.96);
+.agent-face {
+  position: relative;
+  display: block;
+  border-radius: 50%;
+}
+
+/* El retrato, vivo, recortado en círculo. */
+.agent-face .film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  -webkit-mask: none;
+  mask: none;
+  translate: none;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.agent--astro .agent-face {
+  width: 37cqw;
+  height: 37cqw;
+  box-shadow:
+    0 0 0 1.5px #ff8097,
+    0 0 50px 6px rgb(196 30 58 / 50%);
+}
+
+.agent--orion .agent-face {
+  width: 27cqw;
+  height: 27cqw;
+  box-shadow:
+    0 0 0 2px #e8c765,
+    0 0 0 5px rgb(0 0 0 / 60%),
+    0 0 34px rgb(212 175 55 / 55%);
+}
+
+.agent--orion .film :is(img, video) {
+  scale: 1.14;
+}
+
+.agent-label {
+  display: grid;
+  padding: 3px 9px 4px;
+  border: 1px solid rgb(255 128 151 / 45%);
+  border-radius: 12px;
+  background: rgb(10 5 8 / 86%);
+}
+
+.agent--orion .agent-label {
+  border-color: #d4af37;
+}
+
+.agent-name {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.agent-role {
+  color: #ffb3c1;
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.agent--orion .agent-role {
+  color: #e8c765;
+}
+
+.agent:active .agent-face {
+  transform: scale(0.95);
+}
+
+.agents-main {
+  margin-top: 12px;
+}
+
+@keyframes orbit {
+  from {
+    transform: rotate(var(--from));
+  }
+
+  to {
+    transform: rotate(calc(var(--from) + 1turn));
+  }
+}
+
+/* Móvil tumbado: no caben una cosa encima de otra; la ciudad queda en penumbra detrás. */
+@media (max-height: 500px) {
+  .agents-city {
+    opacity: 0.35;
+  }
 }
 
 /* Orión: el planeta es una imagen (se vería casi igual en vídeo y pesaría diez veces más) que flota despacio. */
@@ -238,6 +263,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .comet,
   .orion-planet {
     animation: none;
   }

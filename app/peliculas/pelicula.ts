@@ -14,6 +14,7 @@ import {
   vTriangles,
   type Vec3 as Point,
 } from '../src/engine/shapes';
+import { City } from './ciudad';
 import {
   BODIES,
   DUST_FRAG,
@@ -24,8 +25,9 @@ import {
   type BodyName,
   type Layer,
 } from './cuerpos';
+import { PORTRAITS, isPortrait, type PortraitName } from './personajes';
 
-type FilmName = 'v' | 'agujero' | BodyName;
+type FilmName = 'v' | 'agujero' | 'ciudad' | 'ciudad-ancha' | BodyName | PortraitName;
 
 interface Film {
   readonly width: number;
@@ -45,6 +47,10 @@ interface Film {
   readonly tint?: readonly [number, number, number];
   /** Los bordes se funden en círculo (o en un óvalo), no en recuadro. */
   readonly round?: boolean;
+  /** Rascacielos: llega de lado a lado (sin fundir los bordes) y la orilla queda a esta altura. */
+  readonly shore?: number;
+  /** Retratos: llegan hasta el borde, porque la app los recorta en círculo. */
+  readonly full?: boolean;
 }
 
 const FILMS: Readonly<Record<FilmName, Film>> = {
@@ -58,13 +64,25 @@ const FILMS: Readonly<Record<FilmName, Film>> = {
     cut: 0.12,
     gain: 2.4,
   },
-  energia: {
-    ...{ width: 1080, height: 1080, half: 1.39, distance: 9 },
-    ...{ glow: [0.1, 0.13, 0.2], cut: 0.25, gain: 1.25, samples: 2, tint: [0.35, 0.72, 1], round: true },
-  },
   espiral: {
     ...{ width: 1200, height: 860, half: 1.2, distance: 9 },
     ...{ glow: [0.22, 0.2, 0.22], cut: 0.14, gain: 1.5, samples: 2, tint: [1, 0.5, 0.56], round: true },
+  },
+  ciudad: {
+    ...{ width: 1290, height: 1060, half: 4.55, distance: 9 },
+    ...{ glow: [0.34, 0.3, 0.3], cut: 0.25, gain: 1.35, shore: 0.25 },
+  },
+  'ciudad-ancha': {
+    ...{ width: 2560, height: 1000, half: 11.4, distance: 9 },
+    ...{ glow: [0.34, 0.3, 0.3], cut: 0.25, gain: 1.35, shore: 0.2 },
+  },
+  'retrato-astro': {
+    ...{ width: 640, height: 640, half: 1, distance: 9, full: true },
+    ...{ glow: [0.22, 0.2, 0.16], cut: 0.62, gain: 1, tint: [1, 0.42, 0.5] },
+  },
+  'retrato-orion': {
+    ...{ width: 640, height: 640, half: 1, distance: 9, full: true },
+    ...{ glow: [0.16, 0.15, 0.12], cut: 0.62, gain: 1, tint: [0.98, 0.9, 0.78] },
   },
   astro: {
     ...{ width: 840, height: 840, half: 1.4, distance: 9 },
@@ -282,7 +300,7 @@ in vec2 vUv;
 uniform sampler2D tScene, tA, tB, tC;
 uniform vec3 uGlow, uTint;
 uniform float uGain;
-uniform bool uWarm, uRound;
+uniform bool uWarm, uRound, uFull, uWhole;
 out vec4 color;
 uniform int uN;
 void main() {
@@ -300,6 +318,9 @@ void main() {
   vec2 q = abs(vUv * 2.0 - 1.0);
   float edge = (1.0 - smoothstep(0.86, 0.995, q.x)) * (1.0 - smoothstep(0.78, 0.99, q.y));
   if (uRound) edge = 1.0 - smoothstep(0.80, 0.985, length(vUv * 2.0 - 1.0));
+  // De lado a lado: solo se funde por arriba, con el cielo.
+  if (uFull) edge = 1.0 - smoothstep(0.80, 0.99, vUv.y);
+  if (uWhole) edge = 1.0;
   color = vec4(vec3(10.0, 6.0, 7.0) / 255.0 + c * edge, 1.0);
 }`;
 
@@ -319,6 +340,7 @@ class Studio {
   };
   private readonly rocks: Mesh | null = null;
   private readonly hole: Hole | null = null;
+  private readonly city: City | null = null;
   private readonly scene: RenderTarget;
   private readonly blurs: readonly (readonly [RenderTarget, RenderTarget])[];
   private readonly blur: Mesh;
@@ -400,7 +422,10 @@ class Studio {
       edge.setParent(this.world);
       solid.setParent(this.world);
       this.rocks.setParent(this.world);
-    } else if (isBody(name)) {
+    } else if (film.shore !== undefined) {
+      this.city = new City(gl, this.world, width * samples, height * samples, film.half, film.shore);
+    } else if (isPortrait(name)) this.addLayer(PORTRAITS[name]);
+    else if (isBody(name)) {
       this.shared.uAspect.value = width / height;
       this.shared.uHalf.value = film.half;
       this.addBody(name);
@@ -445,12 +470,25 @@ class Studio {
           uTint: { value: film.tint ?? [1, 0.5, 0.56] },
           uWarm: { value: !film.tint || film.tint[0] === 1 },
           uRound: { value: film.round ?? false },
+          uWhole: { value: film.full ?? false },
+          uFull: { value: film.shore !== undefined },
           uN: { value: samples },
         },
         depthTest: false,
         depthWrite: false,
       }),
     });
+  }
+
+  private addLayer(fragment: string): void {
+    const { gl } = this.renderer;
+    const program = new Program(gl, {
+      vertex: SCREEN_VERT,
+      fragment,
+      uniforms: this.shared,
+      depthTest: false,
+    });
+    new Mesh(gl, { frustumCulled: false, geometry: new Triangle(gl), program }).setParent(this.world);
   }
 
   /** Un cuerpo de `cuerpos.ts`: capas a pantalla completa y, en la espiral, sus estrellas en medio. */
@@ -547,6 +585,7 @@ class Studio {
     camera.lookAt(new Vec3(0, 0, 0));
     camera.updateMatrixWorld();
     this.hole?.update(renderer, camera, { pixels: this.scene.width, steps: 220, light: 1 / film.gain }, 1);
+    this.city?.update(renderer);
     gl.clearColor(0, 0, 0, 1);
     renderer.render({ scene: this.world, camera, target: this.scene, update: true });
     let from = this.scene;

@@ -34,9 +34,7 @@ test('la primera vez: Inicio con la frase y dos botones; quien ya tiene proyecto
 }) => {
   await page.goto('./');
   await expect(page).toHaveURL(/#\/inicio$/);
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Valida tu idea antes de gastar un euro' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Valida tu idea antes de gastar' })).toBeVisible();
   await expect(tabBar(page)).toBeHidden();
   // Sin proyecto en este dispositivo, «Continuar» explica cómo traerlo.
   await page.getByRole('button', { name: 'Continuar mi proyecto' }).click();
@@ -310,6 +308,8 @@ test('Tu proyecto con movimiento: el universo se dibuja, se gira, se vuelve a ce
   await expect(page.locator('.names span', { hasText: 'Precio' })).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(page.locator('.names span')).toHaveCount(0);
+  // La hoja, cerrada del todo: hasta entonces no se puede tocar otra pantalla.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   // Fuera de Tu proyecto, el universo se retira.
   await page.goto('./#/ruta');
   await expect(page.locator('canvas.backdrop')).toHaveCSS('opacity', '0');
@@ -334,18 +334,17 @@ test('Astro: una sola conversación en Tu proyecto y en su pestaña, que se guar
   await expect(log).toContainText('¿Qué hago ahora?');
 });
 
-test('Agentes: Astro en el centro y los demás alrededor, tocándolos directamente', async ({ page }) => {
+test('Agentes: solo Astro y Orión, tocándolos directamente', async ({ page }) => {
   await page.goto('./#/agentes');
-  const around = page.getByRole('list', { name: 'Alrededor de Astro' });
-  await expect(around.getByRole('listitem')).toHaveCount(5);
-  await around.getByRole('button', { name: /Andrómeda/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Andrómeda' }).getByText('Se está formando')).toBeVisible();
-  await page.goBack();
-  await around.getByRole('link', { name: /Orión/ }).click();
+  const pair = page.getByRole('list', { name: 'Tus agentes' });
+  await expect(pair.getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByText(/Andrómeda|Lyra|Vega|Sirio|Formándose/)).toHaveCount(0);
+  await expect(page.locator('.agent-face .film img')).toHaveCount(2);
+  await pair.getByRole('link', { name: /Orión/ }).click();
   await expect(page).toHaveURL(/#\/agentes\/orion$/);
   await expect(page.getByText(/No te dice qué comprar, vender o mantener/)).toBeVisible();
   await page.getByRole('button', { name: 'Volver' }).click();
-  await page.getByRole('link', { name: /Tu mentor/ }).click();
+  await page.getByRole('link', { name: /Mentor general/ }).click();
   await expect(page).toHaveURL(/#\/agentes\/astro$/);
 });
 

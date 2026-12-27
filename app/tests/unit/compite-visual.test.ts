@@ -3,46 +3,36 @@ import { rivalData, rivalGroups } from '../../src/domain/compite/rivalMap';
 import { diskInverse } from '../../src/engine/bodies';
 import { ME_GROUP, buildClusters, clusterNodes, clusterSpots } from '../../src/engine/clusters';
 import { KIND } from '../../src/engine/shapes';
-import {
-  ARMS,
-  CORE,
-  buildSpace,
-  energyMove,
-  orbRadius,
-  spiralMove,
-  starsInScene,
-} from '../../src/engine/space';
+import { ARMS, buildSpace, orbRadius, spiralMove, starsInScene } from '../../src/engine/space';
 
 const kinds = (shape: Float32Array): readonly number[] => Array.from(shape.filter((_, i) => i % 4 === 3));
 const at = (shape: Float32Array, i: number) =>
   [shape[i * 4] ?? 0, shape[i * 4 + 1] ?? 0, shape[i * 4 + 2] ?? 0] as const;
 
-describe('la capa de energía y la espiral', () => {
+describe('la espiral de Compite', () => {
   const stage = { x: 10, y: 60, width: 360, height: 340 };
   const stars = [
     { x: 60, y: 200, r: 43 },
     { x: 320, y: 200, r: 43 },
   ];
 
-  it('cerrada, solo hay capa y polvo: todavía no han salido las estrellas', () => {
-    const shape = buildSpace(4000, false, []);
-    expect(new Set(kinds(shape))).toEqual(new Set([KIND.dust, KIND.energy]));
-    kinds(shape).forEach((k, i) => {
-      if (k === KIND.energy) expect(Math.hypot(...at(shape, i))).toBeLessThan(1.5);
-    });
+  it('sin analizar, solo hay espiral y polvo: todavía no han salido las estrellas', () => {
+    const shape = buildSpace(4000, []);
+    expect(new Set(kinds(shape))).toEqual(new Set([KIND.dust, KIND.spiral]));
   });
 
-  it('abierta, la capa se queda pequeña en el centro y salen los brazos y las dos estrellas', () => {
+  it('al analizar, las estrellas salen de los brazos y el resto de la espiral no se mueve', () => {
+    const before = buildSpace(4000, []);
     const placed = starsInScene({ phase: 'abierta', stage, stars });
-    const shape = buildSpace(4000, true, placed);
-    expect(new Set(kinds(shape))).toEqual(
-      new Set([KIND.dust, KIND.energy, KIND.spiral, KIND.violet, KIND.ember]),
-    );
+    const shape = buildSpace(4000, placed);
+    expect(new Set(kinds(shape))).toEqual(new Set([KIND.dust, KIND.spiral, KIND.violet, KIND.ember]));
     expect(shape.every(Number.isFinite)).toBe(true);
     kinds(shape).forEach((k, i) => {
-      const [x, y, z] = at(shape, i);
-      if (k === KIND.energy) expect(Math.hypot(x, y, z)).toBeLessThan(CORE * 1.5);
-      if (k === KIND.spiral) expect(Math.hypot(x, y)).toBeLessThan(ARMS * 1.2);
+      const [x, y] = at(shape, i);
+      if (k === KIND.spiral) {
+        expect(at(before, i)).toEqual(at(shape, i));
+        expect(Math.hypot(x, y)).toBeLessThan(ARMS * 1.2);
+      }
       // El morado, solo a la izquierda (Público); el rojo, a la derecha (Precio).
       if (k === KIND.violet) expect(x).toBeLessThan(0);
       if (k === KIND.ember) expect(x).toBeGreaterThan(0);
@@ -56,12 +46,9 @@ describe('la capa de energía y la espiral', () => {
     expect(right?.x).toBeCloseTo(130 / unit);
   });
 
-  it('las corrientes no deshacen la capa ni la espiral', () => {
-    for (const flow of [0, 3, 40]) {
-      const r = Math.hypot(...energyMove([0.6, 0, 0.8], flow));
-      expect(Math.abs(r - 1)).toBeLessThan(0.05);
+  it('al girar, la espiral no se deshace', () => {
+    for (const flow of [0, 3, 40])
       expect(Math.hypot(...spiralMove([0.9, 0.3, 0], flow))).toBeCloseTo(Math.hypot(0.9, 0.3), 2);
-    }
   });
 
   it('la nube y las partículas de la espiral se ven con la misma inclinación', () => {

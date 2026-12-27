@@ -47,7 +47,7 @@ export function useSteps<T extends string>(initial: T) {
 export function NeedsAnalysis() {
   return (
     <div class="note">
-      Para esto, primero analiza tu idea: toca la capa de energía en Compite.{' '}
+      Para esto, primero analiza tu idea: toca la espiral en Compite.{' '}
       <button
         type="button"
         class="btn btn--small"

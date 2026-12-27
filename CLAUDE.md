@@ -26,9 +26,9 @@ El propietario está aprendiendo a programar: **explícale todo en español senc
 
 - TypeScript estricto, módulos pequeños, nombres de código en inglés y comentarios y textos en español.
 - Lógica en funciones puras con pruebas. Nada de `innerHTML` ni parecidos con datos de la persona (el linter lo impide). CSP estricta.
-- Colores: **negro, rojo, granate y blanco**. Dos únicas excepciones, en Compite: **celeste solo en la
-  esfera** y **morado solo en la estrella «Público»**. Bien, regular y mal se distinguen con icono, palabra y tono.
-- Barra de abajo, en este orden: **Tu proyecto · Ruta · Agentes (en el centro, rojo y elevado; con Astro en medio, Orión y los demás alrededor) · Comunidad · Tú**. Valida, Decisión, Genera y Lanza están en Ruta.
+- Colores: **negro, rojo, granate y blanco**. Única excepción: **morado solo en la
+  estrella «Público»** de Compite. En Compite no hay esfera: solo la espiral cósmica. Los personajes de Astro y Orión conservan sus colores (Orión, dorado y con su visor). Bien, regular y mal se distinguen con icono, palabra y tono.
+- Barra de abajo, en este orden: **Tu proyecto · Ruta · Agentes (en el centro, rojo y elevado; dentro, solo Astro y Orión: los demás no salen hasta que estén diseñados) · Comunidad · Tú**. Valida, Decisión, Genera y Lanza están en Ruta.
 - **Datos compartidos con la clásica:** la nueva lee y escribe `lv_panel_v1` con el formato exacto de la clásica. Escribe siempre con `writeClassic` (copia de seguridad antes, «Deshacer» y aviso si la clásica pisa el cambio). Nunca cambies ese formato.
 - La lógica copiada de la clásica lleva **pruebas de oro** (`app/scripts/clasica/oro-*.mjs`): la nueva tiene que responder exactamente lo mismo que `app.js`.
 - Presupuesto de rendimiento y comandos: `app/README.md`. Antes de dar algo por terminado: `cd app && npm run check && npm run build && npm run size && npm run test:e2e`.

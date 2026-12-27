@@ -25,7 +25,7 @@ Ruta ──────── Compite ─── Público · Precio
 Agentes ───── Astro: una conversación · modo autónomo
               ├ Orión: galaxia (Inversión · Trading) · Mi plan (y Mi cartera)
               │        Mesa · Laboratorio · Diario · Memoria
-              └ Vega, Lyra, Andrómeda y Sirio: se están formando
+              └ Vega, Lyra, Andrómeda y Sirio: no salen hasta que estén diseñados
 
 Tu proyecto ─ Validación · Competencia · Información
               Organización y estrategia ─ Por dónde empezar · Diferénciate · Tareas
@@ -228,7 +228,7 @@ Con OGL, el objetivo era **45 KB como máximo para todo el motor** (librería, f
 
 ### 4.4 Colores
 
-Negro, rojo, granate y blanco; celeste solo en la esfera de Compite y morado solo en la estrella Público. Hoy
+Negro, rojo, granate y blanco; morado solo en la estrella Público. Hoy
 hay cuatro cosas fuera de esa regla y se corrigen en el paso 4: el apartado Público usa morado por dentro, y hay
 verde y ámbar en Compite y en los avisos. Bien, regular y mal se distinguirán con icono, palabra y tono.
 
@@ -250,7 +250,7 @@ verde y ámbar en Compite y en los avisos. Bien, regular y mal se distinguirán 
 |    1 | Barra nueva, Tu proyecto, Ruta y Tú con enlaces | Agujero negro fijo: es la misma imagen que usará quien no tenga WebGL |
 |    2 | –                                               | **Prueba:** motor + Inicio, en el móvil del propietario               |
 |    3 | Primera vez                                     | Constelación del perfil → Astro → agujero negro vivo                  |
-|    4 | Ruta y Compite                                  | Esfera, estrellas y competidores                                      |
+|    4 | Ruta y Compite                                  | Espiral, estrellas y competidores                                     |
 |    5 | Organización y estrategia, e Información        | Ruta de tareas y habilidades                                          |
 |    6 | Valida, Decisión, Genera y Lanza                | Sus formas                                                            |
 |    7 | Astro, Orión y Tú                               | Asistente vivo y galaxia                                              |
@@ -258,7 +258,7 @@ verde y ámbar en Compite y en los avisos. Bien, regular y mal se distinguirán 
 Los pasos 6 y 7 son los más grandes, porque hay que pasar funciones que hoy solo están en la clásica. Se
 entregarán por partes. En el paso 1 se actualiza la regla de la barra y la de los colores en `CLAUDE.md`.
 
-**Compite, visual (hecho, solo interfaz):** la capa de energía celeste, la espiral en la que se abre y las estrellas
+**Compite, visual (hecho, solo interfaz):** la espiral cósmica y las estrellas
 Público y Precio se dibujan ya con el motor común, sobre el mismo lienzo que el resto de la app. En «Tú y ellos», cada
 competidor es un grupo de puntos: un punto por cada dato apuntado de verdad, y lo que falta no se dibuja. El sitio de
 cada grupo no significa nada, solo sirve para que quepan. Al tocar uno, la vista viaja hasta él y salen sus datos; la
@@ -280,20 +280,24 @@ negro no se gira ni tiene puntos que tocar: los mismos datos se abren desde las 
 **Móvil, paso 2: el resto de secciones (hecho, a la espera de probarlo en un teléfono real):** en el móvil ya nada se
 dibuja en directo y el motor 3D ni se descarga. Un protagonista por pantalla, elegido según lo que gana al moverse:
 
-| Pantalla | Protagonista | Qué es y por qué |
-| --- | --- | --- |
-| Preguntas | «tu perfil», estrellas y líneas | Dibujo vectorial: cambia con cada respuesta, siempre nítido y casi sin peso |
-| Astro procesa tu perfil, Agentes, Astro (sin mensajes) | Astro | Vídeo: la lava se mueve; una imagen quieta perdería la gracia |
-| Compite, antes de analizar | Esfera de energía celeste | Vídeo; al analizar va más deprisa |
-| Compite, ya analizado | Espiral, con Público y Precio debajo | Vídeo la espiral, imágenes las estrellas: solo se mueve una cosa |
-| Análisis completo, «Tú y ellos» | Mapa de competidores | Dibujo vectorial: un punto por cada dato apuntado, ni uno más |
-| Orión | Planeta con anillo | Imagen que flota despacio: en vídeo se vería casi igual y pesaría diez veces más |
-| Comunidad | Mundo de noche con luces | Imagen quieta: aquí se viene a leer y a escribir |
-| Ruta, Tú, Ajustes y apartados | Ninguno | Negro limpio y texto |
+| Pantalla                                               | Protagonista                         | Qué es y por qué                                                                 |
+| ------------------------------------------------------ | ------------------------------------ | -------------------------------------------------------------------------------- |
+| Preguntas                                              | «tu perfil», estrellas y líneas      | Dibujo vectorial: cambia con cada respuesta, siempre nítido y casi sin peso      |
+| Astro procesa tu perfil, Agentes, Astro (sin mensajes) | Astro                                | Vídeo: la lava se mueve; una imagen quieta perdería la gracia                    |
+| Compite, antes de analizar                             | Espiral cósmica                      | Vídeo; al analizar va más deprisa                                                |
+| Compite, ya analizado                                  | Espiral, con Público y Precio debajo | Vídeo la espiral, imágenes las estrellas: solo se mueve una cosa                 |
+| Análisis completo, «Tú y ellos»                        | Mapa de competidores                 | Dibujo vectorial: un punto por cada dato apuntado, ni uno más                    |
+| Orión                                                  | Planeta con anillo                   | Imagen que flota despacio: en vídeo se vería casi igual y pesaría diez veces más |
+| Comunidad                                              | Mundo de noche con luces             | Imagen quieta: aquí se viene a leer y a escribir                                 |
+| Ruta, Tú, Ajustes y apartados                          | Ninguno                              | Negro limpio y texto                                                             |
 
 Además: una sola escala de letra (12, 14, 16, 18, 20 y 22) y de esquinas, el mismo pliegue con flecha en toda la app, el
 contenido se apaga antes de llegar a la barra y los nombres de la comparativa ya no se pisan. Las imágenes nuevas de
 Agentes, Orión y Comunidad también se ven en ordenador hasta que llegue su versión completa (paso 3).
+
+**Inicio (indicación del propietario):** la frase es «Valida tu idea antes de gastar» y las letras salen en orden, con un
+aire tecnológico: un cursor recorre la línea y cada hueco pasa por dos signos antes de quedar fijo. Tarda algo más de un
+segundo, no bloquea los botones y con menos movimiento sale ya escrita.
 
 **Primera vez (hecho):** «Empezar» lleva a 6 preguntas de una en una (`#/perfil/…`), con las opciones y los campos de la
 clásica. Cada respuesta enciende su estrella en «tu perfil»; luego Astro recoge las estrellas mientras cuenta lo que ha
@@ -310,11 +314,12 @@ y Opiniones) del encargo anterior quedan dentro del paso 4.
 
 ## 7. Preguntas
 
-1. **Compite:** el encargo nuevo pide «esfera de energía» y antes se pidió «espiral cósmica, no una bola».
-   Recomendación: una capa de energía redonda y celeste que, al pulsarla, se abre en espiral.
+1. **Compite:** decidido por el propietario: **sin esfera, en ningún momento**. Solo la espiral cósmica, y su centro es luz
+   de estrellas, no una bola.
 2. **La idea:** no está entre las 5 preguntas de la primera vez, pero Compite, Valida y Genera la usan.
    Recomendación: añadirla tras «tipo de negocio», y que se pueda saltar.
-3. **Vega, Lyra, Andrómeda y Sirio** («en formación») se quedan sin sitio. Decidido: siguen alrededor de Astro,
-   en Agentes.
+3. **Vega, Lyra, Andrómeda y Sirio** («en formación»). Decidido por el propietario: no salen hasta que estén diseñados. En
+   Agentes sigue la constelación de siempre, con los personajes de Astro (cabeza de cristal y traje) y Orión (casco y visor)
+   en más calidad; lo que cambia es el fondo: rascacielos como los de Nueva York y un espacio oscuro con estrellas.
 4. **Tema claro** (solo en la clásica) choca con «negro, rojo, granate y blanco». Recomendación: no pasarlo a la
    nueva y ofrecer un modo de alto contraste.

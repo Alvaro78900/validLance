@@ -1,9 +1,9 @@
 /**
- * Los cuerpos de luz de Compite: la capa de energía, la nebulosa de la espiral, las dos estrellas y las líneas
+ * Los cuerpos de luz de Compite: la nebulosa de la espiral, las dos estrellas y las líneas
  * que las unen. Se dibujan en rectángulos colocados en píxeles, así caen justo encima de sus botones.
  */
 import { Geometry, Mesh, Program, type OGLRenderingContext, type Transform } from 'ogl';
-import { ARMS, CORE, DISK, DISK_SPIN, type SpaceStar } from './space';
+import { ARMS, DISK, DISK_SPIN, type SpaceStar } from './space';
 
 const VERT = /* glsl */ `#version 300 es
 precision highp float;
@@ -46,47 +46,6 @@ float fbm(vec3 p) {
   return v / 0.9375;
 }
 `;
-
-/** Casi blanca, con los bordes celestes: la superficie de una esfera de plasma, por delante y por detrás. */
-const SHELL = /* glsl */ `${COMMON}
-uniform vec2 uCenter;
-uniform float uR, uEnergy, uShow, uPower;
-uniform mat3 uTurn;
-/** Hilos de luz sobre la esfera: finos, revueltos y en movimiento. */
-float threads(vec3 n) {
-  vec3 p = n * uTurn;
-  float a = uFlow * 0.22, c = cos(a), s = sin(a);
-  p = vec3(p.x * c - p.z * s, p.y, p.z * c + p.x * s);
-  vec3 bend = vec3(noise(p * 2.1 + uFlow * 0.13), noise(p * 2.1 + 7.0), noise(p * 2.1 - uFlow * 0.11)) - 0.5;
-  float f = fbm(p * 2.3 + bend * 2.4 + vec3(0.0, uFlow * 0.1, 0.0));
-  float g = noise(p * 6.5 + bend * 5.0 - uFlow * 0.2);
-  return pow(1.0 - abs(f * 2.0 - 1.0), 11.0) + 0.45 * pow(1.0 - abs(g * 2.0 - 1.0), 9.0);
-}
-void main() {
-  vec2 q = (vPx - uCenter) / uR;
-  float r = length(q);
-  vec3 sky = vec3(0.20, 0.66, 1.0), pale = vec3(0.72, 0.92, 1.0), white = vec3(0.96, 0.99, 1.0);
-  vec3 c = vec3(0.0);
-  if (r < 1.0) {
-    float z = sqrt(1.0 - r * r);
-    float rim = pow(1.0 - z, 2.4);
-    float front = threads(vec3(q, z));
-    float back = threads(vec3(q, -z));
-    c += mix(sky, white, clamp(front, 0.0, 1.0)) * front * (0.75 + 0.5 * uEnergy);
-    c += sky * back * 0.22;
-    c += mix(sky, pale, rim) * rim * (0.95 + 0.4 * uEnergy);
-    c += sky * 0.05 + pale * exp(-r * r * 9.0) * (0.10 + 0.35 * uEnergy);
-    c *= smoothstep(1.0, 0.985, r) * 0.5 + 0.5;
-  }
-  // Por fuera, un resplandor con llamas cortas.
-  float out1 = max(r - 1.0, 0.0);
-  float tongue = noise(vec3(q / max(r, 0.01) * 3.2, uFlow * 0.45));
-  float halo = exp(-out1 * (9.0 - 4.5 * tongue)) * step(1.0, r) + exp(-abs(r - 1.0) * 42.0);
-  c += mix(sky, white, exp(-abs(r - 1.0) * 34.0)) * halo * (0.34 + 0.3 * uEnergy);
-  c *= smoothstep(1.75, 1.3, r);
-  c = 1.0 - exp(-c * 1.35 * uPower);
-  color = vec4(c, max(c.g, c.b) * 0.85) * uShow;
-}`;
 
 /** La nebulosa de la espiral: brazos en granate, rojo y blanco, con polvo oscuro y estrellas que titilan. */
 const GALAXY = /* glsl */ `${COMMON}
@@ -152,8 +111,6 @@ void main() {
   // Marco de datos: una órbita a trazos alrededor.
   float ring = smoothstep(0.016, 0.004, abs(r - 1.1)) * step(0.5, fract(a * 9.0 / PI - uTime * 0.25));
   col += red * ring * 0.45;
-  // El centro es de la capa de energía.
-  col *= smoothstep(0.1, 0.32, r);
   col *= smoothstep(1.25, 0.8, r) * uDim;
   // Brillo suave, sin quemar los blancos.
   col = vec3(1.0) - exp(-col * 1.4);
@@ -274,7 +231,7 @@ void main() {
 }
 `;
 
-/** Línea de luz con puntos brillantes que van de la capa (A) a la estrella (B). */
+/** Línea de luz con puntos brillantes que van de la espiral (A) a la estrella (B). */
 const BEAM = /* glsl */ `${COMMON}
 uniform vec2 uA;
 uniform vec2 uB;
@@ -312,19 +269,17 @@ const SUNS: readonly SunColors[] = [
 ];
 
 export interface BodiesState {
-  /** El centro (desde abajo a la izquierda) y el radio de la capa, en píxeles de verdad del lienzo. */
+  /** El centro (desde abajo a la izquierda) y la medida de la escena, en píxeles de verdad del lienzo. */
   readonly x: number;
   readonly y: number;
   readonly unit: number;
   readonly dpr: number;
   readonly time: number;
   readonly flow: number;
-  /** Cuánto se ve todo, cuánto se ha acelerado y cuánto se ha abierto la espiral (0 a 1). */
+  /** Cuánto se ve todo (0 a 1). */
   readonly show: number;
-  readonly energy: number;
-  /** Luz de la capa: menos si además lleva la pasada de brillo. */
+  /** Cuánta luz: menos si además lleva la pasada de brillo. */
   readonly power: number;
-  readonly open: number;
   readonly reveal: number;
   /** El giro que le das con el dedo. */
   readonly turn: readonly number[];
@@ -349,7 +304,6 @@ export function diskInverse(turn: readonly number[]): readonly [number, number, 
 
 export class Bodies {
   private readonly common: Uniforms;
-  private readonly shell: Mesh;
   private readonly galaxy: Mesh;
   private readonly stars: readonly Mesh[];
   private readonly beams: readonly Mesh[];
@@ -382,7 +336,6 @@ export class Bodies {
     };
     this.galaxy = body(GALAXY, 0);
     this.beams = SUNS.map(() => body(BEAM, 1));
-    this.shell = body(SHELL, 1);
     this.stars = SUNS.map(() => body(STAR, 4));
   }
 
@@ -397,7 +350,7 @@ export class Bodies {
   }
 
   update(s: BodiesState): void {
-    for (const mesh of [this.galaxy, this.shell, ...this.stars, ...this.beams]) mesh.visible = false;
+    for (const mesh of [this.galaxy, ...this.stars, ...this.beams]) mesh.visible = false;
     if (s.show < 0.01) return;
     for (const [name, value] of [
       ['uTime', s.time],
@@ -409,21 +362,11 @@ export class Bodies {
     }
     const uCenter = [s.x, s.y];
     const around = (x: number, y: number, half: number) => [x - half, y - half, half * 2, half * 2] as const;
-    const radius = s.unit * (1 + (CORE - 1) * s.open);
-    this.put(this.shell, around(s.x, s.y, radius * 1.75), {
-      uCenter,
-      uR: radius,
-      uEnergy: s.energy,
-      uPower: s.power,
-      uShow: s.show,
-      uTurn: s.turn,
-    });
-    if (s.open < 0.01) return;
-    const arms = s.unit * ARMS * (0.45 + 0.55 * s.open);
+    const arms = s.unit * ARMS;
     this.put(this.galaxy, around(s.x, s.y, arms * 1.25), {
       uCenter,
       uR: arms,
-      uDim: (0.35 + 0.25 * s.power) * s.open * s.show,
+      uDim: (0.35 + 0.25 * s.power) * s.show,
       uDisk: diskInverse(s.turn),
     });
     s.stars.forEach((star, i) => {
@@ -452,7 +395,7 @@ export class Bodies {
           Math.abs(y - s.y) + pad * 2,
         ],
         {
-          uA: [s.x + side * radius * 1.02, s.y],
+          uA: [s.x + side * s.unit * 0.32, s.y],
           uB: [x - side * r, y],
           uHot: colors.hot,
           uShow: s.show * s.reveal,

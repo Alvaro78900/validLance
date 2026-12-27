@@ -1,5 +1,5 @@
 /**
- * Los cuerpos del móvil que se dibujan punto a punto: la esfera de energía y la espiral de Compite, Astro,
+ * Los cuerpos del móvil que se dibujan punto a punto: la espiral de Compite, Astro,
  * Orión, la reunión de Comunidad y las estrellas Público y Precio. El tiempo solo entra dando vueltas en
  * círculo dentro del ruido: el final del bucle es exactamente el principio.
  */
@@ -43,51 +43,6 @@ mat3 tilt(float x, float y) {
 vec2 at() { return (vUv * 2.0 - 1.0) * vec2(uHalf, uHalf / uAspect); }
 `;
 
-/** `pace`: lo deprisa que se mueve. Plasma celeste: hilos de luz en varias capas, unas dentro de otras, para que se note el fondo. */
-const plasma = (pace: number): string => /* glsl */ `
-const float PACE = ${pace.toFixed(2)};
-float threads(vec3 n, float seed) {
-  vec3 p = tilt(0.35, 0.5) * n + seed;
-  vec3 w = bend(p * 1.35, 0.17 * PACE, seed);
-  vec3 w2 = bend(p * 3.1 + w * 1.6, 0.15 * PACE, seed + 1.0);
-  float f = fbm(p * 1.55 + w * 2.5 + w2 * 0.5 + walk(0.12 * PACE, seed), 4);
-  float g = fbm(p * 3.4 + w * 3.2 + w2 * 1.1, 3);
-  return ridge(f, 22.0) + 0.24 * ridge(g, 18.0) + 0.07 * ridge(f, 4.0);
-}
-vec3 plasma(vec2 q) {
-  float r = length(q);
-  vec3 deep = vec3(0.02, 0.16, 0.44), sky = vec3(0.10, 0.52, 1.0), pale = vec3(0.60, 0.88, 1.0), white = vec3(0.95, 0.99, 1.0);
-  vec3 c = vec3(0.0);
-  if (r < 1.0) {
-    for (int k = 0; k < 3; k++) {
-      float size = 1.0 - float(k) * 0.24;
-      if (r >= size) continue;
-      vec2 s = q / size;
-      float z = sqrt(1.0 - dot(s, s));
-      float t = threads(vec3(s, z), float(k) * 3.7);
-      float thick = min(1.0 / max(z, 0.30), 2.2);
-      c += mix(sky, white, clamp(t * 0.95, 0.0, 1.0)) * t * thick * (k == 0 ? 0.74 : 0.24 / float(k));
-    }
-    float z = sqrt(1.0 - r * r);
-    c += sky * threads(vec3(q, -z), 9.1) * 0.14;
-    float rim = pow(1.0 - z, 2.6);
-    c += mix(sky, pale, rim) * rim * 0.62 + deep * (0.05 + 0.50 * rim);
-  }
-  float a = atan(q.y, q.x);
-  vec3 dir = vec3(cos(a), sin(a), 0.0);
-  float tongue = fbm(dir * 2.6 + walk(0.3 * PACE, 0.5), 4);
-  float fine = ridge(fbm(dir * 7.0 + vec3(0.0, 0.0, r * 2.5) + walk(0.22 * PACE, 3.0), 3), 4.0);
-  float out1 = max(r - 1.0, 0.0);
-  float halo = r > 1.0 ? exp(-out1 * (17.0 - 13.0 * tongue)) * (0.20 + 0.34 * fine * exp(-out1 * 9.0)) : 0.0;
-  c += mix(sky, pale, exp(-out1 * 24.0)) * halo;
-  c += white * exp(-abs(r - 1.0) * 95.0) * 0.55;
-  return c;
-}
-`;
-
-const ENERGY = /* glsl */ `${COMMON}${plasma(0.42)}
-void main() { color = vec4(plasma(at()), 1.0); }`;
-
 /** Lo que va detrás de las estrellas de la espiral: el gas de los brazos, muy tenue. */
 const SPIRAL_GAS = /* glsl */ `${COMMON}
 void main() {
@@ -106,18 +61,11 @@ void main() {
   float lane = pow(0.5 + 0.5 * cos(2.0 * wave - 1.5), 7.0) * smoothstep(0.15, 0.4, r);
   float gas = arm * smoothstep(0.34, 0.78, knot) * exp(-r * r * 1.7) * (1.0 - 0.85 * lane);
   vec3 c = mix(vec3(0.34, 0.012, 0.05), vec3(0.86, 0.07, 0.15), smoothstep(0.4, 0.75, knot)) * gas * 1.15;
-  c += vec3(0.95, 0.30, 0.32) * exp(-r * r * 20.0) * 0.34 + vec3(0.40, 0.015, 0.05) * exp(-r * r * 4.5) * 0.30;
+  // El corazón: la luz de las estrellas, cada vez más juntas. Sin borde y achatado como el disco: no es una bola.
+  float bulge = length(vec2(q.x, q.y * 0.66));
+  c += vec3(0.95, 0.20, 0.24) * exp(-bulge * 7.5) * 0.62 + vec3(0.40, 0.015, 0.05) * exp(-r * r * 4.5) * 0.30;
+  c += vec3(1.0, 0.80, 0.77) * exp(-bulge * 16.0) * 1.15;
   color = vec4(c, 1.0);
-}`;
-
-/** El núcleo de la espiral: la misma esfera de energía, pequeña. */
-const SPIRAL_CORE = /* glsl */ `${COMMON}${plasma(1)}
-void main() {
-  vec2 q = at() / 0.155;
-  float r = length(q);
-  if (r > 2.4) discard;
-  vec3 c = plasma(q) * 1.1 + vec3(0.05, 0.30, 0.62) * exp(-r * r * 1.6) * 0.55;
-  color = vec4(c * smoothstep(2.4, 1.5, r), smoothstep(1.5, 0.98, r));
 }`;
 
 /** Astro: un mundo oscuro con la lava asomando por las grietas, iluminado desde arriba a la izquierda. */
@@ -303,8 +251,7 @@ export interface Layer {
 }
 
 export const BODIES = {
-  energia: { layers: [{ fragment: ENERGY }] },
-  espiral: { layers: [{ fragment: SPIRAL_GAS }], top: [{ fragment: SPIRAL_CORE, over: true }] },
+  espiral: { layers: [{ fragment: SPIRAL_GAS }] },
   astro: { layers: [{ fragment: ASTRO }] },
   orion: { layers: [{ fragment: ORION }] },
   comunidad: { layers: [{ fragment: PEOPLE }] },
@@ -332,7 +279,7 @@ export function spiralData(): { readonly from: Float32Array; readonly to: Float3
   let i = 0;
   for (let row = 0; row < ROWS; row++) {
     const at = rnd();
-    const radius = 0.13 + 1.0 * Math.pow(rnd(), 0.72);
+    const radius = 0.02 + 1.11 * Math.pow(rnd(), 0.8);
     const big = Math.pow(rnd(), 26);
     const all = Array.from({ length: TURNS }, () => [
       at + (rnd() - 0.5) * 0.4,
@@ -368,7 +315,8 @@ void main() {
   float light = (0.10 + 1.0 * arm) * smoothstep(1.16, 0.55, r) * (0.35 + 0.65 * tone);
   vec2 d = vec2(cos(a), sin(a)) * r;
   vec2 s = vec2(d.x * 0.966 - d.y * 0.5 * 0.259 + h * 0.2, d.x * 0.259 + d.y * 0.5 * 0.966 + h * 0.85);
-  float size = 0.0011 + 0.0052 * big + 0.0007 * tone;
+  // Hacia el centro, más pequeñas y más juntas.
+  float size = (0.0011 + 0.0052 * big + 0.0007 * tone) * mix(0.42, 1.0, smoothstep(0.02, 0.5, r));
   vAt = corner;
   vec3 warm = mix(vec3(0.80, 0.045, 0.10), vec3(1.0, 0.50, 0.50), smoothstep(0.55, 0.95, tone));
   warm = mix(warm, vec3(1.0, 0.92, 0.90), smoothstep(0.62, 0.14, r) * 0.62 + big * 0.7);

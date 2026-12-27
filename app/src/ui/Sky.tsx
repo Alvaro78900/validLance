@@ -41,12 +41,25 @@ const BETWEEN: readonly Star[] = [
   [87, 67, 0.72, 0.45],
   [57, 80, 0.72, 0.4],
 ];
+/** El cielo de Agentes: muchas más, sin tapar el título ni los nombres. Salen siempre en el mismo sitio. */
+const FULL: readonly Star[] = Array.from({ length: 150 }, (_, i): Star => {
+  const at = (k: number): number => (((i + 1) * k) % 1) + 0;
+  const big = at(0.7548776662) ** 5;
+  return [at(0.6180339887) * 100, at(0.4142135623) * 46, 0.5 + 0.95 * big, 0.38 + 0.6 * at(0.2360679775)];
+}).filter(([x, y]) => !(y < 17 && x > 20 && x < 80) && !(y > 38 && x > 12 && x < 88));
 const TWINKLE: ReadonlySet<number> = new Set([2, 5, 9, 14]);
 
-export function Sky({ between = false }: { readonly between?: boolean }) {
+interface SkyProps {
+  /** Entre los nombres de Tu proyecto. */
+  readonly between?: boolean;
+  /** Lleno de estrellas (Agentes). */
+  readonly full?: boolean;
+}
+
+export function Sky({ between = false, full = false }: SkyProps) {
   return (
     <svg class="sky" aria-hidden="true">
-      {(between ? BETWEEN : WIDE).map(([x, y, size, light], i) => (
+      {(full ? FULL : between ? BETWEEN : WIDE).map(([x, y, size, light], i) => (
         <circle
           key={`${String(x)}-${String(y)}`}
           cx={`${String(x)}%`}

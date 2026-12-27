@@ -14,12 +14,9 @@ export const KIND = {
   swirl: 6,
   halo: 7,
   astro: 8,
-  energy: 9,
   spiral: 10,
   violet: 11,
   ember: 12,
-  /** De la capa de energía, en vuelo: conserva su celeste. */
-  icy: 13,
 } as const;
 
 export type Vec3 = readonly [number, number, number];

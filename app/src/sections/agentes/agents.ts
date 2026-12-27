@@ -1,6 +1,6 @@
 /**
  * Los agentes de ValidLance (mismos nombres y especialidades que en la versión clásica).
- * Astro está en el centro; los demás giran a su alrededor, uno por modelo de negocio.
+ * En la pantalla solo salen Astro y los que ya están diseñados; los demás aparecerán al cambiar su estado.
  */
 export type AgentState = 'active' | 'early' | 'forming';
 
@@ -12,11 +12,18 @@ export interface Agent {
   readonly state: AgentState;
 }
 
-export const ORBIT: readonly Agent[] = [
+export const AGENTS: readonly Agent[] = [
+  {
+    id: 'astro',
+    name: 'Astro',
+    role: 'Mentor general',
+    description: 'Mentor de tu proyecto, de principio a fin.',
+    state: 'active',
+  },
   {
     id: 'trade',
     name: 'Orión',
-    role: 'Trading e inversión · Acceso anticipado',
+    role: 'Trading e inversión',
     description:
       'Profesor de inversión y trading: aprende con ejemplos y simulaciones. Educa, nunca aconseja.',
     state: 'early',
@@ -51,13 +58,5 @@ export const ORBIT: readonly Agent[] = [
   },
 ];
 
-export const STATE_LABEL: Readonly<Record<AgentState, string>> = {
-  active: 'Activo',
-  early: 'Acceso anticipado',
-  forming: 'Se está formando',
-};
-
-/** Posición en la órbita (grados), repartidos por igual empezando arriba. */
-export function orbitAngle(index: number, total: number): number {
-  return Math.round((360 / total) * index - 90);
-}
+/** Los que se pueden tocar hoy. */
+export const READY: readonly Agent[] = AGENTS.filter((agent) => agent.state !== 'forming');

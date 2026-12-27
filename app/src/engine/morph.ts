@@ -4,7 +4,7 @@
  * de ahí, sin saltos.
  */
 import { ASTRO_SPIN, KIND, astroWave, swirlAngle, type Vec3 } from './shapes';
-import { energyMove, spiralMove } from './space';
+import { spiralMove } from './space';
 
 /** Cuánto se reparten las salidas: unas partículas arrancan antes y otras después. */
 export const STAGGER = 0.55;
@@ -56,7 +56,7 @@ export interface MorphState {
   readonly time: number;
   /** Cuánto se contraen hacia el centro a mitad de camino (0 a 1). */
   readonly pinch?: number;
-  /** Compite: cuánto han corrido las corrientes de energía y el giro que le das con el dedo. */
+  /** Compite: cuánto ha girado la espiral y el giro que le das con el dedo. */
   readonly flow?: number;
   readonly turn?: readonly number[];
 }
@@ -66,7 +66,6 @@ const turned = ([x, y, z]: Vec3, m: readonly number[]): Vec3 => {
   const row = (k: 0 | 1 | 2): number => (m[k] ?? 0) * x + (m[k + 3] ?? 0) * y + (m[k + 6] ?? 0) * z;
   return [row(0), row(1), row(2)];
 };
-const ICY: ReadonlySet<number> = new Set([KIND.energy, KIND.icy]);
 
 const UP: Vec3 = [0, 1, 0];
 /** Las que se quedan quietas en su sitio: al salir de ahí conservan su aspecto. */
@@ -94,7 +93,6 @@ export function snapshot({
       const wave = astroWave(p[1], time);
       return spin([p[0] * wave, p[1] * wave, p[2] * wave], UP, time * ASTRO_SPIN);
     }
-    if (list[i + 3] === KIND.energy) return turned(energyMove(p, flow), turn);
     if (list[i + 3] === KIND.spiral) return turned(spiralMove(p, flow), turn);
     return list[i + 3] === KIND.orbit ? spin(p, axis, angle) : p;
   };
@@ -112,8 +110,7 @@ export function snapshot({
     out[i] = (a[0] + dx * e - dy * arc) * tight + jump[0] * burst;
     out[i + 1] = (a[1] + dy * e + dx * arc) * tight + jump[1] * burst;
     out[i + 2] = (a[2] + (b[2] - a[2]) * e) * tight + jump[2] * burst;
-    const icy = ICY.has((e < 0.5 ? from[i + 3] : kind) ?? 0);
-    out[i + 3] = e >= 1 && STAYS.has(kind) ? kind : icy ? KIND.icy : KIND.moving;
+    out[i + 3] = e >= 1 && STAYS.has(kind) ? kind : KIND.moving;
   }
   return out;
 }

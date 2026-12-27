@@ -1,15 +1,13 @@
 /**
- * Compite, primera pantalla: la capa de energía en el centro. Al tocarla se acelera mientras se hace el
- * análisis, se abre en una espiral y de ella salen las estrellas «Público» y «Precio», que llevan a sus
- * apartados. La frase de abajo lo resume; el resto está en «Ver análisis completo».
+ * Compite, primera pantalla: la espiral cósmica en el centro. Al tocarla gira más deprisa mientras se hace el
+ * análisis y de ella salen las estrellas «Público» y «Precio», que llevan a sus apartados. La frase de abajo lo resume; el resto está en «Ver análisis completo».
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { navigate } from '../../app/navigation';
 import { hrefFor, type Route, type SubId } from '../../app/router';
-import orbUrl from '../../assets/compite-esfera.webp';
-import spiralUrl from '../../assets/compite-espiral.webp';
 import audienceUrl from '../../assets/estrella-publico.webp';
 import priceUrl from '../../assets/estrella-precio.webp';
+import spiralUrl from '../../assets/movil/espiral.webp';
 import priceFilmUrl from '../../assets/movil/precio.webp';
 import audienceFilmUrl from '../../assets/movil/publico.webp';
 import { effectivePanel } from '../../classic/state';
@@ -76,8 +74,8 @@ function StarLink({
   );
 }
 
-/** Le dice al motor en qué momento está la capa y dónde quedan sus estrellas, y la para si no se ve. */
-function useEnergy(phase: SpacePhase) {
+/** Le dice al motor en qué momento está la espiral y dónde quedan sus estrellas, y la para si no se ve. */
+function useSpiral(phase: SpacePhase) {
   const box = useRef<HTMLDivElement>(null);
   const audience = useRef<HTMLSpanElement>(null);
   const price = useRef<HTMLSpanElement>(null);
@@ -133,11 +131,11 @@ export function SpaceScreen() {
   /** Las estrellas acaban de salir (para su animación); si ya estaban, se ven sin más. */
   const [fresh, setFresh] = useState(false);
   const done = phase === 'idle' && ran !== null && flow !== null;
-  const { box, audience, price } = useEnergy(phase === 'analyzing' ? 'analiza' : done ? 'abierta' : 'capa');
+  const { box, audience, price } = useSpiral(phase === 'analyzing' ? 'analiza' : done ? 'abierta' : 'calma');
   /** Termina ya la espera del análisis. */
   const skip = useRef<(() => void) | null>(null);
   useEffect(() => () => skip.current?.(), []);
-  /** Dónde empezó el toque: arrastrar para girar la capa no es pulsarla. */
+  /** Dónde empezó el toque: arrastrar para girar la espiral no es pulsarla. */
   const pressed = useRef<{ readonly x: number; readonly y: number } | null>(null);
   const live = look.value === 'vivo';
   const film = usesFilm();
@@ -202,7 +200,7 @@ export function SpaceScreen() {
       ? 'Analizando tu competencia…'
       : done
         ? headline(effectivePanel(panel))
-        : 'Toca la capa de energía para empezar';
+        : 'Toca la espiral para empezar';
   const hints = starHints(effectivePanel(panel));
   const stale = done && isStale(effectivePanel(panel));
   const question = phase === 'asking' ? questions[0] : undefined;
@@ -245,22 +243,9 @@ export function SpaceScreen() {
         >
           <span class="sp-disc">
             {film ? (
-              <>
-                {/* La esfera se encoge hasta ser el corazón de la espiral, que ya está preparada debajo. */}
-                {(done || phase === 'analyzing') && <Film name="espiral" held={!done} />}
-                {(!done || fresh) && (
-                  <Film name="energia" held={done} speed={phase === 'analyzing' ? 2.5 : 1} />
-                )}
-              </>
+              <Film name="espiral" speed={phase === 'analyzing' ? 2.5 : 1} />
             ) : (
-              <img
-                class="sp-still"
-                src={done ? spiralUrl : orbUrl}
-                width="640"
-                height="640"
-                alt=""
-                decoding="async"
-              />
+              <img class="sp-still" src={spiralUrl} width="1200" height="860" alt="" decoding="async" />
             )}
           </span>
         </button>

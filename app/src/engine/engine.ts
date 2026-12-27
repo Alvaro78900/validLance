@@ -63,7 +63,7 @@ interface SceneSpec {
   readonly universe: boolean;
   /** «Tu perfil»: la constelación con tus respuestas. */
   readonly profile?: ProfilePlace;
-  /** Compite: la capa de energía, la espiral y sus estrellas. */
+  /** Compite: la espiral y sus estrellas. */
   readonly space?: boolean;
   /** Tus competidores como grupos de puntos. */
   readonly clusters?: boolean;
@@ -116,7 +116,7 @@ const ANSWER_SECONDS = 0.6;
 const ASTRO_POINTS = 2300;
 /** Y cuántas se ven en vuelo durante la primera vez. */
 const FLYING_POINTS = 5000;
-/** Lo que tarda la capa en abrirse en espiral, y lo que tardan en encenderse las estrellas que salen de ella. */
+/** Lo que tardan las partículas en salir de la espiral hacia las dos estrellas, y ellas en encenderse. */
 const OPEN_SECONDS = 0.9;
 const REVEAL_SECONDS = 1;
 const REVEAL_WAIT = 0.4;
@@ -182,7 +182,6 @@ export class Engine {
     uFlow: { value: 0 },
     uTurn: { value: [1, 0, 0, 0, 1, 0, 0, 0, 1] },
     uIce: { value: 0 },
-    uEnergy: { value: 0 },
     uRes: { value: [1, 1] },
   };
   private readonly pointUniforms = {
@@ -221,12 +220,13 @@ export class Engine {
   private readonly web: Web;
   private readonly bodies: Bodies;
   private space: SpaceData | null = null;
-  private spaceOpen = 0;
-  /** Cuánto se ha encendido la capa desde que entras (0 a 1). */
+  /** Compite: lo deprisa que va mientras analiza (0 a 1). */
+  private rush = 0;
+  /** Cuánto se ha encendido la espiral desde que entras (0 a 1). */
   private formed = 0;
   /** Segundos desde que empiezan a encenderse las estrellas. */
   private revealTime = 0;
-  /** Dónde está la capa en el lienzo: al salir de Compite se apaga sin moverse. */
+  /** Dónde está la espiral en el lienzo: al salir de Compite se apaga sin moverse. */
   private orb = { x: 0, y: 0, unit: 1 };
   private profile: ProfileData = NO_ANSWERS;
   /** Lo que tarda el viaje en marcha, en segundos. */
@@ -392,7 +392,6 @@ export class Engine {
     this.revealTime = 0;
     if (next.space && !before.space) {
       this.formed = 0;
-      this.spaceOpen = this.space?.phase === 'abierta' ? 1 : 0;
     }
     if (place) this.placeStars(place);
     this.solidStart = this.shared.uSolid.value;
@@ -428,7 +427,7 @@ export class Engine {
 
   private spaceShape(): Float32Array {
     const { space } = this;
-    return buildSpace(this.count, space?.phase === 'abierta', space ? starsInScene(space) : []);
+    return buildSpace(this.count, space ? starsInScene(space) : []);
   }
 
   /** Compite: en qué momento está, dónde va en la pantalla y dónde salen sus estrellas. */
@@ -860,19 +859,18 @@ export class Engine {
     this.draw();
   }
 
-  /** Las corrientes de energía, cuánto se ha abierto la espiral y el encendido de las estrellas. */
+  /** Lo deprisa que gira la espiral y el encendido de las estrellas. */
   private stepSpace(dt: number): void {
     const { shared, scene, space } = this;
     const ease = (now: number, goal: number, speed: number): number =>
       now + (goal - now) * (1 - Math.exp(-dt * speed));
     const on = scene.space === true && space !== null;
     shared.uIce.value = ease(shared.uIce.value, on ? 1 : 0, on ? 4 : 9);
-    shared.uEnergy.value = ease(shared.uEnergy.value, on && space.phase === 'analiza' ? 1 : 0, 4);
+    this.rush = ease(this.rush, on && space.phase === 'analiza' ? 1 : 0, 4);
     // El tiempo se acumula (no se multiplica) para que acelerar no dé saltos.
-    shared.uFlow.value += dt * (1 + shared.uEnergy.value * 5);
+    shared.uFlow.value += dt * (1 + this.rush * 5);
     const open = on && space.phase === 'abierta';
     this.formed = on ? Math.max(this.formed, smooth(0.25, 0.85, this.sceneTime)) : this.formed;
-    if (on) this.spaceOpen = ease(this.spaceOpen, open ? 1 : 0, 4.5);
     this.revealTime = open ? this.revealTime + dt : 0;
     const [yaw, pitch] = on ? [-this.yaw, this.pitch] : [0, 0];
     const [cy, sy, cx, sx] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
@@ -893,11 +891,9 @@ export class Engine {
       dpr: renderer.dpr,
       time: this.time,
       flow: shared.uFlow.value,
-      // La capa se enciende cuando las partículas ya la han dibujado.
+      // La nebulosa se enciende cuando las partículas ya la han dibujado.
       show: shared.uIce.value * (this.scene.space ? this.formed : 1),
-      energy: shared.uEnergy.value,
-      power: (LEVELS[this.level].glow > 0 ? 0.62 : 1.1) * (1 - 0.4 * this.spaceOpen),
-      open: this.spaceOpen,
+      power: LEVELS[this.level].glow > 0 ? 0.37 : 0.66,
       reveal: Math.min(1, Math.max(0, this.revealTime / REVEAL_SECONDS)),
       turn: shared.uTurn.value,
       stars: space ? starsInScene(space) : [],
@@ -928,7 +924,7 @@ export class Engine {
     const { gl } = renderer;
     const { view, shared } = this;
     // En Tu proyecto la vista se mece un poco, como si flotaras.
-    // En Compite no se mueve la cámara: gira la capa, y sus estrellas siguen encima de sus botones.
+    // En Compite no se mueve la cámara: gira la espiral, y sus estrellas siguen encima de sus botones.
     const [byHand, tilt] = this.scene.space ? [0, 0] : [this.yaw, this.pitch];
     const yaw = byHand + shared.uHole.value * 0.07 * Math.sin(this.time * 0.17);
     const pitch = tilt + view.pitch + shared.uHole.value * 0.025 * Math.sin(this.time * 0.13);

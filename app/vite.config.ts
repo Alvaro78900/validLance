@@ -101,7 +101,7 @@ export default defineConfig({
     cssCodeSplit: true,
     rolldownOptions: {
       output: {
-        // Las tablas grandes de Compite van en sus propios archivos: las comparten la esfera y el
+        // Las tablas grandes de Compite van en sus propios archivos: las comparten la espiral y el
         // análisis completo, y así ninguno pasa del peso máximo.
         codeSplitting: {
           groups: [

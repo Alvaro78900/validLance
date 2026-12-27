@@ -1,4 +1,4 @@
-/* Compite: el espacio. La capa de energía es celeste; la espiral, granate, roja y blanca; el morado, solo en «Público». */
+/* Compite: el espacio. La espiral es granate, roja y blanca; el morado, solo en «Público». */
 .sp {
   --purple: #a96be0;
   --purple-ink: #dcc0ff;
@@ -53,7 +53,7 @@
 }
 
 .is-live .sp-stage {
-  /* Arrastrar de lado gira la capa; de arriba abajo, mueve la página. */
+  /* Arrastrar de lado gira la espiral; de arriba abajo, mueve la página. */
   touch-action: pan-y;
 }
 
@@ -92,10 +92,6 @@
 }
 
 .sp-galaxy .sp-still {
-  width: 139%;
-}
-
-.is-done .sp-galaxy .sp-still {
   width: min(410px, 104vw);
 }
 
@@ -183,11 +179,11 @@
   border-radius: 50%;
 }
 
-/* El mismo tamaño que dibuja el motor (`orbRadius`). */
+/* Donde se toca: la espiral entera (su tamaño sale de `orbRadius`). Con las estrellas fuera, solo el centro. */
 .sp-galaxy .sp-disc {
   position: relative;
-  width: min(72cqw, 258px);
-  height: min(72cqw, 258px);
+  width: min(90cqw, 340px);
+  height: min(58cqw, 220px);
 }
 
 .is-done .sp-galaxy .sp-disc {
@@ -201,8 +197,8 @@
   }
 
   .sp-galaxy .sp-disc {
-    width: 304px;
-    height: 304px;
+    width: 400px;
+    height: 260px;
   }
 
   .is-done .sp-galaxy .sp-disc {
@@ -210,7 +206,7 @@
     height: 150px;
   }
 
-  .is-done .sp-galaxy .sp-still {
+  .sp-galaxy .sp-still {
     width: 484px;
   }
 }
@@ -970,8 +966,8 @@
   }
 
   .sp-galaxy .sp-disc {
-    width: 160px;
-    height: 160px;
+    width: 210px;
+    height: 140px;
   }
 
   .is-done .sp-galaxy .sp-disc {
@@ -979,7 +975,7 @@
     height: 80px;
   }
 
-  .is-done .sp-galaxy .sp-still {
+  .sp-galaxy .sp-still {
     width: 254px;
   }
 
@@ -990,15 +986,10 @@
 }
 
 /* Ya dibujado (móvil): la espiral arriba y, debajo, las dos estrellas con su nombre sobre negro. */
+/* Los bordes negros de la espiral pasan de la pantalla: sin esto, la página se podría arrastrar de lado. */
 .sp.is-film {
+  overflow-x: clip;
   background: var(--black);
-}
-
-.film--energia {
-  /* La esfera ocupa 1 / 1,39 del ancho de su vídeo. */
-  width: 139%;
-  aspect-ratio: 1;
-  z-index: 1;
 }
 
 .film--espiral {
@@ -1006,28 +997,17 @@
   aspect-ratio: 1200 / 860;
 }
 
-.is-film .sp-galaxy .film {
-  transition:
-    opacity 0.35s ease-out,
-    scale 0.35s var(--ease);
+.is-film .sp-galaxy {
+  transition: translate 0.35s var(--ease);
 }
 
-.is-film:not(.is-done) .film--espiral {
-  opacity: 0;
-  scale: 0.6;
-}
-
-.is-film.is-done .film--energia {
-  width: 60px;
-  opacity: 0;
-}
-
-.is-film.is-scanning .film--energia {
+.is-film.is-scanning .sp-galaxy .film {
   animation: sp-pulse 1s ease-in-out infinite alternate;
 }
 
+/* Sube para dejar sitio a las dos estrellas. */
 .is-film.is-done .sp-galaxy {
-  top: 37%;
+  translate: -50% calc(-50% - 44px);
 }
 
 .is-film .sp-star {

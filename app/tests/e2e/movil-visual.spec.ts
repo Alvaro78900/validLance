@@ -164,20 +164,22 @@ test('Ninguna pantalla del móvil descarga el motor ni pone un lienzo, y nada se
       await pane.evaluate((el) => el.scrollWidth - el.clientWidth),
       `se sale: ${hash}`,
     ).toBeLessThanOrEqual(0);
-    // Un solo protagonista por pantalla.
-    expect(await pane.locator('.film').count(), `más de uno: ${hash}`).toBeLessThanOrEqual(1);
+    // Un solo protagonista por pantalla. En Agentes es la constelación, con sus dos retratos.
+    expect(await pane.locator('.film').count(), `más de uno: ${hash}`).toBeLessThanOrEqual(
+      hash === 'agentes' ? 2 : 1,
+    );
   }
   await expect(page.locator('canvas')).toHaveCount(0);
   expect(engine).toEqual([]);
 });
 
-test('Compite: la esfera se mueve, al analizar se abre en espiral y salen las dos estrellas', async ({
+test('Compite: la espiral está desde el principio y al analizar salen las dos estrellas', async ({
   page,
 }) => {
   await openWithClassicData(page, '#/ruta');
   await withRivals(page);
   await page.goto('./#/ruta/compite');
-  await expect(page.locator('.film--energia.is-playing')).toBeVisible();
+  await expect(page.locator('.film--espiral.is-playing')).toBeVisible();
   await page.getByRole('button', { name: 'Analizar mi competencia' }).click();
   await page
     .getByRole('textbox')
@@ -185,10 +187,6 @@ test('Compite: la esfera se mueve, al analizar se abre en espiral y salen las do
   await page.getByRole('button', { name: 'Seguir' }).click();
   await expect(page.getByText('Analizando tu competencia…')).toBeVisible();
   await expect(page.locator('.sp.is-done .film--espiral.is-playing')).toBeVisible();
-  // La esfera ya no se ve: su vídeo se para.
-  await expect
-    .poll(() => page.locator('.film--energia video').evaluate((v: HTMLVideoElement) => v.paused))
-    .toBe(true);
   // Las estrellas y sus nombres, enteras y sin pisar lo demás.
   await page.waitForTimeout(600);
   for (const [width, height] of [
@@ -215,7 +213,21 @@ test('Compite: la esfera se mueve, al analizar se abre en espiral y salen las do
   await page.reload();
   await waitForApp(page);
   await expect(page.locator('.sp.is-done .film--espiral.is-playing')).toBeVisible();
-  await expect(page.locator('.film--energia')).toHaveCount(0);
+});
+
+test('Agentes: los retratos se turnan, nunca se mueven los dos a la vez', async ({ page }) => {
+  await openWithClassicData(page, '#/agentes');
+  const moving = (): Promise<string[]> =>
+    page
+      .locator('.agent-face video')
+      .evaluateAll((all) =>
+        all.flatMap((v) => ((v as HTMLVideoElement).paused ? [] : [v.parentElement?.className ?? ''])),
+      );
+  await expect.poll(async () => (await moving()).join()).toContain('retrato-astro');
+  expect(await moving()).toHaveLength(1);
+  // Al acabar la vuelta de Astro (6 s), le toca a Orión.
+  await expect.poll(async () => (await moving()).join(), { timeout: 12_000 }).toContain('retrato-orion');
+  expect(await moving()).toHaveLength(1);
 });
 
 test('El mapa de competidores dibuja un punto por cada dato apuntado, ni uno más', async ({ page }) => {
@@ -224,7 +236,9 @@ test('El mapa de competidores dibuja un punto por cada dato apuntado, ni uno má
   await page.goto('./#/ruta/analisis');
   const map = page.getByRole('group', { name: 'Mapa de tus competidores' });
   await map.getByRole('button', { name: 'Tostador Uno' }).click();
-  const facts = await page.getByRole('dialog', { name: 'Tostador Uno' }).getByRole('term').count();
+  const sheet = page.getByRole('dialog', { name: 'Tostador Uno' });
+  await expect(sheet.getByRole('term').first()).toBeVisible();
+  const facts = await sheet.getByRole('term').count();
   expect(facts).toBeGreaterThan(0);
   await expect(map.locator('.rivals-body.is-open .rivals-moon')).toHaveCount(facts);
   await page.keyboard.press('Escape');

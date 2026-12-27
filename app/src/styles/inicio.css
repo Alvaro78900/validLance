@@ -162,17 +162,45 @@
   display: inline-block;
 }
 
+/* Cada letra espera su turno (`--n`): cursor, dos signos y la letra. La frase entera tarda algo más de un segundo. */
 .inicio-letter {
+  --at: calc(0.35s + var(--n) * 0.042s);
+
+  position: relative;
   display: inline-block;
-  animation: letter-in 0.45s calc(0.85s + var(--n) * 0.6s) ease-out both;
 }
 
-.is-skipped .inicio-letter {
-  animation: none;
+.inicio-letter > span {
+  display: inline-block;
+  animation: letter-in 0.42s calc(var(--at) + 0.13s) ease-out both;
 }
 
-/* En el móvil la frase está desde el principio: sube un poco y ya se lee. */
-.is-film .inicio-letter {
+.inicio-letter::before,
+.inicio-letter::after {
+  position: absolute;
+  inset: 0;
+  color: var(--red);
+  text-align: center;
+  opacity: 0;
+}
+
+/* El cursor: un bloque rojo con el primer signo dentro. */
+.inicio-letter::before {
+  inset: 0.12em -0.02em 0.08em;
+  background: var(--red);
+  box-shadow: 0 0 14px rgb(224 32 62 / 70%);
+  color: var(--black);
+  line-height: 0.92;
+  content: attr(data-a);
+  animation: sign 0.07s var(--at) steps(1, end);
+}
+
+.inicio-letter::after {
+  content: attr(data-b);
+  animation: sign 0.07s calc(var(--at) + 0.07s) steps(1, end);
+}
+
+.is-skipped :is(.inicio-letter, .inicio-letter > span, .inicio-letter::before, .inicio-letter::after) {
   animation: none;
 }
 
@@ -234,18 +262,29 @@
 
 @keyframes letter-in {
   from {
-    color: var(--maroon);
+    color: var(--red);
     opacity: 0;
+    text-shadow: 0 0 18px var(--red);
   }
 
-  45% {
+  20% {
     color: var(--red);
-    opacity: 0.7;
+    opacity: 1;
+    text-shadow: 0 0 18px var(--red);
+  }
+}
+
+@keyframes sign {
+  from,
+  to {
+    opacity: 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .inicio-letter,
+  .inicio-letter > span,
+  .inicio-letter::before,
+  .inicio-letter::after,
   .sky-twinkle {
     animation: none;
   }

@@ -15,12 +15,15 @@ import { InstallLink } from '../ui/Install';
 import { Sheet } from '../ui/Sheet';
 import { Sky } from '../ui/Sky';
 
-const PHRASE = 'Valida tu idea antes de gastar un euro';
+const PHRASE = 'Valida tu idea antes de gastar';
 
-/** El turno de cada letra: salen salteadas, no de izquierda a derecha, y siempre en el mismo orden. */
-const TURNS = Array.from(PHRASE.replaceAll(' ', ''), (_, i) => (i * 0.6180339887) % 1);
+/** Los signos que pasan por el hueco de cada letra antes de que quede fijada. */
+const SIGNS = '01/+7=03';
 
-/** La frase sale letra a letra. Un lector de pantalla la lee entera, de una vez. */
+/**
+ * La frase se escribe sola, en orden y como en una pantalla de datos: un cursor recorre la línea, en cada hueco
+ * pasan dos signos y queda la letra. Un lector de pantalla la lee entera, de una vez.
+ */
 function Phrase() {
   let n = 0;
   return (
@@ -31,11 +34,19 @@ function Phrase() {
           <>
             {w > 0 && ' '}
             <span class="inicio-word">
-              {Array.from(word, (letter) => (
-                <span class="inicio-letter" style={{ '--n': String(TURNS[n++] ?? 0) }}>
-                  {letter}
-                </span>
-              ))}
+              {Array.from(word, (letter) => {
+                const turn = n++;
+                return (
+                  <span
+                    class="inicio-letter"
+                    data-a={SIGNS[turn % SIGNS.length]}
+                    data-b={SIGNS[(turn * 3 + 2) % SIGNS.length]}
+                    style={{ '--n': String(turn) }}
+                  >
+                    <span>{letter}</span>
+                  </span>
+                );
+              })}
             </span>
           </>
         ))}
