@@ -136,14 +136,18 @@ await initStore({
 settings.value = { ...settings.value, quality: 'auto', showFps: true };
 startNavigation(window, { kind: 'inicio' });
 
-// Lo que aún vive en la versión clásica no está dentro de este archivo.
+// Lo que aún vive en la versión clásica se abre en la web publicada: aquí dentro no está.
+const CLASSIC = 'https://alvaro78900.github.io/validLance/';
 document.addEventListener(
   'click',
   (event) => {
     const link = (event.target as Element).closest('a');
-    if (!link || link.getAttribute('href')?.startsWith('#')) return;
-    event.preventDefault();
-    showToast('En la app, esto se abre en la versión clásica. En la muestra no está.');
+    const href = link?.getAttribute('href');
+    if (!link || !href || href.startsWith('#') || /^https?:/.test(href)) return;
+    link.href = CLASSIC + (/#.*$/.exec(href)?.[0] ?? '');
+    link.target = '_blank';
+    link.rel = 'noopener';
+    showToast('Se abre en la versión clásica, en otra pestaña. No ve los datos de esta muestra.');
   },
   true,
 );
