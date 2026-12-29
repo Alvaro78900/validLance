@@ -2,10 +2,10 @@
  * Orión: educación en inversión, separado del proyecto. Su contenido y sus protecciones siguen en la
  * versión clásica, sin tocar; desde aquí se abre.
  */
-import orionUrl from '../../assets/movil/orion.webp';
 import type { Destination } from '../../domain/project/journey';
 import { GoLink } from '../../ui/GoLink';
 import { Icon, type IconName } from '../../ui/Icon';
+import { Portrait } from '../../ui/Portrait';
 
 const ORION: Destination = { classic: 'orion' };
 
@@ -26,7 +26,7 @@ export function OrionScreen() {
   return (
     <div class="section-inner orion-tab">
       <div class="orion-sky" aria-hidden="true">
-        <img class="orion-planet" src={orionUrl} width="1170" height="780" alt="" />
+        <Portrait who="orion" />
       </div>
       <header class="section-head">
         <h2 class="section-title">Aprende cómo funciona la inversión</h2>

@@ -5,6 +5,7 @@ import { MENTOR_QUESTIONS } from '../../domain/astro/mentor';
 import type { Destination } from '../../domain/project/journey';
 import { askAstro, MAX_QUESTION } from '../../state/chat';
 import { messages } from '../../state/chatStore';
+import astroFace from '../../assets/movil/retrato-astro.webp';
 import type { ChatMessage } from '../../storage/db';
 import { GoLink } from '../../ui/GoLink';
 import { Icon } from '../../ui/Icon';
@@ -12,6 +13,9 @@ import './astro.css';
 
 const destination = (go: NonNullable<ChatMessage['go']>): Destination =>
   go.hash === undefined ? { classic: go.classic ?? '' } : { route: parseHash(go.hash) };
+
+/** La cara de Astro junto a lo que dice. */
+const Face = () => <img class="chat-face" src={astroFace} width="36" height="36" alt="" />;
 
 interface ChatProps {
   /** Lo que ya habías escrito fuera (en Tu proyecto): se pregunta al abrir. */
@@ -38,12 +42,16 @@ export function Chat({ first = '', onGo }: ChatProps) {
   return (
     <div class="chat">
       <div class="chat-log" role="log" aria-label="Conversación con Astro">
-        <p class="chat-msg chat-msg--astro">
-          Soy Astro, tu mentor. Pregúntame por tu proyecto. Hoy respondo con reglas y con lo que has guardado;
-          todavía no soy una IA.
-        </p>
+        <div class="chat-msg chat-msg--astro">
+          <Face />
+          <p>
+            Soy Astro, tu mentor. Pregúntame por tu proyecto. Hoy respondo con reglas y con lo que has
+            guardado; todavía no soy una IA.
+          </p>
+        </div>
         {list.map((m, i) => (
           <div key={i} class={`chat-msg chat-msg--${m.who}`}>
+            {m.who === 'astro' && <Face />}
             <span class="sr-only">{m.who === 'tu' ? 'Tú: ' : 'Astro: '}</span>
             <p>{m.text}</p>
             {m.go && (

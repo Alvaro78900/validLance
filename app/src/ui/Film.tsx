@@ -70,8 +70,8 @@ const FILMS: Readonly<
   },
   'retrato-astro': {
     still: astroFaceStill,
-    width: 400,
-    height: 400,
+    width: 480,
+    height: 480,
     sources: [
       { url: astroFaceH264, type: H264 },
       { url: astroFaceAv1, type: AV1 },
@@ -79,8 +79,8 @@ const FILMS: Readonly<
   },
   'retrato-orion': {
     still: orionFaceStill,
-    width: 300,
-    height: 300,
+    width: 480,
+    height: 480,
     sources: [
       { url: orionFaceH264, type: H264 },
       { url: orionFaceAv1, type: AV1 },

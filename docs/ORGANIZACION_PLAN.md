@@ -320,6 +320,7 @@ y Opiniones) del encargo anterior quedan dentro del paso 4.
    Recomendación: añadirla tras «tipo de negocio», y que se pueda saltar.
 3. **Vega, Lyra, Andrómeda y Sirio** («en formación»). Decidido por el propietario: no salen hasta que estén diseñados. En
    Agentes sigue la constelación de siempre, con los personajes de Astro (cabeza de cristal y traje) y Orión (casco y visor)
-   en más calidad; lo que cambia es el fondo: rascacielos como los de Nueva York y un espacio oscuro con estrellas.
+   en más calidad; lo que cambia es el fondo: rascacielos como los de Nueva York y un espacio oscuro con estrellas. Los mismos personajes
+   salen también en el chat de Astro (y junto a cada mensaje suyo) y en la pantalla de Orión.
 4. **Tema claro** (solo en la clásica) choca con «negro, rojo, granate y blanco». Recomendación: no pasarlo a la
    nueva y ofrecer un modo de alto contraste.

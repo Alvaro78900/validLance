@@ -219,7 +219,7 @@ test('Agentes: los retratos se turnan, nunca se mueven los dos a la vez', async 
   await openWithClassicData(page, '#/agentes');
   const moving = (): Promise<string[]> =>
     page
-      .locator('.agent-face video')
+      .locator('.portrait video')
       .evaluateAll((all) =>
         all.flatMap((v) => ((v as HTMLVideoElement).paused ? [] : [v.parentElement?.className ?? ''])),
       );
@@ -228,6 +228,17 @@ test('Agentes: los retratos se turnan, nunca se mueven los dos a la vez', async 
   // Al acabar la vuelta de Astro (6 s), le toca a Orión.
   await expect.poll(async () => (await moving()).join(), { timeout: 12_000 }).toContain('retrato-orion');
   expect(await moving()).toHaveLength(1);
+});
+
+test('Los personajes también están dentro: Astro en su chat y Orión en su pantalla', async ({ page }) => {
+  await openWithClassicData(page, '#/agentes/astro');
+  await expect(page.locator('.astro-hello .film--retrato-astro.is-playing')).toBeVisible();
+  await page.locator('.chat-quick button').first().click();
+  // Ya hablando, su cara queda junto a cada mensaje suyo.
+  await expect(page.locator('.astro-hello')).toHaveCount(0);
+  await expect(page.locator('#sec-agentes .chat-msg--astro .chat-face')).toHaveCount(2);
+  await page.goto('./#/agentes/orion');
+  await expect(page.locator('.orion-sky .film--retrato-orion.is-playing')).toBeVisible();
 });
 
 test('El mapa de competidores dibuja un punto por cada dato apuntado, ni uno más', async ({ page }) => {

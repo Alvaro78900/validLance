@@ -2,8 +2,8 @@
 import { classicUrl } from '../../app/router';
 import { newConversation } from '../../state/chat';
 import { messages } from '../../state/chatStore';
-import { Film } from '../../ui/Film';
 import { Icon } from '../../ui/Icon';
+import { Portrait } from '../../ui/Portrait';
 import { Chat } from './Chat';
 
 export function AstroScreen() {
@@ -21,7 +21,7 @@ export function AstroScreen() {
       </div>
       {empty && (
         <div class="astro-hello" aria-hidden="true">
-          <Film name="astro" />
+          <Portrait who="astro" />
         </div>
       )}
       <Chat />

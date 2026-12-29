@@ -1,0 +1,35 @@
+.portrait {
+  position: relative;
+  display: block;
+  border-radius: 50%;
+}
+
+/* El retrato, vivo, recortado en círculo. */
+.portrait .film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  -webkit-mask: none;
+  mask: none;
+  translate: none;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.portrait--astro {
+  box-shadow:
+    0 0 0 1.5px #ff8097,
+    0 0 50px 6px rgb(196 30 58 / 50%);
+}
+
+.portrait--orion {
+  box-shadow:
+    0 0 0 2px #e8c765,
+    0 0 0 5px rgb(0 0 0 / 60%),
+    0 0 34px rgb(212 175 55 / 55%);
+}
+
+.portrait--orion .film :is(img, video) {
+  scale: 1.14;
+}

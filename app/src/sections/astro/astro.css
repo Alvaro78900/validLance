@@ -28,22 +28,25 @@
 }
 
 .astro-hello {
-  position: relative;
-  height: 172px;
+  display: grid;
+  place-items: center;
+  height: 188px;
 }
 
-.astro-hello .film--astro {
-  width: 196px;
+.astro-hello .portrait {
+  width: 144px;
+  height: 144px;
 }
 
 /* Pantallas bajas: más pequeño, para que se lea entero lo que dice. */
 @media (max-height: 620px) {
   .astro-hello {
-    height: 104px;
+    height: 116px;
   }
 
-  .astro-hello .film--astro {
-    width: 122px;
+  .astro-hello .portrait {
+    width: 88px;
+    height: 88px;
   }
 }
 
@@ -77,10 +80,31 @@
   overflow-wrap: anywhere;
 }
 
-/* Astro habla sin caja, con un trazo rojo; lo tuyo va en granate. Así se distingue sin leer. */
+/* Astro habla sin caja, con su cara al lado; lo tuyo va en granate. Así se distingue sin leer. */
 .chat-msg--astro {
-  padding-left: 14px;
-  border-left: 2px solid var(--red);
+  position: relative;
+  align-content: center;
+  min-height: 36px;
+  padding-left: 48px;
+}
+
+.chat-face {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #ff8097;
+}
+
+/* Al empezar ya está él en grande: no se repite. */
+.astro-tab.is-empty .chat-face {
+  display: none;
+}
+
+.astro-tab.is-empty .chat-msg--astro {
+  padding-left: 0;
 }
 
 .chat-msg--tu {

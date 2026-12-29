@@ -8,8 +8,8 @@ import cityUrl from '../../assets/movil/ciudad.webp';
 import wideCityUrl from '../../assets/movil/ciudad-ancha.webp';
 import { ASTRO, ORION } from '../../domain/project/places';
 import { tier } from '../../state/visual';
-import { Film } from '../../ui/Film';
 import { GoLink } from '../../ui/GoLink';
+import { Portrait, type AgentFace } from '../../ui/Portrait';
 import { Sky } from '../../ui/Sky';
 import { AstroScreen } from '../astro/AstroScreen';
 import { READY } from './agents';
@@ -84,7 +84,7 @@ function Comet({ comet: [r, angle, tail, size, turn] }: { readonly comet: (typeo
 
 function Constellation() {
   // En el móvil se mueve un retrato cada vez; en un ordenador, los dos.
-  const [turn, setTurn] = useState<'astro' | 'orion'>('astro');
+  const [turn, setTurn] = useState<AgentFace>('astro');
   const both = tier.value === 'completo';
   return (
     <div class="agents-tab">
@@ -120,27 +120,15 @@ function Constellation() {
                 class={`agent agent--${id === 'astro' ? 'astro' : 'orion'}`}
                 to={id === 'astro' ? ASTRO : ORION}
               >
-                <span class="agent-face">
-                  {both ? (
-                    <Film name={id === 'astro' ? 'retrato-astro' : 'retrato-orion'} />
-                  ) : id === 'astro' ? (
-                    <Film
-                      name="retrato-astro"
-                      turn={turn === 'astro'}
-                      onLap={() => {
-                        setTurn('orion');
-                      }}
-                    />
-                  ) : (
-                    <Film
-                      name="retrato-orion"
-                      turn={turn === 'orion'}
-                      onLap={() => {
-                        setTurn('astro');
-                      }}
-                    />
-                  )}
-                </span>
+                <Portrait
+                  who={id === 'astro' ? 'astro' : 'orion'}
+                  {...(!both && {
+                    turn: turn === (id === 'astro' ? 'astro' : 'orion'),
+                    onLap: () => {
+                      setTurn(id === 'astro' ? 'orion' : 'astro');
+                    },
+                  })}
+                />
                 <span class="agent-label">
                   <span class="agent-name">{name}</span>
                   <span class="agent-role">{role}</span>

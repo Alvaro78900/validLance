@@ -339,7 +339,7 @@ test('Agentes: solo Astro y Orión, tocándolos directamente', async ({ page }) 
   const pair = page.getByRole('list', { name: 'Tus agentes' });
   await expect(pair.getByRole('listitem')).toHaveCount(2);
   await expect(page.getByText(/Andrómeda|Lyra|Vega|Sirio|Formándose/)).toHaveCount(0);
-  await expect(page.locator('.agent-face .film img')).toHaveCount(2);
+  await expect(page.locator('.portrait .film img')).toHaveCount(2);
   await pair.getByRole('link', { name: /Orión/ }).click();
   await expect(page).toHaveURL(/#\/agentes\/orion$/);
   await expect(page.getByText(/No te dice qué comprar, vender o mantener/)).toBeVisible();
