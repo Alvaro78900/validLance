@@ -1,63 +1,4 @@
-/* Astro: la conversación llena la pantalla y el sitio de escribir se queda abajo. */
-.astro-tab {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  min-height: 100%;
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 0 calc(16px + var(--safe-right)) 0 calc(16px + var(--safe-left));
-}
-
-.astro-tools {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  border-bottom: 1px solid var(--line);
-}
-
-.astro-tools .text-link {
-  min-height: 48px;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-/* Sin mensajes, Astro te recibe. En cuanto escribes, la conversación ocupa su sitio. */
-.astro-tab.is-empty {
-  grid-template-rows: auto auto 1fr;
-}
-
-.astro-hello {
-  display: grid;
-  place-items: center;
-  height: 188px;
-}
-
-.astro-hello .portrait {
-  width: 144px;
-  height: 144px;
-}
-
-/* Pantallas bajas: más pequeño, para que se lea entero lo que dice. */
-@media (max-height: 620px) {
-  .astro-hello {
-    height: 116px;
-  }
-
-  .astro-hello .portrait {
-    width: 88px;
-    height: 88px;
-  }
-}
-
-[data-kb] .astro-tab.is-empty {
-  grid-template-rows: auto 1fr;
-}
-
-[data-kb] .astro-hello {
-  display: none;
-}
-
+/* La conversación con Astro. */
 .chat {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -96,15 +37,6 @@
   height: 36px;
   border-radius: 50%;
   box-shadow: 0 0 0 1px #ff8097;
-}
-
-/* Al empezar ya está él en grande: no se repite. */
-.astro-tab.is-empty .chat-face {
-  display: none;
-}
-
-.astro-tab.is-empty .chat-msg--astro {
-  padding-left: 0;
 }
 
 .chat-msg--tu {

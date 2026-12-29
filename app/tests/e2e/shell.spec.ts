@@ -55,7 +55,7 @@ test('la primera vez: Inicio con la frase y dos botones; quien ya tiene proyecto
   await expect(tabBar(page)).toBeVisible();
 });
 
-test('Inicio con movimiento: el motor se descarga después, se puede tocar desde el principio y se retira al entrar', async ({
+test('Inicio con movimiento: el motor se descarga después, se puede tocar desde el principio y se retira con la calidad ligera', async ({
   page,
 }) => {
   await chooseLive(page);
@@ -71,11 +71,12 @@ test('Inicio con movimiento: el motor se descarga después, se puede tocar desde
   await page.mouse.up();
   await page.getByRole('button', { name: 'Empezar' }).click();
   await expect(page.getByRole('heading', { name: '¿Has emprendido alguna vez?' })).toBeVisible();
-  // El mismo lienzo sigue encendido en las preguntas; se retira en las pantallas que no lo llevan.
+  // El mismo lienzo sigue encendido en las preguntas y en las demás pantallas; se retira con la calidad ligera.
   await expect(canvas).toHaveClass(/is-vivo/);
   await page.goto('./#/ajustes');
-  await expect(canvas).toHaveClass(/is-leaving/);
-  await expect(canvas).toHaveCSS('opacity', '0');
+  await expect(canvas).toHaveClass(/is-vivo/);
+  await page.getByRole('button', { name: 'Ligera' }).click();
+  await expect(canvas).toHaveCount(0);
 });
 
 test('sin datos: pregunta «¿Cuál es tu idea?» y, al empezar, la guarda donde la lee la clásica', async ({
@@ -310,12 +311,19 @@ test('Tu proyecto con movimiento: el universo se dibuja, se gira, se vuelve a ce
   await expect(page.locator('.names span')).toHaveCount(0);
   // La hoja, cerrada del todo: hasta entonces no se puede tocar otra pantalla.
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  // Fuera de Tu proyecto, el universo se retira.
-  await page.goto('./#/ruta');
-  await expect(page.locator('canvas.backdrop')).toHaveCSS('opacity', '0');
+  // En las demás secciones, el mismo lienzo dibuja la escena de cada una, sin volver a empezar.
+  for (const hash of ['#/ruta', '#/agentes', '#/agentes/astro', '#/agentes/orion', '#/comunidad', '#/tu']) {
+    await page.goto(`./${hash}`);
+    await expect(page.locator('canvas.backdrop')).toHaveClass(/is-vivo/);
+    await expect(page.locator('canvas.backdrop')).toHaveCount(1);
+    await expect(page.locator('.gx-still, .people-sky, .agents-city')).toHaveCount(0);
+  }
 });
 
-test('Astro: una sola conversación en Tu proyecto y en su pestaña, que se guarda', async ({ page }) => {
+test('Astro: una sola conversación en Tu proyecto y en su galaxia, que se guarda', async ({
+  page,
+  isMobile,
+}) => {
   await openWithClassicData(page);
   await page.getByRole('textbox', { name: 'Pregunta a Astro por tu proyecto' }).fill('¿Qué hago ahora?');
   await page.keyboard.press('Enter');
@@ -324,14 +332,23 @@ test('Astro: una sola conversación en Tu proyecto y en su pestaña, que se guar
   await page.keyboard.press('Escape');
   await tabBar(page).getByRole('link', { name: 'Agentes' }).click();
   await page.getByRole('link', { name: 'Hablar con Astro' }).click();
-  const log = page.locator('#sec-agentes').getByRole('log');
-  await expect(log).toContainText('¿Qué hago ahora?');
+  // En su galaxia, la misma conversación: al lado en el ordenador; en el móvil, en una hoja.
+  const log = page.getByRole('log');
+  const follow = page.getByRole('button', { name: 'Seguir vuestra conversación' });
+  const read = async (): Promise<void> => {
+    if (isMobile) await follow.click();
+    await expect(log).toContainText('¿Qué hago ahora?');
+    if (isMobile) await page.keyboard.press('Escape');
+    if (isMobile) await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+  await read();
   await page.reload();
-  await expect(log).toContainText('¿Qué hago ahora?');
+  await read();
   await page.getByRole('button', { name: 'Nueva conversación' }).click();
-  await expect(log).not.toContainText('¿Qué hago ahora?');
+  if (isMobile) await expect(follow).toHaveCount(0);
+  else await expect(log).not.toContainText('¿Qué hago ahora?');
   await page.getByRole('button', { name: 'Deshacer' }).click();
-  await expect(log).toContainText('¿Qué hago ahora?');
+  await read();
 });
 
 test('Agentes: solo Astro y Orión, tocándolos directamente', async ({ page }) => {
@@ -430,10 +447,12 @@ test('nada se sale de la pantalla a lo ancho (320 px)', async ({ page }) => {
     await page.waitForTimeout(150);
     const { total, overflow } = await page.evaluate(() => {
       const visible = [...document.querySelectorAll('.pane:not([hidden]) *, .inicio *')].filter(
-        // A propósito: los bordes negros de los vídeos y el horizonte de Comunidad pasan del borde, y las preguntas rápidas se deslizan de lado.
+        // A propósito: los bordes negros de los vídeos el horizonte de Comunidad y la galaxia de Astro pasan del borde, y las preguntas rápidas se deslizan de lado.
         (el) =>
           el.getBoundingClientRect().width > 0 &&
-          !el.matches('.universe-hole, .film, .film *, .people-sky img, .chat-quick *'),
+          !el.matches(
+            '.universe-hole, .film, .film *, .people-sky img, .gx-still, .gx-orbits, .gx-orbits *, .chat-quick *',
+          ),
       );
       return {
         total: visible.length,

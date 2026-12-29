@@ -17,6 +17,10 @@ export const KIND = {
   spiral: 10,
   violet: 11,
   ember: 12,
+  disc: 13,
+  flow: 14,
+  /** Una estrella que acaba de salir de la galaxia: ya no gira, pero conserva su tamaño y su luz. */
+  star: 15,
 } as const;
 
 export type Vec3 = readonly [number, number, number];

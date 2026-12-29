@@ -22,6 +22,54 @@
   }
 }
 
+/* Ordenador: la espiral ocupa casi toda la pantalla, con las estrellas a los lados. */
+@media (width >= 1024px) and (height >= 640px) {
+  .sp {
+    grid-template-columns: minmax(0, 1120px);
+    align-content: center;
+    gap: 20px;
+  }
+
+  .sp .sp-stage {
+    height: clamp(380px, 100dvh - 320px, 680px);
+  }
+
+  .sp > :not(.sp-stage) {
+    justify-self: center;
+    width: min(100%, 640px);
+  }
+
+  .sp .sp-galaxy .sp-still {
+    width: min(76cqw, 760px);
+  }
+
+  .sp .sp-star {
+    width: 190px;
+  }
+
+  .sp .sp-star .sp-disc {
+    width: 148px;
+    height: 148px;
+  }
+
+  .sp .sp-lock {
+    width: 164px;
+    height: 164px;
+  }
+
+  .sp .sp-name {
+    font-size: var(--t-lg);
+  }
+
+  .sp .sp-sub {
+    font-size: var(--t-sm);
+  }
+
+  .sp .sp-title {
+    font-size: 1.625rem;
+  }
+}
+
 /* Cielo de estrellas, quieto, detrás de todo. */
 .sp::before {
   position: absolute;
@@ -1060,5 +1108,33 @@
   .is-film .sp-star .sp-disc {
     width: 92px;
     height: 92px;
+  }
+}
+
+/* Ordenador: ni la espiral ni las estrellas pueden ensanchar la página. */
+@media (width >= 1024px) {
+  .sp {
+    overflow-x: clip;
+  }
+}
+
+/* Ordenador sin motor: la misma composición que en directo, con lo ya dibujado. */
+@media (width >= 1024px) and (height >= 640px) {
+  .is-film .film--espiral {
+    width: min(72cqw, 100cqh, 760px);
+  }
+
+  .is-film.is-done .sp-galaxy {
+    translate: -50% -50%;
+  }
+
+  .is-film .sp-star {
+    align-self: center;
+    max-width: 190px;
+  }
+
+  .is-film .sp-star .sp-disc {
+    width: 128px;
+    height: 128px;
   }
 }

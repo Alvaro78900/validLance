@@ -292,8 +292,29 @@ dibuja en directo y el motor 3D ni se descarga. Un protagonista por pantalla, el
 | Ruta, Tú, Ajustes y apartados                          | Ninguno                              | Negro limpio y texto                                                             |
 
 Además: una sola escala de letra (12, 14, 16, 18, 20 y 22) y de esquinas, el mismo pliegue con flecha en toda la app, el
-contenido se apaga antes de llegar a la barra y los nombres de la comparativa ya no se pisan. Las imágenes nuevas de
-Agentes, Orión y Comunidad también se ven en ordenador hasta que llegue su versión completa (paso 3).
+contenido se apaga antes de llegar a la barra y los nombres de la comparativa ya no se pisan. Las imágenes de
+Agentes, Orión y Comunidad también se ven en ordenador cuando no puede con el dibujo en directo.
+
+**La galaxia de Astro (indicación del propietario, hecho):** al pulsar en Astro entras en su galaxia. Él está en el centro
+y sus cuatro preguntas de siempre lo rodean como planetas; abajo, el campo para escribirle. No hay funciones nuevas: es la
+misma conversación que en Tu proyecto. En el móvil se abre en una hoja; en el ordenador está siempre al lado.
+
+**Ordenador, paso 3: la versión completa (hecho, a la espera de probarlo en un ordenador real):** todas las secciones se
+dibujan en directo con el mismo motor y el mismo lienzo; al cambiar de una a otra, las partículas y la cámara viajan.
+
+| Pantalla    | Qué se dibuja                                                                                        |
+| ----------- | ---------------------------------------------------------------------------------------------------- |
+| Tu proyecto | Agujero negro y la red de datos; al pasar el ratón por una zona, se encienden sus puntos             |
+| Ruta        | Las cinco paradas en fila, unidas por un río de luz que brilla más en la parte que llevas hecha      |
+| Compite     | La espiral cósmica, más grande, con Público y Precio a los lados                                     |
+| Agentes     | La constelación sobre Nueva York, con ventanas que se encienden y reflejos en el agua                |
+| Astro       | Su galaxia, y la conversación al lado                                                                |
+| Orión       | Su planeta con anillo girando, y al lado lo que enseña                                               |
+| Comunidad   | El mundo de noche, con sus luces                                                                     |
+| Tú          | La constelación de «tu perfil»: una estrella por cada respuesta que ya has dado, y los menús al lado |
+
+La escena se mueve un poco con el ratón, los paneles son de cristal y a partir de 1200 px el menú lateral lleva los
+nombres. Si el ordenador va justo, la calidad baja sola por pasos hasta quedarse con las imágenes y vídeos del móvil.
 
 **Inicio (indicación del propietario):** la frase es «Valida tu idea antes de gastar» y las letras salen en orden, con un
 aire tecnológico: un cursor recorre la línea y cada hueco pasa por dos signos antes de quedar fijo. Tarda algo más de un

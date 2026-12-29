@@ -6,13 +6,19 @@ import type { Destination } from '../domain/project/journey';
 import { profileSummary, readProfile } from '../domain/route/profile';
 import { classic, project } from '../state/classic';
 import { status } from '../state/store';
+import { usesFilm } from '../state/visual';
 import { GoLink } from '../ui/GoLink';
 import { Icon, type IconName } from '../ui/Icon';
 import { InstallCard } from '../ui/Install';
+import { LazyView, once } from '../ui/LazyView';
 import { Sheet } from '../ui/Sheet';
+import { useWide } from '../ui/useWide';
 import { IdeaEntry } from './proyecto/IdeaEntry';
 import { ProfileSheet } from './proyecto/ProfileSheet';
 import { ModelCard, ProjectCard } from './proyecto/ProjectCards';
+
+/** Tu perfil como constelación: solo donde se dibuja en directo y hay sitio al lado del menú. */
+const loadSky = once(() => import('./tu/ProfileSky').then((m) => m.ProfileSky));
 
 interface RowProps {
   readonly icon: IconName;
@@ -138,11 +144,13 @@ function Menu() {
   const [premium, setPremium] = useState(false);
   const me = readProfile(classic.value.panel);
   const summary = profileSummary(me);
+  const sky = useWide() && !usesFilm();
   const line = me.done ? [summary.occ, summary.hours, summary.cap].filter(Boolean).join(' · ') : '';
   return (
-    <div class="section-inner">
+    <div class={`section-inner me${sky ? ' me--sky' : ''}`}>
+      {sky && <LazyView load={loadSky} label="Tu perfil" />}
       <h2 class="section-title">{summary.name ? `Hola, ${summary.name}` : 'Tu espacio'}</h2>
-      <section aria-labelledby="tu-project">
+      <section class="glass" aria-labelledby="tu-project">
         <h3 id="tu-project" class="menu-title">
           Tu proyecto
         </h3>
@@ -169,7 +177,7 @@ function Menu() {
           />
         </ul>
       </section>
-      <section aria-labelledby="tu-people">
+      <section class="glass" aria-labelledby="tu-people">
         <h3 id="tu-people" class="menu-title">
           Cuenta
         </h3>
@@ -190,7 +198,7 @@ function Menu() {
           />
         </ul>
       </section>
-      <section aria-labelledby="tu-app">
+      <section class="glass" aria-labelledby="tu-app">
         <h3 id="tu-app" class="menu-title">
           La app
         </h3>

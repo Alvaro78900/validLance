@@ -250,7 +250,7 @@ function ErrorLogSettings() {
 
 export function AjustesScreen() {
   return (
-    <div class="section-inner">
+    <div class="section-inner settings">
       <DataSettings />
       <BackupsCard />
       <AppSettings />

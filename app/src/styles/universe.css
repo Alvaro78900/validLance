@@ -677,3 +677,12 @@
   -webkit-mask: radial-gradient(closest-side, #000 90%, transparent);
   mask: radial-gradient(closest-side, #000 90%, transparent);
 }
+
+/* En el móvil el texto va directo sobre el negro, sin panel. */
+@media (max-width: 1023px) {
+  .people-panel,
+  .orion-panel {
+    display: grid;
+    gap: var(--gap);
+  }
+}

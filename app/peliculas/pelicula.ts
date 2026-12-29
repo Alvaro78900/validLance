@@ -4,6 +4,8 @@
  * `generar.mjs`, que guarda los fotogramas y hace los vídeos.
  */
 import { Camera, Geometry, Mesh, Program, Renderer, RenderTarget, Transform, Triangle, Vec3 } from 'ogl';
+import { City } from '../src/engine/city';
+import { Galaxy } from '../src/engine/galaxy';
 import { Hole } from '../src/engine/hole';
 import { BLUR_FRAG, NOISE, SCREEN_VERT, SOLID_VERT } from '../src/engine/shaders';
 import {
@@ -14,7 +16,6 @@ import {
   vTriangles,
   type Vec3 as Point,
 } from '../src/engine/shapes';
-import { City } from './ciudad';
 import {
   BODIES,
   DUST_FRAG,
@@ -27,7 +28,7 @@ import {
 } from './cuerpos';
 import { PORTRAITS, isPortrait, type PortraitName } from './personajes';
 
-type FilmName = 'v' | 'agujero' | 'ciudad' | 'ciudad-ancha' | BodyName | PortraitName;
+type FilmName = 'v' | 'agujero' | 'galaxia' | 'ciudad' | 'ciudad-ancha' | BodyName | PortraitName;
 
 interface Film {
   readonly width: number;
@@ -51,6 +52,8 @@ interface Film {
   readonly shore?: number;
   /** Retratos: llegan hasta el borde, porque la app los recorta en círculo. */
   readonly full?: boolean;
+  /** Desde qué altura se mira, y cuánto se ladea. */
+  readonly tilt?: readonly [pitch: number, roll: number];
 }
 
 const FILMS: Readonly<Record<FilmName, Film>> = {
@@ -75,6 +78,10 @@ const FILMS: Readonly<Record<FilmName, Film>> = {
   'ciudad-ancha': {
     ...{ width: 2560, height: 1000, half: 11.4, distance: 9 },
     ...{ glow: [0.34, 0.3, 0.3], cut: 0.25, gain: 1.35, shore: 0.2 },
+  },
+  galaxia: {
+    ...{ width: 1290, height: 1400, half: 1.95, distance: 9, tilt: [0.36, -0.24], full: true },
+    ...{ glow: [0.2, 0.2, 0.26], cut: 0.2, gain: 1.5, samples: 2 },
   },
   'retrato-astro': {
     ...{ width: 640, height: 640, half: 1, distance: 9, full: true },
@@ -337,10 +344,14 @@ class Studio {
     uLoop: { value: 0 },
     uAspect: { value: 1 },
     uHalf: { value: 1 },
+    uTurn: { value: 0 },
+    uMove: { value: [0, 0] },
+    uPulse: { value: 0 },
   };
   private readonly rocks: Mesh | null = null;
   private readonly hole: Hole | null = null;
   private readonly city: City | null = null;
+  private readonly galaxy: Galaxy | null = null;
   private readonly scene: RenderTarget;
   private readonly blurs: readonly (readonly [RenderTarget, RenderTarget])[];
   private readonly blur: Mesh;
@@ -423,8 +434,10 @@ class Studio {
       solid.setParent(this.world);
       this.rocks.setParent(this.world);
     } else if (film.shore !== undefined) {
-      this.city = new City(gl, this.world, width * samples, height * samples, film.half, film.shore);
-    } else if (isPortrait(name)) this.addLayer(PORTRAITS[name]);
+      this.city = new City(gl, this.world);
+      this.city.frame(width * samples, height * samples, film.half, film.shore);
+    } else if (name === 'galaxia') this.galaxy = new Galaxy(gl, this.world, { pixels: 2048, stars: 260_000 });
+    else if (isPortrait(name)) this.addLayer(PORTRAITS[name]);
     else if (isBody(name)) {
       this.shared.uAspect.value = width / height;
       this.shared.uHalf.value = film.half;
@@ -579,13 +592,14 @@ class Studio {
     this.shared.uTime.value = at * 4.5;
     this.shared.uLoop.value = at;
     this.placeRocks(at);
-    const [pitch, roll] = this.hole ? [0.17, -0.12] : [0, 0];
+    const [pitch, roll] = film.tilt ?? (this.hole ? [0.17, -0.12] : [0, 0]);
     camera.position.set(0, Math.sin(pitch) * film.distance, Math.cos(pitch) * film.distance);
     camera.up.set(Math.sin(roll), Math.cos(roll), 0);
     camera.lookAt(new Vec3(0, 0, 0));
     camera.updateMatrixWorld();
     this.hole?.update(renderer, camera, { pixels: this.scene.width, steps: 220, light: 1 / film.gain }, 1);
     this.city?.update(renderer);
+    this.galaxy?.update(renderer, camera, { time: at, show: 1, size: this.scene.height });
     gl.clearColor(0, 0, 0, 1);
     renderer.render({ scene: this.world, camera, target: this.scene, update: true });
     let from = this.scene;

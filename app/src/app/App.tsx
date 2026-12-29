@@ -10,17 +10,18 @@ import { InicioScreen } from '../sections/InicioScreen';
 import { ProyectoSection, showsUniverse } from '../sections/ProyectoSection';
 import { RutaSection } from '../sections/RutaSection';
 import { TuSection } from '../sections/TuSection';
+import type { SceneName } from '../engine/engine';
 import { Backdrop } from '../ui/Backdrop';
 import { BottomBar, tabLabel } from '../ui/BottomBar';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { Header } from '../ui/Header';
 import { LazyView, once } from '../ui/LazyView';
 import { startKeyboard } from '../state/keyboard';
-import { routeScene } from '../state/visual';
+import { liveScene, look, rich, routeScene } from '../state/visual';
 import { OfflineBanner } from '../ui/OfflineBanner';
 import { Toasts } from '../ui/Toasts';
 import { placeOf, route, visitedTabs } from './navigation';
-import { hrefFor, TABS, type TabId } from './router';
+import { hrefFor, TABS, type Route, type TabId } from './router';
 
 /** Agentes (con Astro y Orión dentro) se descarga aparte. */
 export const loadAgents = once(() =>
@@ -116,6 +117,17 @@ function usePrefetchAgents(): void {
   }, []);
 }
 
+/** Qué se dibuja detrás de cada pantalla. En el móvil, casi todas llevan una imagen suya o nada (ver `liveScene`). */
+function sceneFor(current: Route): SceneName {
+  if (current.kind !== 'tab') return 'cielo';
+  const { tab, sub } = current;
+  if (tab === 'proyecto') return showsUniverse() ? 'proyecto' : 'cielo';
+  if (tab === 'ruta') return routeScene.value ?? (sub ? 'cielo' : 'ruta');
+  if (tab === 'agentes') return sub === 'astro' ? 'galaxia' : sub === 'orion' ? 'orion' : 'agentes';
+  if (tab === 'tu') return sub ? 'cielo' : 'tu';
+  return tab;
+}
+
 export function App() {
   const current = route.value;
   const visited = visitedTabs.value;
@@ -155,13 +167,17 @@ export function App() {
     );
   }
 
-  const universe = current.kind === 'tab' && current.tab === 'proyecto' && showsUniverse();
-  const inRoute = current.kind === 'tab' && current.tab === 'ruta' ? routeScene.value : null;
-  const scene = universe ? 'proyecto' : inRoute;
+  const scene = sceneFor(current);
+  // Tu proyecto y Compite llevan su fondo también en el móvil; las demás, solo si se dibujan en directo.
+  const behind = liveScene(scene) !== null || scene === 'proyecto' || routeScene.value !== null;
+  const live = liveScene(scene) !== null && look.value === 'vivo';
   return (
     <>
       <Backdrop key="fondo" scene={scene} />
-      <div key="app" class={`shell${scene ? ' shell--universe' : ''}`}>
+      <div
+        key="app"
+        class={`shell${behind ? ' shell--universe' : ''}${live ? ' shell--live' : ''}${live && rich.value ? ' shell--rich' : ''}`}
+      >
         <Header />
         <OfflineBanner />
         <main class="stage">

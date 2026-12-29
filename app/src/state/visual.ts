@@ -14,6 +14,9 @@ export type Look = 'off' | 'cargando' | 'vivo' | 'fijo';
 export const look = signal<Look>('off');
 export const stats = signal<EngineStats | null>(null);
 
+/** ¿Va sobrado? Solo entonces se ponen los adornos caros de la interfaz (el desenfoque del cristal). */
+export const rich = computed(() => stats.value?.level === 'alto');
+
 function device(): Device {
   const { hardwareConcurrency, deviceMemory, connection } = navigator as Navigator & {
     readonly deviceMemory?: number;

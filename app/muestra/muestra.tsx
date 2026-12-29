@@ -18,6 +18,7 @@ import '../src/styles/base.css';
 import '../src/styles/shell.css';
 import '../src/styles/components.css';
 import '../src/styles/universe.css';
+import '../src/styles/desktop.css';
 import '../src/styles/inicio.css';
 import './muestra.css';
 

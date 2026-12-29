@@ -16,6 +16,7 @@ import './styles/base.css';
 import './styles/shell.css';
 import './styles/components.css';
 import './styles/universe.css';
+import './styles/desktop.css';
 import './styles/inicio.css';
 
 installGlobalErrorHandlers();

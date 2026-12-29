@@ -1,12 +1,14 @@
 /**
  * El fondo de Agentes: rascacielos como los de Nueva York, de noche, vistos desde el río. Es una ciudad en 3D:
  * los edificios conocidos (Empire State, Chrysler, One World Trade, 432 Park…) con sus medidas de verdad
- * (1 unidad = 100 metros) y, alrededor, manzanas de relleno que salen siempre igual.
+ * (1 unidad = 100 metros) y, alrededor, manzanas de relleno que salen siempre igual. En el ordenador se dibuja en directo (algunas ventanas se
+ * encienden y se apagan, y la vista se mueve con el ratón); para el móvil, `peliculas/` guarda una imagen.
  */
 import { Geometry, Mesh, Program, RenderTarget, Transform, Triangle, type OGLRenderingContext } from 'ogl';
 import type { Renderer } from 'ogl';
-import { SCREEN_VERT } from '../src/engine/shaders';
-import { random } from '../src/engine/shapes';
+import { freeTarget } from './painted';
+import { SCREEN_VERT } from './shaders';
+import { random } from './shapes';
 
 type Flat = readonly (readonly [x: number, z: number])[];
 /** Qué es cada pared: con ventanas, lisa o encendida entera. */
@@ -316,7 +318,7 @@ precision highp float;
 in vec3 position, normal, style;
 in vec4 wall;
 in vec2 pitch;
-uniform vec2 uHalfAt;
+uniform vec2 uHalfAt, uEye;
 uniform float uShore;
 out vec3 vAt, vNormal, vStyle;
 out vec4 vWall;
@@ -329,8 +331,10 @@ void main() {
   vPitch = pitch;
   const float FAR = 21.0, EYE = 0.34;
   float w = (FAR - position.z) / FAR;
-  float high = (position.y - EYE) / w + EYE;
-  gl_Position = vec4(position.x / w / uHalfAt.x * w, (high / uHalfAt.y * 2.0 * (1.0 - uShore) + uShore * 2.0 - 1.0) * w, (w - 1.4) * 0.9 * w, w);
+  // Al moverse la vista, lo que está a la altura del Empire State se queda en su sitio: se mueve lo de delante y lo de detrás.
+  const float STAY = 1.0 / 1.2;
+  float high = (position.y - EYE - uEye.y) / w + EYE + uEye.y * STAY;
+  gl_Position = vec4(((position.x - uEye.x) / w + uEye.x * STAY) / uHalfAt.x * w, (high / uHalfAt.y * 2.0 * (1.0 - uShore) + uShore * 2.0 - 1.0) * w, (w - 1.4) * 0.9 * w, w);
 }`;
 
 const FRAG = /* glsl */ `#version 300 es
@@ -338,7 +342,9 @@ precision highp float;
 in vec3 vAt, vNormal, vStyle;
 in vec4 vWall;
 in vec2 vPitch;
+uniform float uTime;
 out vec4 color;
+float band(float f, float a, float b, float w) { return smoothstep(a - w, a + w, f) * (1.0 - smoothstep(b - w, b + w, f)); }
 float hash(vec3 p) {
   p = fract(p * vec3(0.1031, 0.1030, 0.0973));
   p += dot(p, p.yxz + 33.33);
@@ -357,8 +363,14 @@ void main() {
   if (n.z > 0.5) c += vec3(0.85, 0.20, 0.23) * exp(-vWall.x * 60.0) * 0.30 * smoothstep(0.1, 1.2, y);
   if (vWall.z < 0.5) {
     vec2 g = vWall.xy / vPitch, cell = floor(g), f = fract(g);
-    float pane = step(0.20, f.x) * step(f.x, 0.80) * step(0.24, f.y) * step(f.y, 0.80);
+    // Lo que mide un píxel dentro de una ventana: de lejos se funden, y así no parpadean al mover la vista.
+    vec2 px = fwidth(g);
+    float far1 = smoothstep(0.45, 1.1, max(px.x, px.y));
+    float pane = band(f.x, 0.20, 0.80, min(px.x, 0.4) * 0.6) * band(f.y, 0.24, 0.80, min(px.y, 0.4) * 0.6);
+    pane = mix(pane, 0.34, far1);
     float pick = hash(vec3(cell, id));
+    // Unas pocas ventanas se encienden o se apagan de vez en cuando, cada una a su hora.
+    if (hash(vec3(cell, id + 21.0)) < 0.10) pick = fract(pick + floor(uTime * 0.06 + pick * 40.0) * 0.381);
     // Las luces van por zonas: oficinas enteras encendidas y otras a oscuras.
     float zone = hash(vec3(floor(cell * vec2(0.24, 0.42)), id + 9.0));
     float floor1 = step(0.93, hash(vec3(cell.y, id, 3.0))) * 0.6;
@@ -372,7 +384,8 @@ void main() {
     // Los pilares, de abajo arriba: dan altura.
     c *= 0.80 + 0.36 * step(0.80, f.x);
   } else if (vWall.z > 1.5) {
-    c = lit < 0.0 ? vec3(1.0, 0.05, 0.08) * 2.4 : vec3(1.0, 0.72, 0.66) * 1.25;
+    // Las luces de las antenas, que avisan a los aviones, laten despacio.
+    c = lit < 0.0 ? vec3(1.0, 0.05, 0.08) * (1.5 + 0.9 * cos(uTime * 2.1 + id)) : vec3(1.0, 0.72, 0.66) * 1.25;
   }
   // Las antenas, encendidas de arriba abajo.
   if (flood < 0.0) c = vec3(0.62, 0.13, 0.15);
@@ -390,7 +403,9 @@ const WATER = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 vUv;
 uniform sampler2D tCity;
-uniform float uShore, uWide, uTall;
+uniform float uShore, uWide, uTall, uTime, uShow;
+/** En directo: sin estrellas propias (las pone el motor) y con menos pasadas en el reflejo. */
+uniform bool uLive;
 out vec4 color;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 float noise(vec2 p) {
@@ -405,7 +420,7 @@ void main() {
   float up = max(vUv.y - uShore, 0.0) / (1.0 - uShore);
   vec3 sky = vec3(0.250, 0.018, 0.036) * exp(-up * 4.0) * (1.0 - smoothstep(0.55, 0.95, up)) * (0.75 + 0.25 * noise(vec2(x * 0.35, up * 3.0)));
   // Las estrellas, detrás de las torres: pocas grandes y muchas pequeñas.
-  for (int k = 0; k < 2; k++) {
+  for (int k = 0; k < (uLive ? 0 : 2); k++) {
     vec2 g = vec2(x, (vUv.y - uShore) * uWide * uTall) * (k == 0 ? 3.4 : 1.5);
     vec2 cell = floor(g) + float(k) * 57.0;
     vec2 at = vec2(hash(cell), hash(cell + 7.7)) * 0.8 + 0.1;
@@ -414,16 +429,18 @@ void main() {
     sky += vec3(1.0, 0.90, 0.90) * exp(-d * d / (size * size)) * step(0.45, power) * power * smoothstep(0.16, 0.42, up) * (1.0 - smoothstep(0.52, 0.70, up)) * (k == 0 ? 0.75 : 1.3);
   }
   vec3 c = mix(sky, city.rgb, city.a);
+  float solid = city.a;
   if (vUv.y < uShore) {
     float deep = (uShore - vUv.y) / uShore;
     vec3 sum = vec3(0.0);
     float all = 0.0;
     float row = 1.0 / (deep * 0.9 + 0.05);
-    float wave = noise(vec2(x * 1.6 * row * 0.35, row * 9.0)) - 0.5;
-    for (int i = 0; i < 40; i++) {
-      float t = float(i) / 39.0;
+    float wave = noise(vec2(x * 1.6 * row * 0.35, row * 9.0 + uTime * 0.5)) - 0.5;
+    int steps = uLive ? 14 : 40;
+    for (int i = 0; i < steps; i++) {
+      float t = float(i) / float(steps - 1);
       float reach = deep * uShore * (1.0 + 1.6 * t) + t * 0.05;
-      float side = (wave * 0.020 + (noise(vec2(x * 3.0, deep * 46.0 + t * 3.0)) - 0.5) * 0.010) * deep;
+      float side = (wave * 0.020 + (noise(vec2(x * 3.0, deep * 46.0 + t * 3.0 + uTime * 0.7)) - 0.5) * 0.010) * deep;
       vec4 s = texture(tCity, vec2(vUv.x + side, uShore + reach));
       float w = 1.0 - t * 0.7;
       sum += (s.a > 0.5 ? s.rgb : vec3(0.02, 0.002, 0.004)) * w;
@@ -433,28 +450,58 @@ void main() {
     c = sum / all * vec3(1.0, 0.55, 0.56) * glint * (1.0 - smoothstep(0.15, 1.0, deep)) * 1.15;
     // La orilla: una línea de luz muy fina.
     c += vec3(0.9, 0.20, 0.22) * exp(-deep * 60.0) * 0.35;
+    solid = 1.0;
   }
-  color = vec4(c, 1.0);
+  if (!uLive) { color = vec4(c, 1.0); return; }
+  // En directo, el cielo deja pasar las estrellas del motor, y las torres las tapan.
+  gl_FragDepth = solid > 0.5 ? 0.99 : 1.0;
+  color = vec4(c, solid) * uShow;
 }`;
+
+/** Lo que hace falta para dibujarla en directo. */
+export interface CityLive {
+  readonly width: number;
+  readonly height: number;
+  /** Medio ancho de lo que se ve y altura de la orilla (0 a 1). */
+  readonly half: number;
+  readonly shore: number;
+  /** Desde dónde se mira: de lado y de alto. */
+  readonly eye: readonly [number, number];
+  readonly time: number;
+  readonly show: number;
+}
+
+const flat = (gl: OGLRenderingContext, live: boolean): object => ({
+  depthTest: false,
+  depthWrite: live,
+  transparent: live,
+  cullFace: false,
+  ...(live && { depthFunc: gl.ALWAYS, depthTest: true }),
+});
 
 export class City {
   private readonly scene = new Transform();
-  private readonly target: RenderTarget;
+  private target: RenderTarget | null = null;
+  private readonly uniforms = {
+    uHalfAt: { value: [1, 1] },
+    uEye: { value: [0, 0] },
+    uShore: { value: 0.2 },
+    uTime: { value: 0 },
+    uShow: { value: 1 },
+    uWide: { value: 2 },
+    uTall: { value: 1 },
+    uLive: { value: false },
+    tCity: { value: null as unknown },
+  };
+  private readonly water: Mesh;
 
-  /** `half`: medio ancho de lo que se ve; `shore`: a qué altura de la imagen está la orilla (0 a 1). */
   constructor(
     private readonly gl: OGLRenderingContext,
     parent: Transform,
-    width: number,
-    height: number,
-    half: number,
-    shore: number,
+    private readonly live = false,
   ) {
     const b = city();
-    const uniforms = {
-      uHalfAt: { value: [half, ((half * height) / width) * 2 * (1 - shore)] },
-      uShore: { value: shore },
-    };
+    this.uniforms.uLive.value = live;
     new Mesh(gl, {
       frustumCulled: false,
       geometry: new Geometry(gl, {
@@ -464,37 +511,55 @@ export class City {
         style: { size: 3, data: new Float32Array(b.style) },
         pitch: { size: 2, data: new Float32Array(b.pitch) },
       }),
-      program: new Program(gl, { vertex: VERT, fragment: FRAG, uniforms, cullFace: false }),
+      program: new Program(gl, { vertex: VERT, fragment: FRAG, uniforms: this.uniforms, cullFace: false }),
     }).setParent(this.scene);
+    const program = new Program(gl, {
+      vertex: SCREEN_VERT,
+      fragment: WATER,
+      uniforms: this.uniforms,
+      ...flat(gl, live),
+    });
+    if (live) program.setBlendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    this.water = new Mesh(gl, { frustumCulled: false, renderOrder: -1, geometry: new Triangle(gl), program });
+    this.water.setParent(parent);
+  }
+
+  /** El tamaño del dibujo, lo que abarca y dónde queda la orilla. */
+  frame(width: number, height: number, half: number, shore: number): void {
+    const { gl, uniforms } = this;
+    uniforms.uHalfAt.value = [half, ((half * height) / width) * 2 * (1 - shore)];
+    uniforms.uShore.value = shore;
+    uniforms.uWide.value = half * 2;
+    uniforms.uTall.value = height / width;
+    if (this.target?.width === width && this.target.height === height) return;
+    if (this.target) freeTarget(gl, this.target);
     const two = gl as unknown as WebGL2RenderingContext;
     this.target = new RenderTarget(gl, {
       width,
       height,
-      type: two.HALF_FLOAT,
-      internalFormat: two.RGBA16F,
-      format: gl.RGBA,
+      // Las películas guardan más luz de la que cabe en la pantalla; en directo no hace falta.
+      ...(!this.live && { type: two.HALF_FLOAT, internalFormat: two.RGBA16F, format: gl.RGBA }),
       minFilter: gl.LINEAR,
       magFilter: gl.LINEAR,
     });
-    new Mesh(gl, {
-      frustumCulled: false,
-      geometry: new Triangle(gl),
-      program: new Program(gl, {
-        vertex: SCREEN_VERT,
-        fragment: WATER,
-        uniforms: {
-          tCity: { value: this.target.texture },
-          uShore: { value: shore },
-          uWide: { value: half * 2 },
-          uTall: { value: height / width },
-        },
-        depthTest: false,
-        depthWrite: false,
-      }),
-    }).setParent(parent);
+    uniforms.tCity.value = this.target.texture;
+  }
+
+  set visible(on: boolean) {
+    this.water.visible = on;
+  }
+
+  /** Coloca la vista y la dibuja. */
+  play(renderer: Renderer, { width, height, half, shore, eye, time, show }: CityLive): void {
+    this.frame(width, height, half, shore);
+    this.uniforms.uEye.value = [...eye];
+    this.uniforms.uTime.value = time;
+    this.uniforms.uShow.value = show;
+    this.update(renderer);
   }
 
   update(renderer: Renderer): void {
+    if (!this.target) return;
     this.gl.clearColor(0, 0, 0, 0);
     renderer.render({ scene: this.scene, target: this.target });
   }

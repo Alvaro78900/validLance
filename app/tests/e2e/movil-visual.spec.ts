@@ -230,13 +230,18 @@ test('Agentes: los retratos se turnan, nunca se mueven los dos a la vez', async 
   expect(await moving()).toHaveLength(1);
 });
 
-test('Los personajes también están dentro: Astro en su chat y Orión en su pantalla', async ({ page }) => {
-  await openWithClassicData(page, '#/agentes/astro');
-  await expect(page.locator('.astro-hello .film--retrato-astro.is-playing')).toBeVisible();
-  await page.locator('.chat-quick button').first().click();
-  // Ya hablando, su cara queda junto a cada mensaje suyo.
-  await expect(page.locator('.astro-hello')).toHaveCount(0);
-  await expect(page.locator('#sec-agentes .chat-msg--astro .chat-face')).toHaveCount(2);
+test('Al pulsar en Astro entras en su galaxia, y Orión tiene su pantalla', async ({ page }) => {
+  await openWithClassicData(page, '#/agentes');
+  await page.getByRole('list', { name: 'Tus agentes' }).getByRole('link', { name: /Astro/ }).click();
+  await expect(page).toHaveURL(/#\/agentes\/astro$/);
+  await expect(page.locator('.gx-core .film--retrato-astro.is-playing')).toBeVisible();
+  await expect(page.locator('.gx-still')).toBeVisible();
+  // Sus preguntas son los planetas: al tocar una, la conversación empieza con ella.
+  const planets = page.getByRole('list', { name: 'Preguntas para Astro' }).getByRole('button');
+  await expect(planets).toHaveCount(4);
+  await planets.first().click();
+  await expect(page.getByRole('log')).toContainText('¿Qué hago ahora?');
+  await expect(page.locator('.chat-msg--astro .chat-face').first()).toBeVisible();
   await page.goto('./#/agentes/orion');
   await expect(page.locator('.orion-sky .film--retrato-orion.is-playing')).toBeVisible();
 });

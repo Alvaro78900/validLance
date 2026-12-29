@@ -1,5 +1,7 @@
 /** Programas de dibujo (GLSL 3.00). Los colores salen todos de la paleta: negro, rojo, granate y blanco. */
+import { GALAXY_SPIN } from './disc';
 import { STAGGER, SWIRL } from './morph';
+import { ROAD_SPEED, ROAD_TAIL, STOPS } from './road';
 import { ASTRO_SPIN } from './shapes';
 import { DISK, DISK_SPIN } from './space';
 
@@ -29,9 +31,20 @@ uniform vec2 uRes;
 uniform float uMix, uTime, uScale, uBoost, uSolid, uFlash, uBurst, uSeen, uSwirl, uPinch, uBeat, uCalm, uAstro, uSpark, uFlow;
 uniform mat3 uTurn;
 uniform vec2 uBefore;
+uniform vec3 uRoad[5];
+uniform float uDone;
 out vec3 vColor;
 out vec4 vStroke;
 bool is(float w, float k) { return abs(w - k) < 0.5; }
+/** Ruta: en qué parte del camino va cada luz, y el sitio de ese punto. */
+float along(float x) { return fract(x + uTime * ${f(ROAD_SPEED)}); }
+vec3 road(float t) {
+  float at = t * ${f(STOPS - 1 + ROAD_TAIL * 2)} - ${f(ROAD_TAIL)};
+  int i = clamp(int(floor(at)), 0, 3);
+  float k = at - float(i);
+  vec3 a = uRoad[max(0, i - 1)], b = uRoad[i], c = uRoad[i + 1], d = uRoad[min(4, i + 2)];
+  return 0.5 * (2.0 * b + (c - a) * k + (2.0 * a - 5.0 * b + 4.0 * c - d) * k * k + (3.0 * b - a - 3.0 * c + d) * k * k * k);
+}
 vec4 look(float k) {
   // tamaño, luz, blancura
   if (is(k, 0.0)) return vec4(1.5, 0.34, 0.5, 0.0);
@@ -44,6 +57,16 @@ vec4 look(float k) {
   if (is(k, 8.0)) return vec4(3.1 / uBoost, (0.6 + 0.6 * uBeat) / uBoost, 0.45 + 0.4 * uBeat, 0.0);
   if (is(k, 10.0)) return vec4(1.6, 0.25 + 0.25 * uSpark, 0.9, 0.0);
   if (is(k, 11.0) || is(k, 12.0)) return vec4(1.5, 0.22, 0.5, 0.0);
+  if (is(k, 13.0) || is(k, 15.0)) {
+    // La galaxia: unas pocas estrellas grandes y muchísimas pequeñas.
+    float big = pow(fract(seed * 577.3), 18.0);
+    return vec4(0.75 + 3.0 * big, 0.36 + 0.7 * big, 0.9, 0.0);
+  }
+  if (is(k, 14.0)) {
+    // Lo que ya has recorrido brilla; lo que queda se intuye.
+    float t = along(to.x), ends = smoothstep(0.0, 0.09, t) * smoothstep(1.0, 0.91, t);
+    return vec4(1.8, ends * mix(0.3, 1.0, smoothstep(uDone + 0.02, uDone - 0.02, t)), 0.75, 0.0);
+  }
   return vec4(1.6, 0.6, 0.4, 0.0);
 }
 /** Todo es rojo, menos la estrella Público (morada). */
@@ -54,6 +77,11 @@ vec3 tint(float k) {
 }
 vec3 turned(vec4 p) {
   if (is(p.w, 3.0)) return uSpin * p.xyz;
+  if (is(p.w, 13.0)) {
+    float w = uTime * ${f(GALAXY_SPIN)}, cw = cos(w), sw = sin(w);
+    return vec3(p.x * cw + p.z * sw, p.y, p.z * cw - p.x * sw);
+  }
+  if (is(p.w, 14.0)) return road(along(p.x)) + vec3(0.0, p.y, p.z);
   if (is(p.w, 10.0)) {
     float w = -uFlow * ${f(DISK_SPIN)}, cw = cos(w), sw = sin(w);
     float u = p.x * cw - p.y * sw, v = p.x * sw + p.y * cw;
@@ -123,6 +151,9 @@ void main() {
     light *= mix(1.0, step(fract(seed * 977.0), shown) * max(0.6, uCalm * 3.0), min(1.0, moving * 1.6));
     if (is(from.w, 8.0)) light *= step(fract(seed * 331.0), max(uAstro, e));
   }
+  // Al salir de la galaxia, su centro ya no lo tapa Astro: sin esto, tantas estrellas juntas darían un fogonazo.
+  if (is(from.w, 15.0))
+    light *= mix(1.0, mix(0.04, 0.55, smoothstep(0.2, 3.0, length(from.xz))), min(1.0, uMix * 14.0) * (1.0 - e));
   vec3 own = mix(tint(from.w), tint(to.w), e);
   vColor = mix(own, vec3(1.0, 0.88, 0.87), clamp(l.z * fract(seed * 7.9) + uFlash * 0.3, 0.0, 1.0)) * light;
 }`;
@@ -331,7 +362,8 @@ void main() {
   if (uHole > 0.0) {
     vec2 w = q * 1.7 + vec2(uTime * 0.008, 3.0);
     float cloud = n2(w + n2(w * 1.9) * 0.9) * 0.55 + n2(w * 3.1 + 5.0) * 0.3 + n2(w * 7.3) * 0.15;
-    c += vec3(0.115, 0.021, 0.034) * smoothstep(0.42, 0.85, cloud) * uHole;
+    // Muy tenues y más lejos del centro: el negro tiene que seguir siendo negro.
+    c += vec3(0.062, 0.010, 0.017) * smoothstep(0.46, 0.95, cloud) * uHole;
   }
   float beams = beam(uBeam0, vUv, fog) + beam(uBeam1, vUv, fog) + beam(uBeam2, vUv, fog) * 0.6;
   c += mix(vec3(0.62, 0.06, 0.09), vec3(1.0, 0.62, 0.6), uFlash) * beams * lit;

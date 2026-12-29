@@ -1,0 +1,26 @@
+/* Tu perfil en el cielo, al lado del menú. */
+.me-sky {
+  position: sticky;
+  top: 32px;
+  display: grid;
+  gap: 8px;
+  align-self: start;
+}
+
+.me-sky .stars {
+  height: min(56vh, 520px);
+  margin: 0;
+}
+
+.me-sky .star-name {
+  font-size: var(--t-sm);
+}
+
+.me-line {
+  color: var(--muted);
+  text-align: center;
+}
+
+.me-line b {
+  color: var(--white);
+}

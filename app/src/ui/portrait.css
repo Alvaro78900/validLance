@@ -15,6 +15,8 @@
   translate: none;
   overflow: hidden;
   border-radius: 50%;
+  /* Casi 1, a propósito: si contara como del todo opaco, Chromium se ahorra pintar el lienzo que queda detrás y lo recorta en espejo (sale un cuadrado negro). */
+  opacity: 0.996;
 }
 
 .portrait--astro {

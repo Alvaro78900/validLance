@@ -75,7 +75,7 @@ function FaceToFace({ panel }: { readonly panel: PanelObject | null }) {
   const rows = faceToFace(panel);
   if (!rows.length) return null;
   return (
-    <section class="cs-block" aria-labelledby="ca-face-t">
+    <section class="cs-block cs-face" aria-labelledby="ca-face-t">
       <h3 id="ca-face-t">Tú y ellos</h3>
       <p class="fine">Con lo que has apuntado. Toca uno para acercarte.</p>
       <RivalMap panel={panel} />

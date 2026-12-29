@@ -873,3 +873,28 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+/* Ordenador: tus respuestas a un lado y el mapa de tus competidores al otro. */
+@media (width >= 1200px) {
+  .cs:has(> .cs-face) {
+    grid-template-rows: repeat(10, auto) 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    column-gap: 40px;
+    max-width: 1280px;
+    padding-inline: 32px;
+  }
+
+  .cs:has(> .cs-face) > * {
+    grid-column: 1;
+  }
+
+  .cs > .cs-face {
+    grid-row: 1 / -1;
+    grid-column: 2;
+    align-self: start;
+  }
+
+  .cs-face .rivals-stage {
+    height: 440px;
+  }
+}

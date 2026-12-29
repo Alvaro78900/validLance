@@ -2,10 +2,12 @@
  * Ruta: las 5 herramientas en el orden en que se usan, unidas por un camino. Ninguna está bloqueada.
  * Dentro vive Compite, que se descarga aparte solo al abrirlo.
  */
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { places } from '../app/navigation';
 import { isSectionId } from '../domain/compite/sectionIds';
 import { journey, type Tool } from '../domain/project/journey';
 import { classic } from '../state/classic';
+import { liveStage } from '../state/visual';
 import { GoLink } from '../ui/GoLink';
 import { Icon } from '../ui/Icon';
 import { LazyView, once } from '../ui/LazyView';
@@ -22,7 +24,7 @@ const loadArea = once(() => import('./compite/areas/SectionScreen').then((m) => 
 function Stop({ tool, step }: { readonly tool: Tool; readonly step: number }) {
   return (
     <li class={`trail-stop${tool.next ? ' is-next' : ''}${tool.percent === 100 ? ' is-done' : ''}`}>
-      <GoLink class="trail-link" to={tool.to}>
+      <GoLink class="trail-link glass" to={tool.to}>
         <span class="trail-dot" aria-hidden="true">
           <svg viewBox="0 0 48 48" class="trail-ring">
             <circle cx="24" cy="24" r="21" pathLength="100" />
@@ -48,13 +50,44 @@ function Stop({ tool, step }: { readonly tool: Tool; readonly step: number }) {
   );
 }
 
+/** Le dice al motor por dónde pasa el camino (el centro de cada parada) y cuánto llevas. */
+function useRoad(tools: readonly Tool[]) {
+  const ref = useRef<HTMLOListElement>(null);
+  const stage = liveStage.value;
+  const done = tools.reduce((sum, tool) => sum + tool.percent, 0) / (tools.length * 100);
+  useLayoutEffect(() => {
+    const list = ref.current;
+    if (!stage || !list) return;
+    const measure = (): void => {
+      if (!list.offsetWidth) return;
+      const stops = Array.from(list.querySelectorAll('.trail-dot'), (dot) => {
+        const { x, y, width, height } = dot.getBoundingClientRect();
+        return { x: x + width / 2, y: y + height / 2 };
+      });
+      stage.engine.setRoad(stops, done);
+    };
+    measure();
+    const watcher = new ResizeObserver(measure);
+    watcher.observe(list);
+    const pane = list.closest('.pane');
+    pane?.addEventListener('scroll', measure, { passive: true });
+    return () => {
+      watcher.disconnect();
+      pane?.removeEventListener('scroll', measure);
+    };
+  }, [stage, done]);
+  return ref;
+}
+
 function Trail() {
   const { panel, agentIdeaText } = classic.value;
+  const tools = journey(panel, agentIdeaText);
+  const road = useRoad(tools);
   return (
-    <div class="section-inner">
+    <div class="section-inner trail-tab">
       <p class="muted">Este es el orden que te recomiendo. Puedes entrar en la que quieras.</p>
-      <ol class="trail">
-        {journey(panel, agentIdeaText).map((tool, i) => (
+      <ol ref={road} class="trail">
+        {tools.map((tool, i) => (
           <Stop key={tool.id} tool={tool} step={i + 1} />
         ))}
       </ol>

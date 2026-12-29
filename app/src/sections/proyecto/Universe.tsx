@@ -15,21 +15,37 @@ import { liveStage, look, usesFilm, type Stage } from '../../state/visual';
 import { Film } from '../../ui/Film';
 import { GoLink } from '../../ui/GoLink';
 import { Icon, type IconName } from '../../ui/Icon';
-import { LazyView, once } from '../../ui/LazyView';
-import { Sheet } from '../../ui/Sheet';
 import { Sky } from '../../ui/Sky';
+import { AskField, ChatSheet } from '../astro/AskAstro';
 import { NodeSheet } from './NodeSheet';
 import { SearchSheet } from './SearchSheet';
 import { ZoneSheet } from './ZoneSheet';
 
-const loadChat = once(() => import('../astro/Chat').then((m) => m.Chat));
+interface ZoneButtonProps {
+  readonly zone: Zone;
+  readonly onOpen: () => void;
+  /** Con el ratón o el teclado encima, sus puntos se iluminan. */
+  readonly onHint: (on: boolean) => void;
+}
 
-function ZoneButton({ zone, onOpen }: { readonly zone: Zone; readonly onOpen: () => void }) {
+function ZoneButton({ zone, onOpen, onHint }: ZoneButtonProps) {
   return (
     <button
       type="button"
-      class={`zone zone--${zone.id} zone--${zone.side}${zone.pending ? ' is-pending' : ''}`}
+      class={`zone glass zone--${zone.id} zone--${zone.side}${zone.pending ? ' is-pending' : ''}`}
       onClick={onOpen}
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') onHint(true);
+      }}
+      onPointerLeave={() => {
+        onHint(false);
+      }}
+      onFocus={() => {
+        onHint(true);
+      }}
+      onBlur={() => {
+        onHint(false);
+      }}
     >
       <span class="zone-name">{zone.name}</span>
       <span class="zone-line">{zone.line}</span>
@@ -56,39 +72,16 @@ function NextStep() {
 }
 
 function AskAstro() {
-  const [text, setText] = useState('');
   const [asked, setAsked] = useState<string | null>(null);
-  const close = () => {
-    setAsked(null);
-  };
   return (
     <>
-      <form
-        class="ask"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setAsked(text.trim());
-          setText('');
+      <AskField label="Pregunta a Astro por tu proyecto" placeholder="Pregunta a Astro" onAsk={setAsked} />
+      <ChatSheet
+        first={asked}
+        onClose={() => {
+          setAsked(null);
         }}
-      >
-        <input
-          class="ask-input"
-          aria-label="Pregunta a Astro por tu proyecto"
-          placeholder="Pregunta a Astro"
-          autoComplete="off"
-          maxLength={300}
-          value={text}
-          onInput={(event) => {
-            setText(event.currentTarget.value);
-          }}
-        />
-        <button type="submit" class="ask-send" aria-label={text.trim() ? 'Enviar' : 'Abrir la conversación'}>
-          <Icon name={text.trim() ? 'send' : 'chat'} size={20} />
-        </button>
-      </form>
-      <Sheet open={asked !== null} title="Astro" onClose={close}>
-        <LazyView load={loadChat} label="Astro" props={{ first: asked ?? '', onGo: close }} />
-      </Sheet>
+      />
     </>
   );
 }
@@ -339,6 +332,9 @@ export function Universe() {
             onOpen={() => {
               setOpen({ zone: z.id });
             }}
+            onHint={(on) => {
+              projectStage()?.engine.hint(on ? GROUPS.indexOf(z.id) : null);
+            }}
           />
         ))}
     </div>
@@ -393,7 +389,7 @@ export function Universe() {
           )}
         </div>
       </div>
-      <div class="universe-foot">
+      <div class="universe-foot glass">
         <NextStep />
         <AskAstro />
       </div>

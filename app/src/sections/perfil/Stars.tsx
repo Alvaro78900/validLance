@@ -14,6 +14,7 @@ import {
 import { liveStage, look, usesFilm } from '../../state/visual';
 import { Film } from '../../ui/Film';
 import { Sky } from '../../ui/Sky';
+import './perfil.css';
 
 interface StarsProps {
   readonly data: ProfileData;
@@ -78,7 +79,7 @@ export function Stars({ data, place, origin = null }: StarsProps) {
     const watcher = new ResizeObserver(measure);
     watcher.observe(el);
     // En pantallas pequeñas se baja por las opciones: la constelación sube con ellas.
-    const scroller = el.closest('.perfil');
+    const scroller = el.closest('.perfil, .pane');
     scroller?.addEventListener('scroll', measure, { passive: true });
     return () => {
       scroller?.removeEventListener('scroll', measure);

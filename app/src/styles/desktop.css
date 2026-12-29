@@ -1,0 +1,345 @@
+/*
+ * El ordenador: menú con nombres, paneles de cristal sobre el universo y todo el ancho aprovechado. El móvil no pasa
+ * por aquí: tiene su propio diseño.
+ */
+@media (min-width: 1024px) {
+  /* ── Cristal: deja ver el universo, con una luz que sigue al ratón ── */
+  .glass {
+    --light-x: 50%;
+    --light-y: -40%;
+
+    position: relative;
+    border: 1px solid rgb(255 190 198 / 13%);
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(260px circle at var(--light-x) var(--light-y), rgb(255 90 112 / 13%), transparent 70%),
+      linear-gradient(165deg, rgb(46 18 25 / 66%), rgb(16 8 10 / 74%));
+    box-shadow:
+      inset 0 1px 0 rgb(255 205 212 / 15%),
+      0 24px 60px rgb(0 0 0 / 38%);
+  }
+
+  .glass--gold {
+    border-color: rgb(212 175 55 / 26%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 236 180 / 20%),
+      0 24px 60px rgb(0 0 0 / 38%);
+  }
+
+  /* Lo de detrás se desenfoca solo donde el ordenador va sobrado: es lo que más cuesta. */
+  .shell--rich .glass {
+    -webkit-backdrop-filter: blur(16px) saturate(1.25);
+    backdrop-filter: blur(16px) saturate(1.25);
+  }
+
+  /* Una caja dentro de otra no repite el cristal. */
+  .glass .card,
+  .glass .glass {
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .shell--live .topbar,
+  .shell--live .tabbar {
+    background: rgb(10 6 7 / 58%);
+  }
+
+  .shell--live .card {
+    border-color: rgb(255 190 198 / 13%);
+    background: linear-gradient(165deg, rgb(40 16 22 / 82%), rgb(18 10 12 / 88%));
+  }
+
+  .pane {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 18%) transparent;
+  }
+
+  /* Cada sección aparece mientras la cámara viaja a ella. */
+  .shell--live .pane:not([hidden]) {
+    animation: pane-in 0.4s var(--ease);
+  }
+
+  @keyframes pane-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* ── Tu proyecto ── */
+  .universe .universe-stage {
+    max-width: none;
+    padding: 32px 36px 12px;
+  }
+
+  .universe .zone {
+    min-width: 218px;
+    max-width: 260px;
+    min-height: 88px;
+    padding: 16px 20px;
+    transition:
+      opacity 0.25s,
+      translate 0.25s var(--ease),
+      border-color 0.2s;
+  }
+
+  .universe .zone:is(:hover, :focus-visible) {
+    border-color: rgb(255 138 156 / 60%);
+    translate: 0 -3px;
+  }
+
+  .universe .zone-name {
+    font-size: 1.1875rem;
+    text-wrap: balance;
+  }
+
+  .universe .zone-line {
+    font-size: var(--t-sm);
+  }
+
+  .universe .universe-foot {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 28px;
+    width: calc(100% - 72px);
+    max-width: 960px;
+    margin-bottom: 28px;
+    padding: 16px 20px 16px 24px;
+  }
+
+  .universe .next {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .universe .next-text {
+    text-align: left;
+  }
+
+  .universe .next .btn {
+    width: auto;
+    min-width: 132px;
+  }
+
+  /* ── Ruta: el camino cruza la pantalla y cada parada es una tarjeta ── */
+  .trail-tab {
+    align-content: center;
+    gap: 44px;
+    max-width: 1500px;
+    min-height: 100%;
+    padding: 24px 32px 48px;
+  }
+
+  .trail-tab > .muted {
+    font-size: var(--t-lg);
+    text-align: center;
+  }
+
+  .trail {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: start;
+    gap: clamp(12px, 1.4vw, 24px);
+    padding: 40px 0 72px;
+  }
+
+  .trail-stop + .trail-stop::before {
+    content: none;
+  }
+
+  .trail-stop:nth-child(1) {
+    translate: 0 44px;
+  }
+
+  .trail-stop:nth-child(2) {
+    translate: 0 -40px;
+  }
+
+  .trail-stop:nth-child(3) {
+    translate: 0 60px;
+  }
+
+  .trail-stop:nth-child(4) {
+    translate: 0 -28px;
+  }
+
+  .trail-stop:nth-child(5) {
+    translate: 0 24px;
+  }
+
+  .trail-link {
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    min-height: 224px;
+    margin-top: 36px;
+    padding: 0 16px 20px;
+    text-align: center;
+    transition:
+      translate 0.25s var(--ease),
+      border-color 0.2s;
+  }
+
+  .trail-link:is(:hover, :focus-visible) {
+    border-color: rgb(255 138 156 / 60%);
+    translate: 0 -5px;
+  }
+
+  .trail-link:active {
+    background: var(--surface-2);
+  }
+
+  /* La parada va sobre el camino, y su tarjeta cuelga de ella. */
+  .trail-dot {
+    width: 84px;
+    height: 84px;
+    margin-top: -42px;
+    background: #1d1013;
+    box-shadow: 0 0 0 6px rgb(10 6 7 / 70%);
+  }
+
+  .is-next .trail-dot {
+    background: var(--maroon);
+    box-shadow:
+      0 0 0 6px rgb(10 6 7 / 70%),
+      0 0 44px 8px rgb(196 30 58 / 65%);
+  }
+
+  .trail-text {
+    align-content: start;
+    gap: 6px;
+  }
+
+  .trail-name {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+  }
+
+  .trail-question {
+    font-size: clamp(1.0625rem, 1.35vw, 1.3125rem);
+    text-wrap: balance;
+  }
+
+  .trail-link .go-out {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+  }
+
+  /* ── Comunidad: amanece en el mundo de abajo ── */
+  .people-tab {
+    align-content: center;
+    justify-items: center;
+    max-width: none;
+    min-height: 100%;
+    padding-bottom: 24vh;
+  }
+
+  .people-panel {
+    display: grid;
+    gap: 22px;
+    width: min(100%, 620px);
+    padding: 32px 36px;
+    text-align: center;
+  }
+
+  .people-tab .people-sky {
+    width: 100%;
+    height: 300px;
+    margin: 0;
+  }
+
+  .people-tab:has(.people-sky) {
+    padding-bottom: 32px;
+  }
+
+  .people-sky img {
+    width: min(100%, 760px);
+  }
+
+  /* ── Tú: el menú a un lado y tu perfil en el cielo ── */
+  .me .glass {
+    padding: 14px 20px 6px;
+  }
+
+  .me--sky {
+    grid-template-columns: minmax(380px, 520px) minmax(0, 1fr);
+    column-gap: 48px;
+    align-items: start;
+    max-width: 1320px;
+    padding-inline: 40px;
+  }
+
+  .me--sky > * {
+    grid-column: 1;
+  }
+
+  .me--sky > .me-sky {
+    grid-row: 1 / span 6;
+    grid-column: 2;
+  }
+
+  /* ── Ajustes en dos columnas ── */
+  .settings {
+    display: block;
+    max-width: 1120px;
+    columns: 2;
+    column-gap: 20px;
+  }
+
+  .settings > * {
+    margin-bottom: 20px;
+    break-inside: avoid;
+  }
+}
+
+/* Con sitio de sobra, el menú lleva los nombres al lado de los iconos. */
+@media (min-width: 1200px) {
+  :root {
+    --rail-w: 224px;
+  }
+
+  .tabbar {
+    align-content: start;
+    gap: 8px;
+    padding: 88px 16px 16px;
+  }
+
+  .tab {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 14px;
+    min-height: 52px;
+    padding: 8px 16px;
+    font-size: var(--t-md);
+  }
+
+  .tab--center {
+    min-height: 64px;
+    margin: 4px 0;
+    padding-left: 8px;
+  }
+
+  .tab-orb {
+    width: 46px;
+    height: 46px;
+    margin-left: -3px;
+  }
+
+  .tab--center:is(:hover, [aria-current='page']) {
+    background: linear-gradient(90deg, rgb(196 30 58 / 32%), transparent) !important;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .shell--live .pane:not([hidden]) {
+    animation: none;
+  }
+
+  .universe .zone,
+  .trail-link {
+    transition: none;
+  }
+}

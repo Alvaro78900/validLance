@@ -3,6 +3,8 @@
  * aquí sirve para saber dónde está cada una si la pantalla cambia a mitad de camino: el viaje nuevo sale
  * de ahí, sin saltos.
  */
+import { GALAXY_SPIN } from './disc';
+import { NO_ROAD, roadMove, type Road } from './road';
 import { ASTRO_SPIN, KIND, astroWave, swirlAngle, type Vec3 } from './shapes';
 import { spiralMove } from './space';
 
@@ -59,6 +61,8 @@ export interface MorphState {
   /** Compite: cuánto ha girado la espiral y el giro que le das con el dedo. */
   readonly flow?: number;
   readonly turn?: readonly number[];
+  /** Ruta: por dónde pasa el camino. */
+  readonly road?: Road;
 }
 
 const STRAIGHT: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -84,6 +88,7 @@ export function snapshot({
   pinch = 0,
   flow = 0,
   turn = STRAIGHT,
+  road = NO_ROAD,
 }: MorphState): Float32Array {
   const out = new Float32Array(from.length);
   const read = (list: Float32Array, i: number): Vec3 => {
@@ -94,6 +99,8 @@ export function snapshot({
       return spin([p[0] * wave, p[1] * wave, p[2] * wave], UP, time * ASTRO_SPIN);
     }
     if (list[i + 3] === KIND.spiral) return turned(spiralMove(p, flow), turn);
+    if (list[i + 3] === KIND.disc) return spin(p, UP, time * GALAXY_SPIN);
+    if (list[i + 3] === KIND.flow) return roadMove(p, road, time);
     return list[i + 3] === KIND.orbit ? spin(p, axis, angle) : p;
   };
   for (let i = 0; i < from.length; i += 4) {
@@ -110,7 +117,7 @@ export function snapshot({
     out[i] = (a[0] + dx * e - dy * arc) * tight + jump[0] * burst;
     out[i + 1] = (a[1] + dy * e + dx * arc) * tight + jump[1] * burst;
     out[i + 2] = (a[2] + (b[2] - a[2]) * e) * tight + jump[2] * burst;
-    out[i + 3] = e >= 1 && STAYS.has(kind) ? kind : KIND.moving;
+    out[i + 3] = e < 1 ? KIND.moving : kind === KIND.disc ? KIND.star : STAYS.has(kind) ? kind : KIND.moving;
   }
   return out;
 }

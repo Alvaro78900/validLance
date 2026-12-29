@@ -1,13 +1,13 @@
 /**
  * Agentes, el centro de la barra: la constelación de siempre, con Astro en medio y Orión en su órbita, sobre una
- * ciudad de rascacielos de noche. Se tocan directamente. Los que aún no están diseñados no salen.
+ * ciudad de rascacielos de noche (en directo en el ordenador; una imagen en el móvil). Se tocan directamente. Los que aún no están diseñados no salen.
  */
 import { useState } from 'preact/hooks';
 import { places } from '../../app/navigation';
 import cityUrl from '../../assets/movil/ciudad.webp';
 import wideCityUrl from '../../assets/movil/ciudad-ancha.webp';
 import { ASTRO, ORION } from '../../domain/project/places';
-import { tier } from '../../state/visual';
+import { tier, usesFilm } from '../../state/visual';
 import { GoLink } from '../../ui/GoLink';
 import { Portrait, type AgentFace } from '../../ui/Portrait';
 import { Sky } from '../../ui/Sky';
@@ -88,18 +88,20 @@ function Constellation() {
   const both = tier.value === 'completo';
   return (
     <div class="agents-tab">
-      <div class="agents-night" aria-hidden="true">
-        <Sky full />
-        <picture>
-          <source
-            media="(min-width: 700px) and (orientation: landscape)"
-            srcset={wideCityUrl}
-            width="2560"
-            height="1000"
-          />
-          <img class="agents-city" src={cityUrl} width="1290" height="1060" alt="" decoding="async" />
-        </picture>
-      </div>
+      {usesFilm() && (
+        <div class="agents-night" aria-hidden="true">
+          <Sky full />
+          <picture>
+            <source
+              media="(min-width: 700px) and (orientation: landscape)"
+              srcset={wideCityUrl}
+              width="2560"
+              height="1000"
+            />
+            <img class="agents-city" src={cityUrl} width="1290" height="1060" alt="" decoding="async" />
+          </picture>
+        </div>
+      )}
       <header class="agents-head">
         <h2 class="section-title">Tus agentes</h2>
         <p class="muted">Toca uno para hablar con él.</p>

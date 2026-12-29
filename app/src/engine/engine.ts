@@ -6,9 +6,11 @@
 import { Camera, Geometry, Mesh, Program, Renderer, RenderTarget, Transform, Triangle, Vec3 } from 'ogl';
 import { Bodies } from './bodies';
 import { buildClusters, clusterNodes } from './clusters';
+import { GALAXY_RADIUS, buildGalaxy } from './disc';
 import { Hole } from './hole';
 import { layoutNodes, type UniverseData } from './layout';
 import { snapshot } from './morph';
+import type { PlaceName, Places } from './places';
 import {
   PROFILE_BOX,
   buildProfile,
@@ -19,6 +21,7 @@ import {
   type ProfilePlace,
 } from './profile';
 import { Governor, LEVELS, type Level } from './quality';
+import { NO_ROAD, STOPS, buildRoad, roadDone } from './road';
 import {
   BLUR_FRAG,
   GLOW_FRAG,
@@ -49,7 +52,22 @@ import { buildSky } from './sky';
 import { buildSpace, orbRadius, starsInScene, type SpaceData } from './space';
 import { Web, type Focus } from './web';
 
-export type SceneName = 'inicio' | 'perfil' | 'astro' | 'polvo' | 'proyecto' | 'compite' | 'rivales';
+export type SceneName =
+  | 'inicio'
+  | 'perfil'
+  | 'astro'
+  | 'polvo'
+  | 'proyecto'
+  | 'compite'
+  | 'rivales'
+  /** Las del ordenador. En el móvil esas pantallas llevan una imagen o nada. */
+  | 'ruta'
+  | 'agentes'
+  | 'galaxia'
+  | 'orion'
+  | 'comunidad'
+  | 'tu'
+  | 'cielo';
 
 interface SceneSpec {
   readonly shape: ShapeName | null;
@@ -67,6 +85,10 @@ interface SceneSpec {
   readonly space?: boolean;
   /** Tus competidores como grupos de puntos. */
   readonly clusters?: boolean;
+  /** Un sitio con dibujo propio (`places.ts`). */
+  readonly place?: PlaceName;
+  /** Ruta: el camino por tus 5 paradas. */
+  readonly road?: boolean;
 }
 
 /** Un trozo de la pantalla, en píxeles. */
@@ -89,6 +111,8 @@ interface View {
   roll: number;
 }
 
+const QUIET = { travel: 0.8, solid: [0, 0.35, 0], flash: -1, universe: false } as const;
+
 const SCENES: Readonly<Record<SceneName, SceneSpec>> = {
   inicio: { shape: 'inicio', travel: 1.3, solid: [1.1, 1.4, 1], flash: 1.3, universe: false },
   perfil: { shape: null, travel: 0.9, solid: [0, 0.35, 0], flash: -1, universe: false, profile: 'cielo' },
@@ -97,6 +121,13 @@ const SCENES: Readonly<Record<SceneName, SceneSpec>> = {
   proyecto: { shape: 'agujero', travel: 0.9, solid: [0, 0.35, 0], flash: -1, universe: true },
   compite: { shape: null, travel: 0.9, solid: [0, 0.35, 0], flash: -1, universe: false, space: true },
   rivales: { shape: null, travel: 0.9, solid: [0, 0.35, 0], flash: -1, universe: false, clusters: true },
+  ruta: { ...QUIET, shape: null, travel: 1, road: true },
+  agentes: { ...QUIET, shape: 'polvo', place: 'agentes' },
+  galaxia: { ...QUIET, shape: null, travel: 1.1, place: 'galaxia' },
+  orion: { ...QUIET, shape: 'polvo', place: 'orion' },
+  comunidad: { ...QUIET, shape: 'polvo', place: 'comunidad' },
+  tu: { ...QUIET, shape: null, profile: 'cielo' },
+  cielo: { ...QUIET, shape: 'polvo' },
 };
 
 /** Lo que dura el arranque como máximo, en segundos. */
@@ -121,6 +152,9 @@ const OPEN_SECONDS = 0.9;
 const REVEAL_SECONDS = 1;
 const REVEAL_WAIT = 0.4;
 const NO_ANSWERS: ProfileData = { stars: Array.from({ length: 6 }, () => 'pendiente'), current: 0 };
+
+/** En Ruta, los puntos de pantalla que mide una unidad. */
+const ROAD_UNIT = 100;
 
 const IDLE_AFTER_MS = 10_000;
 const IDLE_FRAME_MS = 50;
@@ -198,6 +232,8 @@ export class Engine {
     uCalm: { value: 0 },
     uAstro: { value: 1 },
     uSpark: { value: 1 },
+    uRoad: { value: NO_ROAD.map((p) => [...p]) },
+    uDone: { value: 0 },
   };
 
   private readonly count: number;
@@ -238,6 +274,12 @@ export class Engine {
   private free: Area | null = null;
   private looking: Focus = { kind: 'todo' };
   private zoom = 1;
+  /** Hacia dónde apunta el ratón (−1 a 1) y hacia dónde se asoma la vista, que lo sigue despacio. */
+  private pointer: readonly [number, number] = [0, 0];
+  private readonly eye: [number, number] = [0, 0];
+  private places: Places | null = null;
+  private asked = false;
+  private readonly shown: Record<PlaceName, number> = { galaxia: 0, agentes: 0, orion: 0, comunidad: 0 };
   /** Se llama después de cada dibujo (para colocar los nombres encima de sus puntos). */
   onFrame: (() => void) | null = null;
 
@@ -369,6 +411,9 @@ export class Engine {
       Object.assign(this.view, this.goal(next));
     this.looking = { kind: 'todo' };
     this.free = null;
+    if (next.place) this.loadPlaces();
+    // A la galaxia se entra volando: la vista cae hacia ella desde lejos.
+    if (next.place === 'galaxia' && !instant) this.view.distance *= 1.9;
     const { profile: place } = next;
     const before = this.scene;
     this.scene = next;
@@ -380,13 +425,17 @@ export class Engine {
           ? this.spaceShape()
           : next.clusters
             ? buildClusters(this.count, this.graph, this.web.positions)
-            : buildProfile(this.count, this.profile, place ?? 'cielo'),
+            : next.road
+              ? buildRoad(this.count)
+              : next.place
+                ? buildGalaxy(this.count)
+                : buildProfile(this.count, this.profile, place ?? 'cielo'),
       next.travel,
     );
     // Del perfil a Tu proyecto, todo se contrae en un punto y de ahí nace el agujero negro.
     this.pointUniforms.uPinch.value = next.universe && before.profile ? 0.94 : 0;
     this.pointUniforms.uCalm.value =
-      place || before.profile || next.space || before.space || next.clusters
+      place || before.profile || next.space || before.space || next.clusters || next.road || next.place
         ? Math.min(0.8, FLYING_POINTS / LEVELS[this.level].particles)
         : 0;
     this.revealTime = 0;
@@ -413,11 +462,55 @@ export class Engine {
       pinch: this.pointUniforms.uPinch.value,
       flow: this.shared.uFlow.value,
       turn: this.shared.uTurn.value,
+      road: this.road,
     });
     this.to = to;
     this.travel = travel;
     this.upload('from', this.from);
     this.upload('to', this.to);
+  }
+
+  private road: readonly (readonly [number, number, number])[] = NO_ROAD;
+
+  /** Ruta: el centro de cada parada, en puntos de pantalla, y qué parte del camino llevas (0 a 1). */
+  setRoad(stops: readonly { readonly x: number; readonly y: number }[], done: number): void {
+    if (stops.length !== STOPS) return;
+    const { clientWidth, clientHeight } = this.options.canvas;
+    this.road = stops.map(({ x, y }) => [
+      (x - clientWidth / 2) / ROAD_UNIT,
+      (clientHeight / 2 - y) / ROAD_UNIT,
+      0,
+    ]);
+    this.pointUniforms.uRoad.value = this.road.map((p) => [...p]);
+    this.pointUniforms.uDone.value = roadDone(done);
+    this.touch();
+  }
+
+  private loadPlaces(): void {
+    if (this.asked) return;
+    this.asked = true;
+    import('./places').then(
+      ({ Places: Made }) => {
+        this.places = new Made(this.renderer.gl, this.world);
+      },
+      () => {
+        // Sin conexión y sin descargar todavía: quedan las estrellas, y se vuelve a intentar al entrar otra vez.
+        this.asked = false;
+      },
+    );
+  }
+
+  /** El ratón se mueve por la pantalla (−1 a 1): la vista se asoma un poco hacia ese lado. */
+  look(x: number, y: number): void {
+    this.pointer = [x, y];
+    this.touch();
+  }
+
+  /** En Tu proyecto, al pasar por el nombre de una zona se iluminan sus puntos, sin mover la vista. */
+  hint(group: number | null): void {
+    if (!this.scene.universe || this.looking.kind !== 'todo') return;
+    this.web.focus(group === null ? this.looking : { kind: 'grupo', group });
+    this.touch();
   }
 
   /** Los puntos que tocan en esta escena: los de tu proyecto o los de tus competidores. */
@@ -717,11 +810,28 @@ export class Engine {
         roll: 0,
       };
     }
+    if (scene.place === 'galaxia') {
+      const box = this.area ?? { x: 0, y: 0, width, height };
+      const reach = Math.max(box.width * 0.62, box.height * 0.75);
+      return {
+        ...{ x: 0, y: 0, z: 0, pitch: 0.36, roll: -0.24 },
+        distance: (height * GALAXY_RADIUS) / (2 * tan * reach),
+        left: ((box.x + box.width / 2) / width) * 2 - 1,
+        up: 1 - ((box.y + box.height / 2) / height) * 2,
+      };
+    }
+    if (scene.road)
+      return {
+        ...{ x: 0, y: 0, z: 0, pitch: 0, roll: 0, left: 0, up: 0 },
+        distance: height / (2 * tan * ROAD_UNIT),
+      };
     // «Polvo»: las partículas se van sin mover la cámara.
     if (scene === SCENES.polvo && this.view.distance > 0) return this.view;
     const [left, up] = centerFor(width, height);
     const distance = Math.max(1.78 / (tan * (width / height)), 2.25 / tan);
-    return { x: 0, y: 0, z: 0, distance, left, up, pitch: 0, roll: 0 };
+    // Con solo cielo da igual la inclinación: se queda la que hay. Enderezarla al salir de la galaxia de Astro juntaría todas sus estrellas en una raya.
+    const { pitch, roll } = scene.place && this.view.distance > 0 ? this.view : { pitch: 0, roll: 0 };
+    return { x: 0, y: 0, z: 0, distance, left, up, pitch, roll };
   }
 
   /** Alguien ha tocado: vuelve al ritmo normal. */
@@ -821,6 +931,14 @@ export class Engine {
     this.yaw += (this.yawGoal - this.yaw) * ease;
     this.pitch += (this.pitchGoal - this.pitch) * ease;
 
+    const follow = 1 - Math.exp(-dt * 3.5);
+    this.eye[0] += (this.pointer[0] - this.eye[0]) * follow;
+    this.eye[1] += (this.pointer[1] - this.eye[1]) * follow;
+    for (const name of Object.keys(this.shown) as PlaceName[]) {
+      const on = scene.place === name && this.places !== null ? 1 : 0;
+      this.shown[name] += (on - this.shown[name]) * (1 - Math.exp(-dt * (on ? 2.6 : 8)));
+    }
+
     shared.uTime.value = this.time;
     shared.uFade.value = Math.min(1, this.time / 0.3);
     const { pointUniforms: points } = this;
@@ -836,7 +954,7 @@ export class Engine {
     const [from, to, value] = scene.solid;
     shared.uSolid.value = this.solidStart + (value - this.solidStart) * smooth(from, to, t);
     shared.uFlash.value = scene.flash < 0 ? 0 : flashAt(age);
-    shared.uShift.value = [-this.yaw * 0.12, -this.pitch * 0.12];
+    shared.uShift.value = [-this.yaw * 0.12 - this.eye[0] * 0.012, -this.pitch * 0.12 - this.eye[1] * 0.012];
     // La nube casi no lleva halo: así se ven los trazos. La luz crece al dibujarse la forma.
     const halo = scene.flash < 0 ? 1 : 0.1 + 0.9 * smooth(scene.flash - 0.45, scene.flash - 0.05, t);
     this.glow.program.uniforms['uHalo'] = { value: halo };
@@ -872,7 +990,7 @@ export class Engine {
     const open = on && space.phase === 'abierta';
     this.formed = on ? Math.max(this.formed, smooth(0.25, 0.85, this.sceneTime)) : this.formed;
     this.revealTime = open ? this.revealTime + dt : 0;
-    const [yaw, pitch] = on ? [-this.yaw, this.pitch] : [0, 0];
+    const [yaw, pitch] = on ? [-this.yaw - this.eye[0] * 0.07, this.pitch + this.eye[1] * 0.05] : [0, 0];
     const [cy, sy, cx, sx] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
     shared.uTurn.value = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
   }
@@ -925,7 +1043,10 @@ export class Engine {
     const { view, shared } = this;
     // En Tu proyecto la vista se mece un poco, como si flotaras.
     // En Compite no se mueve la cámara: gira la espiral, y sus estrellas siguen encima de sus botones.
-    const [byHand, tilt] = this.scene.space ? [0, 0] : [this.yaw, this.pitch];
+    const lean = this.scene.road ? 0 : 1;
+    const [byHand, tilt] = this.scene.space
+      ? [0, 0]
+      : [this.yaw + this.eye[0] * 0.055 * lean, this.pitch + this.eye[1] * 0.035 * lean];
     const yaw = byHand + shared.uHole.value * 0.07 * Math.sin(this.time * 0.17);
     const pitch = tilt + view.pitch + shared.uHole.value * 0.025 * Math.sin(this.time * 0.13);
     camera.position.set(
@@ -947,8 +1068,15 @@ export class Engine {
     const middle = new Vec3(0, 0, 0).applyMatrix4(camera.projectionViewMatrix);
     this.glow.program.uniforms['uCenter'] = { value: [0.5 + middle.x / 2, 0.5 + middle.y / 2] };
     // Las constelaciones son de Inicio: aquí las líneas son relaciones de verdad entre tus datos.
-    if (this.lines) this.lines.visible = this.scene.shape !== null && !this.scene.universe;
+    if (this.lines) this.lines.visible = this.scene === SCENES.inicio;
     this.drawSpace();
+    const { clientWidth, clientHeight } = this.options.canvas;
+    this.places?.update(renderer, {
+      ...{ camera, level: this.level, dpr: renderer.dpr, time: this.time, area: this.area, show: this.shown },
+      width: Math.max(1, clientWidth),
+      height: Math.max(1, clientHeight),
+      eye: [this.eye[0] + this.yaw, this.eye[1] + this.pitch],
+    });
 
     if (targets) {
       this.aimBeams();

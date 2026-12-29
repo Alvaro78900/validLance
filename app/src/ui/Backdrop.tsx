@@ -8,15 +8,27 @@ import { settings } from '../state/store';
 import { liveScene, look, startStage, stats, tier, type Stage } from '../state/visual';
 import { FpsMeter } from './FpsMeter';
 
-/** En la primera vez no se gira la escena ni un toque salta su animación: cada toque es una respuesta. */
-const FIXED: ReadonlySet<SceneName | null> = new Set<SceneName>(['perfil', 'astro']);
+/** En estas no se gira la escena ni un toque salta su animación: cada toque es para lo que tiene delante. */
+const FIXED: ReadonlySet<SceneName | null> = new Set<SceneName>([
+  'perfil',
+  'astro',
+  'ruta',
+  'tu',
+  'cielo',
+  'comunidad',
+]);
 
 /** En estas pantallas solo se gira arrastrando el dibujo, no la barra ni los textos. */
 const GRAB: Readonly<Partial<Record<SceneName, string>>> = {
   proyecto: '.universe-stage',
   compite: '.sp-stage',
   rivales: '.rivals-stage',
+  agentes: '.agents-tab',
+  galaxia: '.gx-stage',
+  orion: '.orion-sky',
 };
+
+const calm = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** `scene`: la escena de esta pantalla, o `null` si no lleva. El lienzo es siempre el mismo. */
 export function Backdrop({ scene: wanted }: { readonly scene: SceneName | null }) {
@@ -74,6 +86,16 @@ export function Backdrop({ scene: wanted }: { readonly scene: SceneName | null }
     window.addEventListener(
       'pointermove',
       (event) => {
+        if (event.pointerType === 'mouse' && !calm()) {
+          engine.look((event.clientX / innerWidth) * 2 - 1, 1 - (event.clientY / innerHeight) * 2);
+          // La luz del ratón sobre el panel de cristal que tiene debajo.
+          const glass = (event.target as Element).closest<HTMLElement>('.glass');
+          if (glass) {
+            const { left, top } = glass.getBoundingClientRect();
+            glass.style.setProperty('--light-x', `${String(event.clientX - left)}px`);
+            glass.style.setProperty('--light-y', `${String(event.clientY - top)}px`);
+          }
+        }
         if (held?.id !== event.pointerId) return;
         engine.drag(event.clientX - held.x, event.clientY - held.y);
         held.x = event.clientX;
