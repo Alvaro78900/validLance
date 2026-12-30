@@ -6,7 +6,7 @@
 import { Camera, Geometry, Mesh, Program, Renderer, RenderTarget, Transform, Triangle, Vec3 } from 'ogl';
 import { Bodies } from './bodies';
 import { buildClusters, clusterNodes } from './clusters';
-import { GALAXY_RADIUS, buildGalaxy } from './disc';
+import { GALAXY_RADIUS, buildGalaxy, type GalaxyKind } from './disc';
 import { Hole } from './hole';
 import { layoutNodes, type UniverseData } from './layout';
 import { snapshot } from './morph';
@@ -113,6 +113,14 @@ interface View {
 
 const QUIET = { travel: 0.8, solid: [0, 0.35, 0], flash: -1, universe: false } as const;
 
+/** Con qué inclinación se ve la galaxia de cada agente, y cómo es. */
+const GALAXIES: Partial<
+  Record<PlaceName, { readonly pitch: number; readonly roll: number; readonly kind: GalaxyKind }>
+> = {
+  galaxia: { pitch: 0.36, roll: -0.24, kind: 'brazos' },
+  orion: { pitch: 0.3, roll: 0.2, kind: 'anillos' },
+};
+
 const SCENES: Readonly<Record<SceneName, SceneSpec>> = {
   inicio: { shape: 'inicio', travel: 1.3, solid: [1.1, 1.4, 1], flash: 1.3, universe: false },
   perfil: { shape: null, travel: 0.9, solid: [0, 0.35, 0], flash: -1, universe: false, profile: 'cielo' },
@@ -124,7 +132,7 @@ const SCENES: Readonly<Record<SceneName, SceneSpec>> = {
   ruta: { ...QUIET, shape: null, travel: 1, road: true },
   agentes: { ...QUIET, shape: 'polvo', place: 'agentes' },
   galaxia: { ...QUIET, shape: null, travel: 1.1, place: 'galaxia' },
-  orion: { ...QUIET, shape: 'polvo', place: 'orion' },
+  orion: { ...QUIET, shape: null, travel: 1.1, place: 'orion' },
   comunidad: { ...QUIET, shape: 'polvo', place: 'comunidad' },
   tu: { ...QUIET, shape: null, profile: 'cielo' },
   cielo: { ...QUIET, shape: 'polvo' },
@@ -234,6 +242,7 @@ export class Engine {
     uSpark: { value: 1 },
     uRoad: { value: NO_ROAD.map((p) => [...p]) },
     uDone: { value: 0 },
+    uGold: { value: 0 },
   };
 
   private readonly count: number;
@@ -412,8 +421,9 @@ export class Engine {
     this.looking = { kind: 'todo' };
     this.free = null;
     if (next.place) this.loadPlaces();
-    // A la galaxia se entra volando: la vista cae hacia ella desde lejos.
-    if (next.place === 'galaxia' && !instant) this.view.distance *= 1.9;
+    // A una galaxia se entra volando: la vista cae hacia ella desde lejos.
+    const galaxy = next.place && GALAXIES[next.place];
+    if (galaxy && !instant) this.view.distance *= 1.9;
     const { profile: place } = next;
     const before = this.scene;
     this.scene = next;
@@ -427,8 +437,8 @@ export class Engine {
             ? buildClusters(this.count, this.graph, this.web.positions)
             : next.road
               ? buildRoad(this.count)
-              : next.place
-                ? buildGalaxy(this.count)
+              : galaxy
+                ? buildGalaxy(this.count, galaxy.kind)
                 : buildProfile(this.count, this.profile, place ?? 'cielo'),
       next.travel,
     );
@@ -810,11 +820,12 @@ export class Engine {
         roll: 0,
       };
     }
-    if (scene.place === 'galaxia') {
+    const galaxy = scene.place && GALAXIES[scene.place];
+    if (galaxy) {
       const box = this.area ?? { x: 0, y: 0, width, height };
       const reach = Math.max(box.width * 0.62, box.height * 0.75);
       return {
-        ...{ x: 0, y: 0, z: 0, pitch: 0.36, roll: -0.24 },
+        ...{ x: 0, y: 0, z: 0, pitch: galaxy.pitch, roll: galaxy.roll },
         distance: (height * GALAXY_RADIUS) / (2 * tan * reach),
         left: ((box.x + box.width / 2) / width) * 2 - 1,
         up: 1 - ((box.y + box.height / 2) / height) * 2,
@@ -938,6 +949,10 @@ export class Engine {
       const on = scene.place === name && this.places !== null ? 1 : 0;
       this.shown[name] += (on - this.shown[name]) * (1 - Math.exp(-dt * (on ? 2.6 : 8)));
     }
+
+    // El oro es de Orión: llega y se va con su galaxia, sin saltos.
+    const { galaxia, orion } = this.shown;
+    if (galaxia + orion > 0.01) this.pointUniforms.uGold.value = orion / (galaxia + orion);
 
     shared.uTime.value = this.time;
     shared.uFade.value = Math.min(1, this.time / 0.3);

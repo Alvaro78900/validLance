@@ -28,7 +28,8 @@ import {
 } from './cuerpos';
 import { PORTRAITS, isPortrait, type PortraitName } from './personajes';
 
-type FilmName = 'v' | 'agujero' | 'galaxia' | 'ciudad' | 'ciudad-ancha' | BodyName | PortraitName;
+type FilmName =
+  'v' | 'agujero' | 'galaxia' | 'galaxia-orion' | 'ciudad' | 'ciudad-ancha' | BodyName | PortraitName;
 
 interface Film {
   readonly width: number;
@@ -81,6 +82,10 @@ const FILMS: Readonly<Record<FilmName, Film>> = {
   },
   galaxia: {
     ...{ width: 1290, height: 1400, half: 1.95, distance: 9, tilt: [0.36, -0.24], full: true },
+    ...{ glow: [0.2, 0.2, 0.26], cut: 0.2, gain: 1.5, samples: 2 },
+  },
+  'galaxia-orion': {
+    ...{ width: 1290, height: 1400, half: 1.95, distance: 9, tilt: [0.3, 0.2], full: true },
     ...{ glow: [0.2, 0.2, 0.26], cut: 0.2, gain: 1.5, samples: 2 },
   },
   'retrato-astro': {
@@ -436,7 +441,12 @@ class Studio {
     } else if (film.shore !== undefined) {
       this.city = new City(gl, this.world);
       this.city.frame(width * samples, height * samples, film.half, film.shore);
-    } else if (name === 'galaxia') this.galaxy = new Galaxy(gl, this.world, { pixels: 2048, stars: 260_000 });
+    } else if (name === 'galaxia' || name === 'galaxia-orion')
+      this.galaxy = new Galaxy(gl, this.world, {
+        pixels: 2048,
+        stars: 260_000,
+        kind: name === 'galaxia' ? 'brazos' : 'anillos',
+      });
     else if (isPortrait(name)) this.addLayer(PORTRAITS[name]);
     else if (isBody(name)) {
       this.shared.uAspect.value = width / height;

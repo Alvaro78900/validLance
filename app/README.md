@@ -104,8 +104,8 @@ app/
   una escena y las partículas viajan a ella desde donde estén.
 - Se descarga aparte, después de pintar la interfaz: unos 41 KB comprimidos con la librería OGL 1.0.11 (dominio público,
   licencia Unlicense) incluida, y 11 KB más (`engine/places.ts`) al entrar en Agentes, Astro, Orión o Comunidad.
-- En el nivel completo dibuja todas las secciones. Los sitios que no son de partículas están en `engine/places.ts`: la
-  galaxia de Astro (`galaxy.ts`), Nueva York (`city.ts`), y el planeta de Orión y el mundo de Comunidad (`worlds.ts`).
+- En el nivel completo dibuja todas las secciones. Los sitios que no son de partículas están en `engine/places.ts`: las
+  galaxias de Astro y de Orión (`galaxy.ts`), Nueva York (`city.ts`), y el planeta de Orión y el mundo de Comunidad (`worlds.ts`).
 - Niveles: alto (40.000 partículas), medio (18.000) y ligero (6.000). Empieza según el aparato, mide y baja solo.
   Sin WebGL 2, sin tarjeta gráfica o con «menos movimiento», queda una imagen quieta con todas las funciones.
 - **Tu proyecto:** el agujero negro se calcula de verdad (`engine/hole.ts` sigue la luz que se curva al pasar cerca) y
@@ -118,7 +118,7 @@ app/
 ## Vídeos del móvil
 
 Los cuerpos del móvil se generan una vez en el ordenador, con `node peliculas/generar.mjs <nombre> <carpeta>` (vídeos: `v`,
-`agujero`, `astro`, `espiral`, `retrato-astro` y `retrato-orion`; solo imagen: `orion`, `comunidad`, `galaxia`, `publico`, `precio`, `ciudad` y `ciudad-ancha`):
+`agujero`, `astro`, `espiral`, `retrato-astro` y `retrato-orion`; solo imagen: `orion`, `comunidad`, `galaxia`, `galaxia-orion`, `publico`, `precio`, `ciudad` y `ciudad-ancha`):
 deja 180 fotogramas PNG que luego se pasan a vídeo con `ffmpeg` (`src/assets/movil/`). El primer fotograma es la imagen fija.
 `peliculas/arranque.py` hace las pantallas de arranque del iPhone a partir de un fotograma.
 

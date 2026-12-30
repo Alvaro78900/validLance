@@ -1,4 +1,4 @@
-/* La galaxia de Astro: él en el centro, sus preguntas alrededor y el sitio de escribir abajo (o al lado). */
+/* La galaxia de un agente: él en el centro, sus planetas alrededor y lo demás abajo (o al lado). */
 .gx {
   position: relative;
   isolation: isolate;
@@ -125,7 +125,7 @@
   --tone: radial-gradient(circle at 32% 28%, #ffc9d0, #c41e3a 30%, #7d1526 50%, #a51b33 60%, #26060c 84%);
 }
 
-.gx-planet button {
+.gx-planet :is(button, a) {
   display: grid;
   align-content: center;
   justify-items: center;
@@ -135,11 +135,12 @@
   border: 0;
   background: none;
   color: var(--white);
+  text-decoration: none;
   cursor: pointer;
   transition: scale var(--press);
 }
 
-.gx-planet button:active {
+.gx-planet :is(button, a):active {
   scale: 0.94;
 }
 
@@ -165,7 +166,7 @@
   content: '';
 }
 
-.gx-planet span {
+.gx-planet :is(button, a) > span:not(.go-out) {
   padding: 5px 12px;
   border: 1px solid rgb(255 128 151 / 42%);
   border-radius: var(--radius-pill);
@@ -177,16 +178,62 @@
 }
 
 @media (hover: hover) {
-  .gx-planet button:hover span {
+  .gx-planet :is(button, a):hover > span:not(.go-out) {
     border-color: var(--white);
     background: var(--maroon);
   }
 
-  .gx-planet button:hover i {
+  .gx-planet :is(button, a):hover i {
     box-shadow:
       0 0 30px rgb(255 90 112 / 85%),
       0 0 0 6px rgb(255 128 151 / 26%);
   }
+}
+
+/* Orión: tres planetas, inclinados hacia el otro lado y con su dorado. */
+.gx-stage--orion .gx-orbits {
+  rotate: 9deg;
+}
+
+.gx-stage--orion .gx-orbits ellipse {
+  stroke: rgb(232 199 101 / 36%);
+}
+
+.gx-stage--orion .gx-planet--1 {
+  --x: 21%;
+  --y: 21%;
+  --size: 36px;
+  --tone: radial-gradient(circle at 32% 28%, #fff3cf, #e8c765 34%, #8a6414 72%, #2a1c04);
+}
+
+.gx-stage--orion .gx-planet--2 {
+  --x: 78%;
+  --y: 14%;
+  --size: 30px;
+}
+
+.gx-stage--orion .gx-planet--3 {
+  --x: 28%;
+  --y: 86%;
+  --size: 28px;
+  --tone: radial-gradient(circle at 32% 28%, #fff, #e6d3a8 40%, #7c6229 76%, #241a08);
+}
+
+.gx-stage--orion .gx-planet a > span:not(.go-out) {
+  border-color: rgb(232 199 101 / 45%);
+}
+
+/* Avisa de que se abre en la versión clásica. */
+.gx-planet .go-out {
+  position: absolute;
+  top: 10px;
+  left: calc(50% + var(--size) / 2 + 8px);
+  color: #e8c765;
+}
+
+.gx-foot,
+.gx--orion .orion-panel {
+  z-index: 1;
 }
 
 .gx-foot {
@@ -222,9 +269,27 @@
   }
 }
 
+/* Orión tiene tres, y caben enteros en menos alto. */
+@container (height >= 290px) {
+  .gx-stage--orion .gx-planet i {
+    display: block;
+  }
+}
+
+@container (height < 290px) {
+  .gx-planet a {
+    grid-auto-flow: column;
+    align-items: center;
+  }
+
+  .gx-planet .go-out {
+    position: static;
+  }
+}
+
 /* Móviles estrechos: los nombres largos, sin salirse. */
 @container (width < 340px) {
-  .gx-planet span {
+  .gx-planet :is(button, a) > span:not(.go-out) {
     padding: 4px 9px;
     font-size: var(--t-xs, 0.75rem);
   }
@@ -273,6 +338,34 @@
   }
 }
 
+@media (width < 1024px) {
+  .gx--orion {
+    /* El título y el aviso de riesgo caben siempre debajo, sin deslizar. */
+    grid-template-rows: max(200px, min(48svh, 100svh - 344px)) auto;
+  }
+
+  .gx--orion .section-title {
+    font-size: var(--t-lg);
+  }
+
+  .gx--orion .orion-panel {
+    align-content: start;
+    padding: 4px calc(var(--edge) + var(--safe-right)) 28px calc(var(--edge) + var(--safe-left));
+  }
+}
+
+@media (height <= 500px) and (width >= 600px) and (width < 1024px) {
+  .gx--orion {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+
+  .gx--orion .orion-panel {
+    overflow-y: auto;
+    padding-top: 16px;
+  }
+}
+
 /* Ordenador: la galaxia a un lado y vuestra conversación al otro, siempre a la vista. */
 @media (min-width: 1024px) {
   .gx {
@@ -300,6 +393,11 @@
     animation: gx-panel 0.45s var(--ease);
   }
 
+  .gx--orion .orion-panel {
+    align-self: center;
+    animation: gx-panel 0.45s var(--ease);
+  }
+
   .gx-talk .chat-log {
     overflow-y: auto;
     border-top: 1px solid var(--line);
@@ -316,7 +414,7 @@
     display: none;
   }
 
-  .gx-planet span {
+  .gx-planet :is(button, a) > span:not(.go-out) {
     font-size: var(--t-md);
   }
 
@@ -331,7 +429,8 @@
 @media (prefers-reduced-motion: reduce) {
   .gx-still,
   .gx-system,
-  .gx-talk {
+  .gx-talk,
+  .gx--orion .orion-panel {
     animation: none;
   }
 }

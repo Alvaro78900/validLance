@@ -1,25 +1,18 @@
 /**
- * Orión: educación en inversión, separado del proyecto. Su contenido y sus protecciones siguen en la
- * versión clásica, sin tocar; desde aquí se abre.
+ * La galaxia de Orión: al pulsarlo entras en su espacio. Es educación en inversión, separada del proyecto. Alrededor
+ * tiene los mismos apartados que en la versión clásica, donde siguen su contenido y sus protecciones, sin tocar.
  */
-import { useRef } from 'preact/hooks';
-import planetUrl from '../../assets/movil/orion.webp';
+import galaxyUrl from '../../assets/movil/galaxia-orion.webp';
 import type { Destination } from '../../domain/project/journey';
-import { usesFilm } from '../../state/visual';
+import { GalaxyStage } from '../../ui/GalaxyStage';
 import { GoLink } from '../../ui/GoLink';
 import { Icon, type IconName } from '../../ui/Icon';
-import { Portrait } from '../../ui/Portrait';
-import { useStageArea } from '../../ui/useStageArea';
-import { useWide } from '../../ui/useWide';
 
 const ORION: Destination = { classic: 'orion' };
+const PLANETS = ['Inversión', 'Trading', 'Mi plan'] as const;
 
 const DOORS: readonly { readonly name: string; readonly text: string; readonly icon: IconName }[] = [
-  {
-    name: 'Su galaxia',
-    text: 'Inversión y Trading, explicados con ejemplos y simulaciones.',
-    icon: 'planet',
-  },
+  { name: 'Inversión y Trading', text: 'Explicados con ejemplos y simulaciones.', icon: 'planet' },
   {
     name: 'Mi plan',
     text: 'Escribe tu plan y revisa si está completo. Las cifras las pones tú.',
@@ -28,20 +21,25 @@ const DOORS: readonly { readonly name: string; readonly text: string; readonly i
 ];
 
 export function OrionScreen() {
-  const sky = useRef<HTMLDivElement>(null);
-  const wide = useWide();
-  useStageArea(sky);
   return (
-    <div class="section-inner orion-tab">
-      <div ref={sky} class="orion-sky" aria-hidden="true">
-        {wide && usesFilm() && <img class="orion-planet" src={planetUrl} alt="" />}
-        <Portrait who="orion" />
-      </div>
+    <div class="gx gx--orion">
+      <GalaxyStage who="orion" title="La galaxia de Orión" still={galaxyUrl} list="Qué enseña Orión">
+        {PLANETS.map((name) => (
+          <GoLink key={name} to={ORION} iconSize={14}>
+            <i aria-hidden="true" />
+            <span>{name}</span>
+          </GoLink>
+        ))}
+      </GalaxyStage>
       <div class="orion-panel glass glass--gold">
         <header class="section-head">
-          <h2 class="section-title">Aprende cómo funciona la inversión</h2>
+          <h3 class="section-title">Aprende cómo funciona la inversión</h3>
           <p class="muted">Orión enseña. No te dice qué comprar, vender o mantener.</p>
         </header>
+        <p class="note">
+          Invertir tiene riesgo y puedes perder dinero. Orión es solo educativo: no da precios objetivo y
+          siempre te muestra el riesgo.
+        </p>
         <ul class="menu">
           {DOORS.map((door) => (
             <li key={door.name}>
@@ -55,10 +53,6 @@ export function OrionScreen() {
             </li>
           ))}
         </ul>
-        <p class="note">
-          Invertir tiene riesgo y puedes perder dinero. Orión es solo educativo: no da precios objetivo y
-          siempre te muestra el riesgo.
-        </p>
       </div>
     </div>
   );

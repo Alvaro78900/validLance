@@ -1,6 +1,6 @@
 /**
- * Los sitios a los que viaja la cámara y que no están hechos de partículas: la galaxia de Astro, la ciudad de
- * Agentes, el planeta de Orión y el mundo de Comunidad. Se descargan aparte, la primera vez que hace falta uno, y
+ * Los sitios a los que viaja la cámara y que no están hechos de partículas: las galaxias de Astro y de Orión
+ * (con su planeta), la ciudad de Agentes y el mundo de Comunidad. Se descargan aparte, la primera vez que hace falta uno, y
  * cada cual se prepara al llegar a él.
  */
 import type { Camera, OGLRenderingContext, Transform } from 'ogl';
@@ -46,6 +46,7 @@ export interface PlaceView {
 export class Places {
   private city: City | null = null;
   private galaxy: Galaxy | null = null;
+  private rings: Galaxy | null = null;
   private planet: Painted | null = null;
   private world: Painted | null = null;
 
@@ -84,10 +85,12 @@ export class Places {
     if (this.city) this.city.visible = seen('agentes');
 
     if (seen('orion')) {
+      this.rings ??= new Galaxy(this.gl, this.parent, { pixels: detail.gas, kind: 'anillos' });
+      this.rings.update(renderer, camera, { time, show: show.orion * 0.9 });
       this.planet ??= new Painted(this.gl, this.parent, ORION);
       const box = area ?? { x: 0, y: 0, width, height };
-      // El planeta y su anillo llenan su hueco. Solo se calcula ese trozo de pantalla.
-      const radius = Math.min(box.width / 4.3, box.height / 2.6) * (0.82 + 0.18 * show.orion);
+      // Su planeta, a lo lejos. Solo se calcula ese trozo de pantalla.
+      const radius = Math.min(box.width / 13, box.height / 11) * (0.82 + 0.18 * show.orion);
       const [halfW, halfH] = [2.45, 1.62];
       const drawn = [halfW * 2 * radius, halfH * 2 * radius] as const;
       this.planet.play(
@@ -97,8 +100,8 @@ export class Places {
           height: drawn[1] * dpr,
           pixels: detail.world,
           rect: [
-            ((box.x + box.width * 0.46) / width) * 2 - 1 - eye[0] * 0.012,
-            1 - ((box.y + box.height * 0.42) / height) * 2 - eye[1] * 0.012,
+            ((box.x + box.width * 0.79) / width) * 2 - 1 - eye[0] * 0.012,
+            1 - ((box.y + box.height * 0.8) / height) * 2 - eye[1] * 0.012,
             drawn[0] / width,
             drawn[1] / height,
           ],
@@ -108,6 +111,7 @@ export class Places {
       );
     }
     if (this.planet) this.planet.visible = seen('orion');
+    if (this.rings) this.rings.visible = seen('orion');
 
     if (seen('comunidad')) {
       this.world ??= new Painted(this.gl, this.parent, PEOPLE);

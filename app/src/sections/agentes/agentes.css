@@ -200,24 +200,6 @@
   }
 }
 
-/* Orión te recibe en su pantalla. */
-.orion-sky {
-  position: relative;
-  height: 216px;
-  overflow: hidden;
-  margin: -20px calc(-16px - var(--safe-right)) 0 calc(-16px - var(--safe-left));
-  pointer-events: none;
-}
-
-.orion-sky .portrait {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 152px;
-  height: 152px;
-  translate: -50% -50%;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .comet {
     animation: none;
@@ -274,42 +256,6 @@
   .agents-tab .agents-main {
     justify-self: center;
     width: min(100%, 420px);
-  }
-
-  /* Orión: él y su planeta a un lado, y lo que enseña al otro. */
-  .section-inner.orion-tab {
-    grid-template-columns: minmax(0, 1.15fr) minmax(380px, 1fr);
-    align-items: center;
-    gap: 32px;
-    max-width: 1360px;
-    min-height: 100%;
-    padding: 24px 40px;
-  }
-
-  .orion-tab .orion-sky {
-    height: min(100%, 720px);
-    min-height: 420px;
-    margin: 0;
-    overflow: visible;
-    pointer-events: auto;
-  }
-
-  .orion-tab .orion-sky .portrait {
-    top: 76%;
-    left: 72%;
-    width: clamp(170px, 28vh, 270px);
-    height: clamp(170px, 28vh, 270px);
-  }
-
-  .orion-planet {
-    position: absolute;
-    top: 42%;
-    left: 46%;
-    width: min(100%, 640px);
-    height: auto;
-    translate: -50% -50%;
-    -webkit-mask: radial-gradient(closest-side, #000 72%, transparent);
-    mask: radial-gradient(closest-side, #000 72%, transparent);
   }
 
   .orion-panel {

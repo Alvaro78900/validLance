@@ -1,11 +1,12 @@
 /**
- * La galaxia de Astro: un disco enorme visto casi desde dentro, con su luz en el centro (ahí está él). El gas se
+ * Las galaxias de los agentes: un disco enorme visto casi desde dentro, con su luz en el centro (ahí están ellos). El gas se
  * calcula una sola vez en una textura y después solo gira, así cuesta muy poco. No se parece a la espiral de
- * Compite: aquí hay tres brazos finos, anillos de polvo y se ve de lado, saliéndose de la pantalla.
+ * Compite: la de Astro tiene tres brazos finos y se ve de lado, saliéndose de la pantalla; la de Orión son anillos
+ * dorados y granates.
  */
 import { Geometry, Mat4, Mesh, Program, RenderTarget, Triangle, type Camera, type OGLRenderingContext, type Transform } from 'ogl'; // prettier-ignore
 import type { Renderer } from 'ogl';
-import { ARMS, CURL, GALAXY_RADIUS, GALAXY_SPIN, onDisc } from './disc';
+import { ARMS, CURL, GALAXY_RADIUS, GALAXY_SPIN, RINGS, onDisc, onRings, type GalaxyKind } from './disc';
 import { SCREEN_VERT } from './shaders';
 import { random } from './shapes';
 import { PAINT } from './worlds';
@@ -41,13 +42,40 @@ void main() {
   color = vec4(c, 1.0);
 }`;
 
+/** El de Orión: anillos de oro con vetas a lo largo y polvo oscuro entre uno y otro. */
+const RING_GAS = /* glsl */ `${PAINT}
+void main() {
+  vec2 q = vUv * 2.0 - 1.0;
+  float r = length(q) + 1e-4;
+  vec2 way = q / r;
+  r += (fbm(vec3(q * 2.2, 5.0), 3) - 0.5) * 0.045;
+  // Las vetas siguen la vuelta: cambian deprisa hacia fuera y despacio a lo largo.
+  float vein = fbm(vec3(r * 34.0, way * 2.6), 5);
+  float fine = fbm(vec3(r * 90.0, way * 5.0), 4);
+  float clump = fbm(vec3(r * 5.0, way * 4.5 + 3.0), 5);
+  vec3 c = vec3(0.0);
+${RINGS.map(
+  ({ at, wide, part }, i) =>
+    `  { float d = (r - ${f(at)}) / ${f(wide * 1.5)}; float body = exp(-d * d) * ${f(0.55 + part)} * (0.35 + 1.1 * smoothstep(0.3, 0.7, vein)) * (0.5 + 0.8 * clump);
+    c += mix(vec3(0.50, 0.030, 0.060), vec3(0.92, 0.58, 0.20), smoothstep(0.35, 0.75, fine * 0.5 + clump * 0.5 + ${f(0.12 - i * 0.12)})) * body; }`,
+).join('\n')}
+  // Entre los anillos, granate muy apagado con polvo oscuro.
+  c *= 0.62;
+  c += vec3(0.13, 0.007, 0.018) * exp(-r * 1.7) * (0.35 + 0.9 * vein) * smoothstep(1.0, 0.6, r);
+  c *= 1.0 - 0.7 * smoothstep(0.56, 0.74, fine) * smoothstep(0.2, 0.34, r);
+  float birth = smoothstep(0.64, 0.78, fbm(vec3(q * 17.0, 6.0), 4));
+  c += vec3(1.0, 0.80, 0.50) * birth * 0.4 * exp(-pow((r - ${f(RINGS[0].at)}) / 0.07, 2.0));
+  c += vec3(1.0, 0.66, 0.30) * exp(-r * 9.0) * 0.4;
+  color = vec4(c, 1.0);
+}`;
+
 /** De cada píxel sale una mirada que corta el disco; en el centro, la luz de millones de estrellas juntas. */
 const DISC = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 vUv;
 uniform sampler2D tGas;
 uniform mat4 uBack;
-uniform float uSpinAt, uShow;
+uniform float uSpinAt, uShow, uGold;
 out vec4 color;
 vec3 gas(vec3 eye, vec3 d, float h) {
   float t = (h - eye.y) / d.y;
@@ -67,7 +95,7 @@ void main() {
   vec3 squash = vec3(1.0, 1.7, 1.0);
   vec3 e = eye * squash, v = normalize(d * squash);
   float near = length(e - v * dot(e, v));
-  c += vec3(1.0, 0.30, 0.30) * exp(-near * 3.6) * 0.34 + vec3(1.0, 0.74, 0.68) * exp(-near * 8.5) * 0.5;
+  c += mix(vec3(1.0, 0.30, 0.30), vec3(1.0, 0.50, 0.16), uGold) * exp(-near * 3.6) * 0.34 + mix(vec3(1.0, 0.74, 0.68), vec3(1.0, 0.82, 0.55), uGold) * exp(-near * 8.5) * 0.5;
   color = vec4(c * uShow, 0.0);
 }`;
 
@@ -75,14 +103,14 @@ const STAR_VERT = /* glsl */ `#version 300 es
 precision highp float;
 in vec4 star;
 uniform mat4 modelViewMatrix, projectionMatrix;
-uniform float uSpinAt, uSize;
+uniform float uSpinAt, uSize, uGold;
 out vec3 vColor;
 void main() {
   float c = cos(uSpinAt), s = sin(uSpinAt), k = fract(star.w * 7.31), big = pow(star.w, 26.0);
   vec4 mv = modelViewMatrix * vec4(star.x * c + star.z * s, star.y, star.z * c - star.x * s, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = max(1.0, (0.0052 + 0.026 * big) * uSize / -mv.z);
-  vColor = mix(vec3(0.85, 0.10, 0.15), vec3(1.0, 0.86, 0.83), k * k + big) * mix(0.3, 1.0, smoothstep(0.0, 1.0, length(star.xz))) * (0.13 + 0.25 * k + 1.5 * big);
+  gl_PointSize = max(1.0, (0.0052 + mix(0.026, 0.013, uGold) * big) * uSize / -mv.z);
+  vColor = mix(mix(vec3(0.85, 0.10, 0.15), vec3(0.92, 0.42, 0.12), uGold), mix(vec3(1.0, 0.86, 0.83), vec3(1.0, 0.90, 0.70), uGold), k * k + big) * mix(0.3, 1.0, smoothstep(0.0, 1.0, length(star.xz))) * (0.13 + 0.25 * k + 1.5 * big) * mix(1.0, 0.34, uGold);
 }`;
 const STAR_FRAG = /* glsl */ `#version 300 es
 precision mediump float;
@@ -95,6 +123,7 @@ export interface GalaxySpec {
   readonly pixels: number;
   /** Estrellas propias (las películas); en directo las ponen las partículas del motor. */
   readonly stars?: number;
+  readonly kind?: GalaxyKind;
 }
 
 export class Galaxy {
@@ -104,7 +133,12 @@ export class Galaxy {
   private readonly stars: Mesh | null = null;
   private painted = false;
 
-  constructor(gl: OGLRenderingContext, parent: Transform, { pixels, stars = 0 }: GalaxySpec) {
+  constructor(
+    gl: OGLRenderingContext,
+    parent: Transform,
+    { pixels, stars = 0, kind = 'brazos' }: GalaxySpec,
+  ) {
+    const uGold = { value: kind === 'anillos' ? 1 : 0 };
     const triangle = new Triangle(gl);
     const values = { uLoop: 0, uAspect: 1, uHalf: 1, uTurn: 0, uMove: [0, 0] };
     this.texture = new RenderTarget(gl, { width: pixels, height: pixels, depth: false });
@@ -112,7 +146,7 @@ export class Galaxy {
       geometry: triangle,
       program: new Program(gl, {
         vertex: SCREEN_VERT,
-        fragment: GAS,
+        fragment: kind === 'anillos' ? RING_GAS : GAS,
         uniforms: Object.fromEntries(Object.entries(values).map(([name, value]) => [name, { value }])),
         depthTest: false,
         depthWrite: false,
@@ -127,6 +161,7 @@ export class Galaxy {
         uBack: { value: new Mat4() },
         uSpinAt: { value: 0 },
         uShow: { value: 1 },
+        uGold,
       },
       ...add,
     });
@@ -135,12 +170,13 @@ export class Galaxy {
     this.disc.setParent(parent);
     if (!stars) return;
     const rnd = random(77);
+    const inside = kind === 'anillos' ? onRings : onDisc;
     const data = new Float32Array(stars * 4);
-    for (let i = 0; i < stars; i++) data.set([...onDisc(rnd), rnd()], i * 4);
+    for (let i = 0; i < stars; i++) data.set([...inside(rnd), rnd()], i * 4);
     const dots = new Program(gl, {
       vertex: STAR_VERT,
       fragment: STAR_FRAG,
-      uniforms: { uSpinAt: { value: 0 }, uSize: { value: 1 } },
+      uniforms: { uSpinAt: { value: 0 }, uSize: { value: 1 }, uGold },
       ...add,
     });
     dots.setBlendFunc(gl.ONE, gl.ONE);

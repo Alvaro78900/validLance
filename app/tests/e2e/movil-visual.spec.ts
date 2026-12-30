@@ -230,7 +230,7 @@ test('Agentes: los retratos se turnan, nunca se mueven los dos a la vez', async 
   expect(await moving()).toHaveLength(1);
 });
 
-test('Al pulsar en Astro entras en su galaxia, y Orión tiene su pantalla', async ({ page }) => {
+test('Al pulsar en Astro entras en su galaxia, y al pulsar en Orión, en la suya', async ({ page }) => {
   await openWithClassicData(page, '#/agentes');
   await page.getByRole('list', { name: 'Tus agentes' }).getByRole('link', { name: /Astro/ }).click();
   await expect(page).toHaveURL(/#\/agentes\/astro$/);
@@ -242,8 +242,22 @@ test('Al pulsar en Astro entras en su galaxia, y Orión tiene su pantalla', asyn
   await planets.first().click();
   await expect(page.getByRole('log')).toContainText('¿Qué hago ahora?');
   await expect(page.locator('.chat-msg--astro .chat-face').first()).toBeVisible();
-  await page.goto('./#/agentes/orion');
-  await expect(page.locator('.orion-sky .film--retrato-orion.is-playing')).toBeVisible();
+  // Orión, igual: su galaxia, con sus tres apartados alrededor, y el aviso de riesgo a la vista sin deslizar.
+  await page.goto('./#/agentes');
+  await page.getByRole('list', { name: 'Tus agentes' }).getByRole('link', { name: /Orión/ }).click();
+  await expect(page.locator('.gx-core .film--retrato-orion.is-playing')).toBeVisible();
+  const doors = page.getByRole('list', { name: 'Qué enseña Orión' }).getByRole('link');
+  await expect(doors).toHaveText([/^Inversión/, /^Trading/, /^Mi plan/]);
+  for (const door of await doors.all()) await expect(door).toHaveAttribute('href', /#orion$/);
+  for (const size of [
+    { width: 390, height: 664 },
+    { width: 320, height: 568 },
+  ]) {
+    await page.setViewportSize(size);
+    const note = await page.getByText(/Invertir tiene riesgo y puedes perder dinero/).boundingBox();
+    const bar = await page.locator('.tabbar').boundingBox();
+    expect((note?.y ?? 0) + (note?.height ?? 999)).toBeLessThanOrEqual(bar?.y ?? 0);
+  }
 });
 
 test('El mapa de competidores dibuja un punto por cada dato apuntado, ni uno más', async ({ page }) => {

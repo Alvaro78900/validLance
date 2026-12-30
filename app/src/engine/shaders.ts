@@ -32,7 +32,7 @@ uniform float uMix, uTime, uScale, uBoost, uSolid, uFlash, uBurst, uSeen, uSwirl
 uniform mat3 uTurn;
 uniform vec2 uBefore;
 uniform vec3 uRoad[5];
-uniform float uDone;
+uniform float uDone, uGold;
 out vec3 vColor;
 out vec4 vStroke;
 bool is(float w, float k) { return abs(w - k) < 0.5; }
@@ -73,7 +73,9 @@ vec4 look(float k) {
 vec3 tint(float k) {
   float v = fract(seed * 13.3);
   if (is(k, 11.0)) return mix(vec3(0.34, 0.07, 0.56), vec3(0.66, 0.30, 0.95), v);
-  return mix(vec3(0.46, 0.045, 0.075), vec3(0.95, 0.17, 0.21), v);
+  vec3 red = mix(vec3(0.46, 0.045, 0.075), vec3(0.95, 0.17, 0.21), v);
+  // Las estrellas de la galaxia de Orión son doradas.
+  return is(k, 13.0) || is(k, 15.0) ? mix(red, mix(vec3(0.50, 0.13, 0.05), vec3(0.98, 0.58, 0.18), v), uGold) : red;
 }
 vec3 turned(vec4 p) {
   if (is(p.w, 3.0)) return uSpin * p.xyz;

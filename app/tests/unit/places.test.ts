@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GALAXY_RADIUS, buildGalaxy } from '../../src/engine/disc';
+import { GALAXY_RADIUS, RINGS, buildGalaxy } from '../../src/engine/disc';
 import { snapshot } from '../../src/engine/morph';
 import { ROAD_TAIL, STOPS, buildRoad, roadAt, roadDone, roadMove, type Road } from '../../src/engine/road';
 import { KIND } from '../../src/engine/shapes';
@@ -61,6 +61,19 @@ describe('el camino de Ruta', () => {
       checked++;
     }
     expect(checked).toBeGreaterThan(200);
+  });
+});
+
+describe('la galaxia de Orión', () => {
+  it('es de anillos: casi todas sus estrellas están en uno', () => {
+    const shape = buildGalaxy(2000, 'anillos');
+    let inside = 0;
+    for (let i = 0; i < 2000; i++) {
+      const r = Math.hypot(shape[i * 4] ?? 0, shape[i * 4 + 2] ?? 0) / GALAXY_RADIUS;
+      if (RINGS.some(({ at, wide }) => Math.abs(r - at) < wide * 2.5)) inside++;
+    }
+    expect(inside / 2000).toBeGreaterThan(0.7);
+    expect(shape).not.toEqual(buildGalaxy(2000));
   });
 });
 

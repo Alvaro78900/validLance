@@ -1,6 +1,6 @@
 /**
  * Genera los fotogramas de las películas del móvil.
- * Uso: node peliculas/generar.mjs <v|agujero|espiral|astro|orion|comunidad|publico|precio|ciudad|ciudad-ancha|galaxia|retrato-astro|retrato-orion> <carpeta> [fotogramas] [escala] [trabajadores]
+ * Uso: node peliculas/generar.mjs <v|agujero|espiral|astro|orion|comunidad|publico|precio|ciudad|ciudad-ancha|galaxia|galaxia-orion|retrato-astro|retrato-orion> <carpeta> [fotogramas] [escala] [trabajadores]
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

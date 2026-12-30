@@ -299,6 +299,11 @@ Agentes, Orión y Comunidad también se ven en ordenador cuando no puede con el 
 y sus cuatro preguntas de siempre lo rodean como planetas; abajo, el campo para escribirle. No hay funciones nuevas: es la
 misma conversación que en Tu proyecto. En el móvil se abre en una hoja; en el ordenador está siempre al lado.
 
+**La galaxia de Orión (indicación del propietario, hecho):** lo mismo al pulsar en Orión, con la suya: anillos dorados y
+granates, como los de su planeta, para que no se parezca a la de Astro. Alrededor están los tres apartados que ya tiene en
+la clásica (Inversión, Trading y Mi plan). De momento los tres abren la entrada de Orión en la clásica, que no permite ir
+directo a cada uno. Su contenido y sus protecciones no cambian, y el aviso de riesgo se ve siempre sin deslizar.
+
 **Ordenador, paso 3: la versión completa (hecho, a la espera de probarlo en un ordenador real):** todas las secciones se
 dibujan en directo con el mismo motor y el mismo lienzo; al cambiar de una a otra, las partículas y la cámara viajan.
 
@@ -309,7 +314,7 @@ dibujan en directo con el mismo motor y el mismo lienzo; al cambiar de una a otr
 | Compite     | La espiral cósmica, más grande, con Público y Precio a los lados                                     |
 | Agentes     | La constelación sobre Nueva York, con ventanas que se encienden y reflejos en el agua                |
 | Astro       | Su galaxia, y la conversación al lado                                                                |
-| Orión       | Su planeta con anillo girando, y al lado lo que enseña                                               |
+| Orión       | Su galaxia de anillos con su planeta a lo lejos, y al lado lo que enseña                             |
 | Comunidad   | El mundo de noche, con sus luces                                                                     |
 | Tú          | La constelación de «tu perfil»: una estrella por cada respuesta que ya has dado, y los menús al lado |
 
