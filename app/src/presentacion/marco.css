@@ -1,0 +1,47 @@
+/* Dentro del marco: la app sin sus barras. Todo lo demás es exactamente lo que se encuentra quien la usa. */
+html.is-show {
+  --topbar-h: 44px;
+  --tabbar-h: 0px;
+  --rail-w: 0px;
+
+  cursor: none;
+}
+
+.is-show *,
+.is-show *::before {
+  pointer-events: none;
+}
+
+.is-show ::-webkit-scrollbar {
+  display: none;
+}
+
+.is-show .pane {
+  scrollbar-width: none;
+}
+
+.is-show .tabbar,
+.is-show .tool {
+  display: none;
+}
+
+/* La cabecera deja su hueco vacío: ahí va la etiqueta, y así no tapa nada. */
+.is-show .topbar {
+  visibility: hidden;
+}
+
+.show-label {
+  position: fixed;
+  z-index: 60;
+  top: 12px;
+  left: 50%;
+  padding: 5px 14px;
+  border: 1px solid rgb(255 190 198 / 28%);
+  border-radius: var(--radius-pill);
+  background: rgb(10 6 7 / 72%);
+  color: var(--white);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  translate: -50% 0;
+}

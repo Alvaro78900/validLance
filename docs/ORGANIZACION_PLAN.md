@@ -321,6 +321,18 @@ dibujan en directo con el mismo motor y el mismo lienzo; al cambiar de una a otr
 La escena se mueve un poco con el ratón, los paneles son de cristal y a partir de 1200 px el menú lateral lleva los
 nombres. Si el ordenador va justo, la calidad baja sola por pasos hasta quedarse con las imágenes y vídeos del móvil.
 
+**Modo presentación, paso 4 (hecho, a la espera de probarlo en un ordenador real):** en Ajustes, solo en ordenador, dos
+botones: horizontal (16:9) y vertical (9:16). Recorre sola siete pantallas (Inicio, Tu proyecto, Ruta, Compite, Agentes,
+Astro y Orión; unos 35 segundos) y vuelve a empezar, a pantalla completa y sin barras, botones de zoom ni cursor.
+
+- Lo que se ve es la app de verdad dentro de un marco: en vertical sale el diseño del móvil, no el del ordenador recortado.
+- El proyecto es «Ejemplo: Café en bici», vive solo en la memoria y la etiqueta «Proyecto de ejemplo» no se puede quitar.
+  El marco no abre la base de datos ni los datos guardados.
+- Siempre a la máxima calidad: aquí no baja sola. En un ordenador modesto puede ir a tirones.
+- Teclado: Esc sale, las flechas cambian de pantalla y el espacio se queda en una.
+- No salen Comunidad ni Tú: la primera aún se abre en la clásica y la segunda son menús.
+- La app no graba el vídeo: se graba con el grabador de pantalla del ordenador.
+
 **Inicio (indicación del propietario):** la frase es «Valida tu idea antes de gastar» y las letras salen en orden, con un
 aire tecnológico: un cursor recorre la línea y cada hueco pasa por dos signos antes de quedar fijo. Tarda algo más de un
 segundo, no bloquea los botones y con menos movimiento sale ya escrita.

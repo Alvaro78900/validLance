@@ -1,6 +1,6 @@
-import { briefKey, readBrief, withAnalysis } from '../src/domain/compite/brief';
+import { briefKey, readBrief, withAnalysis } from '../domain/compite/brief';
 
-/** Proyecto inventado para la muestra: su nombre lo dice. No sale en la app. */
+/** Proyecto inventado para la presentación y la muestra: su nombre lo dice, y nunca se mezcla con el tuyo. */
 const rival = (id: string, name: string, price: number, good: string, bad: string) => ({
   id,
   name,

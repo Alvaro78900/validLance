@@ -16,7 +16,7 @@ import { LazyView, once } from '../ui/LazyView';
 export const loadCompite = once(() => import('./compite/CompiteScreen').then((m) => m.CompiteScreen));
 
 /** La primera pantalla de Compite. */
-const loadSpace = once(() => import('./compite/SpaceScreen').then((m) => m.SpaceScreen));
+export const loadSpace = once(() => import('./compite/SpaceScreen').then((m) => m.SpaceScreen));
 
 /** Un apartado del análisis (Competidores, Mercado…). */
 const loadArea = once(() => import('./compite/areas/SectionScreen').then((m) => m.SectionScreen));

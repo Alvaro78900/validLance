@@ -6,6 +6,7 @@
 import { computed, signal } from '@preact/signals';
 import type { Engine, EngineStats, SceneName } from '../engine/engine';
 import { guessLevel, guessTier, type Device, type Quality, type Tier } from '../engine/quality';
+import { presenting, sharpness, zoom } from './presentacion';
 import { settings } from './store';
 
 /** off: apagado · cargando: descargando el motor · vivo: en marcha · fijo: imagen quieta. */
@@ -117,12 +118,18 @@ export async function startStage(
     await painted();
     const module = await import('../engine/engine');
     if (signalStop.aborted) return null;
+    // En la presentación manda la calidad: todo al máximo, sin bajar solo.
+    const show = zoom.value !== null;
     const engine = new module.Engine({
       canvas,
       gl,
       // «Completa» arranca con todo si el aparato puede; en cualquier caso baja sola si va lento.
-      level: quality === 'completa' && guessLevel(device()) !== 'ligero' ? 'alto' : guessLevel(device()),
-      adaptive: true,
+      level:
+        show || (quality === 'completa' && guessLevel(device()) !== 'ligero') ? 'alto' : guessLevel(device()),
+      adaptive: !show,
+      dpr: show
+        ? (width, height) => sharpness(zoom.value ?? 1, width, height, window.devicePixelRatio || 1)
+        : undefined,
       onStats: (next) => {
         stats.value = next;
       },
@@ -141,7 +148,7 @@ export async function startStage(
       giveUp();
     };
     const onVisible = (): void => {
-      engine.run(on && document.visibilityState === 'visible' && look.value === 'vivo');
+      engine.run(on && document.visibilityState === 'visible' && look.value === 'vivo' && !presenting.value);
     };
     const onResize = (): void => {
       engine.resize();
@@ -151,6 +158,7 @@ export async function startStage(
     const watcher = new ResizeObserver(onResize);
     watcher.observe(canvas);
     look.value = 'vivo';
+    const unwatch = presenting.subscribe(onVisible);
     const stage: Stage = {
       engine,
       show: (scene) => {
@@ -169,6 +177,7 @@ export async function startStage(
       },
       stop: () => {
         clearTimeout(leaving);
+        unwatch();
         watcher.disconnect();
         document.removeEventListener('visibilitychange', onVisible);
         canvas.removeEventListener('webglcontextlost', onLost);

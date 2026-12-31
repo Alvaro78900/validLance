@@ -12,7 +12,10 @@ import { initStore, settings } from '../src/state/store';
 import { installed } from '../src/state/pwa';
 import { showToast } from '../src/state/toasts';
 import { liveStage, tier } from '../src/state/visual';
-import { EXAMPLE } from './ejemplo';
+import { memoryStorage } from '../src/lib/memoryStorage';
+import { EXAMPLE } from '../src/presentacion/ejemplo';
+import { startFrame } from '../src/presentacion/marco';
+import { frameSource, isFrame } from '../src/state/presentacion';
 import '../src/styles/tokens.css';
 import '../src/styles/base.css';
 import '../src/styles/shell.css';
@@ -92,45 +95,43 @@ function Door() {
 
 const Muestra = () => (chosen.value ? <App key={round.value} /> : <Door />);
 
-await initStore({
-  dbName: 'validlance-muestra',
-  storage: {
-    get length() {
-      return memory.size;
-    },
-    key: (i) => [...memory.keys()][i] ?? null,
-    getItem: (k) => memory.get(k) ?? null,
-    setItem: (k, v) => {
-      memory.set(k, v);
-    },
-    removeItem: (k) => {
-      memory.delete(k);
-    },
-  },
-});
-settings.value = { ...settings.value, quality: 'auto', showFps: false };
-// Aquí dentro no se puede instalar.
-installed.value = true;
-startNavigation(window, { kind: 'inicio' });
+async function open(root: HTMLElement): Promise<void> {
+  await initStore({ dbName: 'validlance-muestra', storage: memoryStorage({}, memory) });
+  settings.value = { ...settings.value, quality: 'auto', showFps: false };
+  // Aquí dentro no se puede instalar.
+  installed.value = true;
+  startNavigation(window, { kind: 'inicio' });
 
-// Lo que aún vive en la versión clásica se abre en la web publicada: aquí dentro no está.
-const CLASSIC = 'https://alvaro78900.github.io/validLance/';
-document.addEventListener(
-  'click',
-  (event) => {
-    const link = (event.target as Element).closest('a');
-    const href = link?.getAttribute('href');
-    if (!link || !href || href.startsWith('#') || /^https?:/.test(href)) return;
-    link.href = CLASSIC + (/#.*$/.exec(href)?.[0] ?? '');
-    link.target = '_blank';
-    link.rel = 'noopener';
-    showToast('Se abre en la versión clásica, en otra pestaña. No ve los datos de esta muestra.');
-  },
-  true,
-);
+  // Lo que aún vive en la versión clásica se abre en la web publicada: aquí dentro no está.
+  const CLASSIC = 'https://alvaro78900.github.io/validLance/';
+  document.addEventListener(
+    'click',
+    (event) => {
+      const link = (event.target as Element).closest('a');
+      const href = link?.getAttribute('href');
+      if (!link || !href || href.startsWith('#') || /^https?:/.test(href)) return;
+      link.href = CLASSIC + (/#.*$/.exec(href)?.[0] ?? '');
+      link.target = '_blank';
+      link.rel = 'noopener';
+      showToast('Se abre en la versión clásica, en otra pestaña. No ve los datos de esta muestra.');
+    },
+    true,
+  );
+
+  render(<Muestra />, root);
+
+  // Para grabar el vídeo fotograma a fotograma.
+  Object.assign(window, { muestra: { liveStage, tier, settings, round, navigate, start, example: EXAMPLE } });
+}
 
 const root = document.getElementById('app');
-if (root) render(<Muestra />, root);
-
-// Para grabar el vídeo fotograma a fotograma.
-Object.assign(window, { muestra: { liveStage, tier, settings, round, navigate, start, example: EXAMPLE } });
+// La presentación enseña esta misma página en un marco: como es un archivo suelto, se le pasa entera.
+// eslint-disable-next-line no-restricted-properties -- la página entera, tal cual llegó: no se escribe nada en ella
+const page = `<!doctype html>${document.documentElement.outerHTML}`;
+if (root && isFrame(window)) {
+  startFrame(root);
+  Object.assign(window, { muestra: { liveStage, tier } });
+} else if (root) {
+  frameSource.attrs = { srcDoc: page };
+  await open(root);
+}

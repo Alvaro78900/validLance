@@ -27,6 +27,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+.app {
+  display: contents;
+}
+
 #app {
   /* La altura de verdad, sin la barra del navegador ni lo que tapa el teclado (ver keyboard.ts). */
   height: calc(100dvh - var(--kb, 0px));

@@ -43,6 +43,9 @@ function apply(next: Route): void {
   }
 }
 
+/** Enseña una pantalla sin tocar la dirección ni el historial (el modo presentación). */
+export const show = apply;
+
 /** Cuántos pasos dentro de la app hay detrás de la entrada actual del historial. */
 export function historyDepth(state: unknown): number {
   if (typeof state !== 'object' || state === null) return 0;

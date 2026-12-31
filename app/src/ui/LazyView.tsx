@@ -14,14 +14,16 @@ interface LazyViewProps<P extends object> {
 
 /** Muestra una pantalla que se descarga aparte: esqueleto mientras llega y «Reintentar» si falla. */
 export function LazyView<P extends object>({ load, label, props }: LazyViewProps<P>) {
-  const [View, setView] = useState<ComponentType<P> | null>(null);
+  const [View, setView] = useState<ComponentType<P> | null>(
+    () => (loaded.get(load) as ComponentType<P> | undefined) ?? null,
+  );
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
     load()
-      .then((loaded) => {
-        if (alive) setView(() => loaded);
+      .then((ready) => {
+        if (alive) setView(() => ready);
       })
       .catch((error: unknown) => {
         reportError(error, `cargar ${label}`, { notify: false });
@@ -56,14 +58,21 @@ export function LazyView<P extends object>({ load, label, props }: LazyViewProps
   );
 }
 
+/** Lo ya descargado: se pinta al momento, sin pasar por el esqueleto. */
+const loaded = new WeakMap<object, unknown>();
+
 /** Guarda la descarga de un módulo; si falla, la olvida para poder reintentar. */
 export function once<T>(importer: () => Promise<T>): () => Promise<T> {
   let pending: Promise<T> | null = null;
-  return () => {
+  const load = (): Promise<T> => {
     pending ??= importer();
-    pending.catch(() => {
-      pending = null;
-    });
+    pending.then(
+      (value) => loaded.set(load, value),
+      () => {
+        pending = null;
+      },
+    );
     return pending;
   };
+  return load;
 }

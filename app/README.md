@@ -43,6 +43,7 @@ app/
 │   ├── main.tsx            ← único punto de entrada; lo único que engancha cosas a `window`
 │   ├── app/                ← marco: App (pestañas montadas y con su scroll), router (#/…) y navegación
 │   ├── engine/             ← motor visual (WebGL con OGL): formas, viaje, niveles de calidad y dibujo
+│   ├── presentacion/       ← modo presentación: la app en un marco aparte, con un proyecto de ejemplo en la memoria
 │   ├── sections/           ← una carpeta o archivo por pestaña; Agentes se descarga aparte
 │   ├── ui/                 ← piezas comunes: barra, cabecera, hoja deslizable, avisos, error amable…
 │   ├── state/              ← señales y acciones (store, avisos, errores, PWA, vibración)

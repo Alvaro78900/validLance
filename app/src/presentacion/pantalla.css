@@ -1,0 +1,54 @@
+.show {
+  position: fixed;
+  z-index: 200;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+  cursor: none;
+  outline: 0;
+}
+
+/* El marco se maqueta a su tamaño y se amplía desde el centro. */
+.show-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border: 0;
+  background: #000;
+  pointer-events: none;
+  translate: -50% -50%;
+}
+
+.show-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  background: #000;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  transition: opacity 0.4s;
+}
+
+.show-hint strong {
+  margin-bottom: 10px;
+  color: var(--white);
+  font-size: 1.5rem;
+}
+
+.show-hint kbd {
+  display: inline-block;
+  min-width: 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--white);
+  font: inherit;
+  text-align: center;
+}
+
+.is-playing .show-hint {
+  opacity: 0;
+}

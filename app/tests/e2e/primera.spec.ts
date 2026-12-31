@@ -106,8 +106,10 @@ test('se puede saltar todo y «Otro» se describe con tus palabras', async ({ pa
   await page.evaluate(() => {
     localStorage.clear();
   });
-  await page.goto('./#/perfil/negocio');
+  // Primero se recarga: la app aún recuerda el proyecto de antes, y con uno guardado estas preguntas no salen.
   await page.reload();
+  await expect(page).toHaveURL(/#\/proyecto$/);
+  await page.goto('./#/perfil/negocio');
   await choose(page, 'Otro / Híbrido');
   await page.getByRole('textbox', { name: /Descríbelo con tus palabras/ }).fill('Granja escuela');
   await choose(page, 'Siguiente');

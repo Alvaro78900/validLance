@@ -185,6 +185,8 @@ export interface EngineOptions {
   readonly canvas: HTMLCanvasElement;
   readonly gl: WebGL2RenderingContext;
   readonly level: Level;
+  /** Nitidez (píxeles de verdad por cada uno de la hoja), si no es la normal de la pantalla. */
+  readonly dpr?: ((width: number, height: number) => number) | undefined;
   /** Con un nivel elegido a mano no se baja solo. */
   readonly adaptive: boolean;
   readonly onStats: (stats: EngineStats) => void;
@@ -862,7 +864,7 @@ export class Engine {
     const height = Math.max(1, canvas.clientHeight);
     const spec = LEVELS[this.level];
     const { gl } = this.renderer;
-    this.renderer.dpr = Math.min(window.devicePixelRatio || 1, spec.dpr);
+    this.renderer.dpr = this.options.dpr?.(width, height) ?? Math.min(window.devicePixelRatio || 1, spec.dpr);
     this.renderer.setSize(width, height);
     // El tamaño en pantalla lo pone la hoja de estilos.
     canvas.style.removeProperty('width');

@@ -17,6 +17,7 @@ import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { Header } from '../ui/Header';
 import { LazyView, once } from '../ui/LazyView';
 import { startKeyboard } from '../state/keyboard';
+import { presenting } from '../state/presentacion';
 import { liveScene, look, rich, routeScene } from '../state/visual';
 import { OfflineBanner } from '../ui/OfflineBanner';
 import { Toasts } from '../ui/Toasts';
@@ -128,7 +129,22 @@ function sceneFor(current: Route): SceneName {
   return tab;
 }
 
+const loadShow = once(() => import('../presentacion/Pantalla').then((m) => m.default));
+
+/** La app y, encima cuando se pide, la presentación. Debajo de ella no se puede tocar nada. */
 export function App() {
+  const format = presenting.value;
+  return (
+    <>
+      <div class="app" inert={format !== null}>
+        <Screens />
+      </div>
+      {format && <LazyView load={loadShow} label="Presentación" props={{ format }} />}
+    </>
+  );
+}
+
+function Screens() {
   const current = route.value;
   const visited = visitedTabs.value;
   useKeepFieldsVisible();

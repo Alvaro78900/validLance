@@ -8,6 +8,7 @@ import { formatDateTime, plural } from '../lib/format';
 import { canVibrate } from '../lib/platform';
 import { readErrorLog, wipeErrorLog } from '../state/errors';
 import { installed } from '../state/pwa';
+import { present, type Format } from '../state/presentacion';
 import { exportMyData, legacyMeta, resetMyData, settings, status, updateSettings } from '../state/store';
 import { showToast } from '../state/toasts';
 import { tier } from '../state/visual';
@@ -17,6 +18,7 @@ import { Icon } from '../ui/Icon';
 import { ImportButton } from '../ui/ImportButton';
 import { InstallButton, canOfferInstall } from '../ui/Install';
 import { Sheet } from '../ui/Sheet';
+import { useWide } from '../ui/useWide';
 import { BackupsCard } from './BackupsCard';
 
 function DataSettings() {
@@ -198,6 +200,42 @@ function MotionSettings() {
   );
 }
 
+const SHOWS: readonly { readonly format: Format; readonly label: string }[] = [
+  { format: 'horizontal', label: 'En horizontal (16:9)' },
+  { format: 'vertical', label: 'En vertical (9:16)' },
+];
+
+/** Solo en ordenador: es para grabar la pantalla. */
+function PresentationSettings() {
+  if (!useWide() || !window.matchMedia('(any-pointer: fine)').matches) return null;
+  return (
+    <section class="card" aria-labelledby="set-show">
+      <h2 id="set-show" class="card-title">
+        Modo presentación
+      </h2>
+      <p class="muted">
+        Un recorrido por la app a pantalla completa y con la máxima calidad, para grabarla. Enseña un proyecto
+        de ejemplo, siempre con su etiqueta. Tus datos no salen.
+      </p>
+      <div class="stack">
+        {SHOWS.map(({ format, label }) => (
+          <button
+            key={format}
+            type="button"
+            class="btn"
+            onClick={(event) => {
+              present(format, event.currentTarget);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p class="fine">Se sale con Esc. Grábalo con el grabador de pantalla de tu ordenador.</p>
+    </section>
+  );
+}
+
 function ErrorLogSettings() {
   const [entries, setEntries] = useState<ErrorEntry[] | null>(null);
   return (
@@ -255,6 +293,7 @@ export function AjustesScreen() {
       <BackupsCard />
       <AppSettings />
       <MotionSettings />
+      <PresentationSettings />
       <ErrorLogSettings />
       <section class="card" aria-labelledby="set-about">
         <h2 id="set-about" class="card-title">
